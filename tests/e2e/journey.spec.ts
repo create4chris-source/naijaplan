@@ -9,6 +9,7 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "no sideways scroll").toBeLessThanOrEqual(0);
 });
 const disclaimer = (p: Page) => p.getByText("Concept design only. Not for construction or approval. Must be reviewed and prepared by a registered architect and structural engineer.").first();
+const more = (p: Page) => p.getByRole("button", { name: "More ways to save or send" }).click();
 const openPlan = async (page: Page, n = 1) => { await page.goto(`/design/#plan=${CODE}`); await page.getByRole("link", { name: `Open plan ${n}` }).click(); await expect(page.getByRole("tab", { name: "Plan", exact: true })).toBeVisible(); };
 
 test("from the landing page to a plan, a PDF and back", async ({ page }) => {
@@ -24,7 +25,7 @@ test("from the landing page to a plan, a PDF and back", async ({ page }) => {
   await page.getByRole("radio", { name: /Duplex/ }).check({ force: true });
   await page.getByRole("group", { name: /^Bedrooms/ }).getByRole("radio", { name: "4" }).check({ force: true });
   await page.getByRole("button", { name: "Next: extras" }).click();
-  await page.getByText("Boys' quarters (BQ)").click();
+  await page.getByRole("checkbox", { name: /Boys' quarters/ }).check({ force: true });
   await expect(page.getByRole("checkbox", { name: /Boys' quarters/ })).toBeChecked();
   const t = Date.now();
   await page.getByRole("button", { name: "Draw my plans" }).click();
@@ -55,6 +56,7 @@ test("the project file and saved plans reopen", async ({ page }) => {
   await openPlan(page);
   await page.getByLabel("Project name").fill("Plot 7");
   const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await more(page);
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Project file" }).click()]);
   expect(file.suggestedFilename()).toBe("plot-7.naijaplan.json");
   const path = await file.path();
@@ -80,6 +82,7 @@ test("the project file and saved plans reopen", async ({ page }) => {
 test("a copied link and a WhatsApp message rebuild the same plan", async ({ page, context }) => {
   await openPlan(page, 3);
   const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await more(page);
   await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Link copied.")).toBeVisible();
   const url = await page.evaluate(() => navigator.clipboard.readText());
@@ -184,8 +187,11 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
 
 test("the rough cost follows the choices, and stays for the next plan", async ({ page }) => {
   await page.goto(`/design/#plan=${CODE}`);
-  await expect(page.getByText("Rough building cost")).toHaveCount(3);
-  await expect(page.getByText(/^Standard finish, \w+ \d{4} prices$/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Compare/ }).click();
+  await expect(page.getByTestId("compare-cost")).toHaveCount(3);
+  await expect(page.getByTestId("compare-cost").first()).toHaveText(/^₦\d+m to ₦\d+m$/);
+  await expect(page.getByText(/Standard finish, \w+ \d{4} prices/).first()).toBeVisible();
+  await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("link", { name: "Open plan 1" }).click();
   await page.getByRole("tab", { name: "Cost" }).click();
   const total = page.getByTestId("cost-total"), first = await total.innerText();
@@ -215,4 +221,42 @@ test("the rough cost follows the choices, and stays for the next plan", async ({
   await page.getByRole("link", { name: "See every price and its source" }).click();
   await expect(page.getByRole("heading", { name: "Building prices we use" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("the plan rises into a house as you scroll, and goes back down", async ({ page }) => {
+  await page.goto("/");
+  const mode = () => page.evaluate(() => document.documentElement.dataset.hero ?? "still");
+  // A slow test machine may choose the still picture, and then there is nothing to scroll through.
+  await expect(page.getByRole("img", { name: /Ground floor plan of a|finished house/ }).first()).toBeVisible();
+  await page.waitForTimeout(1800);
+  test.skip((await mode()) === "still", "this machine is too slow for the scrolling hero");
+  const at = async (part: number) => { await page.evaluate((q) => { const h = document.querySelector<HTMLElement>(".hero")!; scrollTo({ top: (h.offsetHeight - innerHeight) * q, behavior: "instant" }); }, part); await page.waitForTimeout(500); };
+  const ink = () => page.evaluate(() => { const c = document.querySelector<HTMLCanvasElement>(".hero-canvas")!, d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  expect(await ink()).toBe(0);
+  await at(0.36); const walls = await ink();
+  await expect(page.locator(".hero-says [data-on=true]")).toHaveText("Your rooms");
+  await at(1); const house = await ink();
+  await expect(page.locator(".hero-says [data-on=true]")).toHaveText("Your house");
+  expect(walls).toBeGreaterThan(1000);
+  expect(house).toBeGreaterThan(walls);
+  await at(0);
+  expect(await ink()).toBe(0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+});
+
+test.describe("when someone asks for less motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  test("the landing page shows the finished house at a normal height", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("img", { name: /finished house/ })).toBeVisible();
+    expect(await page.evaluate(() => document.querySelector<HTMLElement>(".hero")!.offsetHeight / innerHeight)).toBeLessThan(1.5);
+  });
+});
+
+test("without scripts the landing page still shows the house and the way in", async ({ browser, baseURL }) => {
+  const plain = await browser.newContext({ javaScriptEnabled: false }), p = await plain.newPage();
+  await p.goto(`${baseURL}/`);
+  await expect(p.getByRole("img", { name: /finished house/ })).toBeVisible();
+  await expect(p.getByRole("link", { name: "Draw my plans" }).first()).toBeVisible();
+  await plain.close();
 });

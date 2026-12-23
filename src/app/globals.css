@@ -60,10 +60,12 @@
 @layer components {
   .link { color: var(--act); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   .press { transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
-  .press:active:not(:disabled) { transform: scale(0.97); }
+  /* Down fast, back a little slower. */
+  .press:active:not(:disabled) { transform: scale(0.97); transition-duration: 90ms; }
   /* Wide or attached parts would show their edges if they shrank, so they only change tone. */
   .press-tone { transition: background-color 140ms ease, color 140ms ease; }
-  .press-tone:active:not(:disabled) { background-color: var(--hover); }
+  .press-tone:active:not(:disabled) { background-color: var(--hover); transition-duration: 60ms; }
+  .paper.press-tone:active { background-color: var(--color-wash); }
   .tab-bar { transition: transform 180ms var(--ease-in-out); }
   .turn { transition: transform 160ms var(--ease-out); }
   details[open] > summary .turn { transform: rotate(180deg); }
@@ -116,7 +118,7 @@
     .hero-sheet { --k: max(15px, min(66cqw / var(--house-w), (100cqh - 2.5rem) / var(--house-h))); position: absolute; width: calc(var(--k) * var(--w)); left: calc(50% - var(--k) * var(--cx)); top: calc(50% - var(--k) * var(--cy)); transform-origin: 0 0; will-change: transform; }
     .hero-says { display: grid; position: absolute; z-index: 2; inset-inline: 1rem; top: 1.25rem; }
     .hero-says p { grid-area: 1 / 1; font-size: clamp(2.75rem, 11.5vw, 5.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; opacity: 0; transform: translateY(12px); transition: opacity 160ms ease, transform 200ms var(--ease-out); }
-    .hero-says p[data-on="true"] { opacity: 1; transform: none; transition: opacity 240ms ease 90ms, transform 320ms var(--ease-out) 90ms; }
+    .hero-says p[data-on="true"] { opacity: 1; transform: none; transition: opacity 240ms ease 90ms, transform 280ms var(--ease-out) 90ms; }
   }
   .hero-place { position: relative; }
   .hero-sheet > * { position: absolute; inset: 0 auto auto 0; width: 100%; will-change: opacity; }
@@ -139,7 +141,6 @@
   .display { font-size: clamp(2.5rem, 10.6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
   .paper { background: var(--color-white); color: var(--color-ink); border-radius: var(--radius-sheet); }
   .pile > li { position: sticky; top: calc(0.75rem + var(--i) * 3.75rem); }
-  .check-tick { transform-origin: center; }
 
   /* Tied to the page's own scrolling. A browser without this feature shows everything in place. */
   @media (prefers-reduced-motion: no-preference) {
@@ -154,5 +155,5 @@
   }
 }
 @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes settle { from { transform: translateX(2rem); } }
+@keyframes settle { from { opacity: 0; transform: translateY(1.25rem); } }
 @keyframes rise { from { transform: translateY(calc(6rem + var(--i) * 5rem)); } }

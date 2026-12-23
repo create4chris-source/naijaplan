@@ -53,7 +53,7 @@ export function Cost({ plan }: { plan: Plan }) {
             <li key={s.key}>
               <details className="group">
                 <summary className="block py-3 [&::-webkit-details-marker]:hidden">
-                  <span className="flex items-start justify-between gap-3"><span className="flex items-start gap-1.5 font-semibold leading-snug"><span className="mt-0.5 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"><Icon name="next" size={17} /></span>{s.name}</span><span className="whitespace-nowrap font-semibold leading-snug">{range(s)}</span></span>
+                  <span className="flex items-start justify-between gap-3"><span className="flex items-start gap-1.5 font-semibold leading-snug"><span className="mt-0.5 transition-transform duration-150 ease-out group-open:rotate-90 motion-reduce:transition-none"><Icon name="next" size={17} /></span>{s.name}</span><span className="whitespace-nowrap font-semibold leading-snug">{range(s)}</span></span>
                   <span aria-hidden="true" className="mt-2 block h-1.5 rounded-control bg-hover"><span className="block h-full rounded-control bg-slate" style={{ width: `${((s.low + s.high) / biggest) * 100}%` }} /></span>
                 </summary>
                 <ul className="pb-3">

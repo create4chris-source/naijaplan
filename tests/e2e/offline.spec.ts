@@ -5,7 +5,7 @@ import { extname, join } from "node:path";
 import { expect, test as base, type Page } from "@playwright/test";
 
 const CODE = "1_60x120ft_b_0_lagos_d4_3_2_5";
-const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".ts": "text/javascript" };
+const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".ts": "text/javascript" };
 
 /** Our own server, so a test can pull the plug on it or publish a new version. */
 class Site {
@@ -47,6 +47,7 @@ test("after one visit the whole app works with the server gone", async ({ page, 
   await expect(page.getByRole("group", { name: /Ground floor: / })).toBeVisible();
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
   expect(readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.getByRole("button", { name: "More ways to save or send" }).click();
   await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Image" }).click()]);
   await page.getByRole("button", { name: "Share on WhatsApp" }).click();
   await expect(page.getByText("WhatsApp needs a connection to open from here.")).toBeVisible();
@@ -69,6 +70,7 @@ test("the form makes plans offline, and a file saved offline opens again", async
   await page.getByRole("link", { name: "Open plan 2" }).click();
   await expect(page.getByRole("tab", { name: "Plan", exact: true })).toBeVisible();
   const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await page.getByRole("button", { name: "More ways to save or send" }).click();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Project file" }).click()]);
   await page.goto(`${site.url}/saved/`);
   await page.getByLabel("Project file").setInputFiles({ name: "x.naijaplan.json", mimeType: "application/json", buffer: readFileSync((await file.path())!) });

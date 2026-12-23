@@ -18,7 +18,7 @@ export function Stage({ data, box, ground, children }: { data: HeroData; box: Gr
   useBefore(() => { const h = document.documentElement; if (!h.dataset.hero) decide(); return () => { delete h.dataset.hero; delete h.dataset.heroReady; }; }, []);
 
   useEffect(() => {
-    const h = document.documentElement, S = stage.current!, G = sheet.current!, C = canvas.current!, land = G.firstElementChild as HTMLElement, ctx = C.getContext("2d");
+    const h = document.documentElement, R = root.current!, S = stage.current!, T = words.current!, Y = says.current!, G = sheet.current!, C = canvas.current!, land = G.firstElementChild as HTMLElement, ctx = C.getContext("2d");
     if (h.dataset.hero !== "live") return;
     if (!ctx) { delete h.dataset.hero; return; }
     h.dataset.heroReady = "1";
@@ -26,7 +26,7 @@ export function Stage({ data, box, ground, children }: { data: HeroData; box: Gr
 
     const measure = () => {
       G.style.transform = "none";
-      const s = S.getBoundingClientRect(), g = G.getBoundingClientRect(), r = root.current!.getBoundingClientRect();
+      const s = S.getBoundingClientRect(), g = G.getBoundingClientRect(), r = R.getBoundingClientRect();
       W = s.width; H = s.height; top = r.top + scrollY; length = Math.max(1, r.height - H);
       left = g.left - s.left; up = g.top - s.top; k = g.width / box.w;
       dpr = Math.min(devicePixelRatio || 1, limit); C.width = Math.round(W * dpr); C.height = Math.round(H * dpr);
@@ -48,16 +48,17 @@ export function Stage({ data, box, ground, children }: { data: HeroData; box: Gr
       const began = performance.now(), { t, m } = picture(p);
       G.style.transform = `matrix(${m.xx / k},${m.yx / k},${-m.xy / k},${-m.yy / k},${m.xx * box.x0 + m.xy * box.y1 + m.x0 - left},${m.yx * box.x0 + m.yy * box.y1 + m.y0 - up})`;
       land.style.opacity = String(t.land); (G.lastElementChild as HTMLElement).style.opacity = String(1 - t.rise[2]);
-      const w = words.current!; w.style.opacity = String(t.words); w.style.transform = `translateY(${(t.words - 1) * 32}px)`; w.style.visibility = t.words ? "" : "hidden";
-      if (t.says !== said) { said = t.says; for (const [i, el] of [...says.current!.children].entries()) (el as HTMLElement).dataset.on = String(i === said); }
+      T.style.opacity = String(t.words); T.style.transform = `translateY(${(t.words - 1) * 32}px)`; T.style.visibility = t.words ? "" : "hidden";
+      if (t.says !== said) { said = t.says; for (const [i, el] of [...Y.children].entries()) (el as HTMLElement).dataset.on = String(i === said); }
       // If frames run late, draw fewer pixels. The layout never changes once someone is scrolling.
       if (performance.now() - began > 14 && ++slow > 5 && limit > LOW) { limit = LOW; slow = 0; measure(); }
     };
     const ask = () => { if (seen && !queued) queued = requestAnimationFrame(paint); };
     const stop = () => { removeEventListener("scroll", ask); size.disconnect(); eye.disconnect(); cancelAnimationFrame(queued); };
-    const size = new ResizeObserver(() => { if (S.clientWidth !== W || S.clientHeight !== H) measure(); });
+    const size = new ResizeObserver(() => { if (S.clientWidth !== W || S.clientHeight !== H || Math.abs(R.getBoundingClientRect().top + scrollY - top) > 1) measure(); });
     const eye = new IntersectionObserver(([e]) => { seen = !!e?.isIntersecting; C.style.display = seen ? "" : "none"; ask(); });
-    measure(); size.observe(S); eye.observe(root.current!); addEventListener("scroll", ask, { passive: true });
+    measure(); size.observe(S); size.observe(document.body); // The bar for a new version moves everything down.
+    eye.observe(R); addEventListener("scroll", ask, { passive: true });
 
     // Before any scrolling, time one hard frame on a spare canvas. A phone that cannot keep up gets fewer pixels, then the still picture.
     const quiet = setTimeout(() => {

@@ -10,9 +10,9 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 
 ## What it does
 
-| On the phone | |
-|---|---|
-| <img src="docs/images/phone-plan.png" width="260" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-3d.png" width="260" alt="The same house in 3D"> |
+| | On the phone | |
+|---|---|---|
+| <img src="docs/images/phone-house.png" width="240" alt="The landing page, where a plan rises into a house"> | <img src="docs/images/phone-plan.png" width="240" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-3d.png" width="240" alt="The same house in 3D"> |
 
 - Fits bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bedrooms) on any rectangular plot, in feet or metres.
 - Gives options that differ in idea, such as compact, garden court, or long and narrow. Each one states its best feature and its main compromise.
@@ -53,7 +53,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 
 ## How offline use works
 
-`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 500 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 570 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 
@@ -75,4 +75,4 @@ Architects and planners can correct a rule or add a state from the GitHub websit
 
 ## Licence
 
-MIT, Copyright (c) 2026 Christian Ekong. The Barlow typeface is by Jeremy Tribby, under the [SIL Open Font Licence](src/app/fonts/OFL.txt).
+MIT, Copyright (c) 2026 Christian Ekong. The typefaces are under the SIL Open Font Licence: Plus Jakarta Sans by Tokotype ([licence](src/app/fonts/OFL-PlusJakartaSans.txt)) and Barlow by Jeremy Tribby ([licence](src/app/fonts/OFL-Barlow.txt)).
