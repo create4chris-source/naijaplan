@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { RULE_KEYS, RULE_SETS, type Rule, type RuleKey } from "@/rules";
-import { Footer, Header, Main, REPO } from "@/components/Shell";
+import { Badge, Footer, Header, Main, REPO } from "@/components/Shell";
+import { Icon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Planning rules we use", description: "Every setback, coverage and room size figure in NaijaPlan, with its source, date and status." };
 const LABEL: Record<RuleKey, string> = {
@@ -13,22 +14,22 @@ export default function Page() {
   return (
     <>
       <Header />
-      <Main className="py-6">
-        <h1 className="text-4xl">Planning rules we use</h1>
+      <Main className="py-5 lg:py-10">
+        <h1 className="text-[1.75rem] md:text-4xl">Planning rules we use</h1>
         <div className="mt-3 max-w-prose space-y-3">
-          <p>&quot;Verified&quot; means we found the figure quoted from the state regulation. We read quoted extracts, not the full official PDF, so confirm it with your planning office before you spend money. &quot;Unverified&quot; means it is only an assumption.</p>
-          <p>Do you work with these rules? <a className="font-semibold underline" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Correct a figure or add your state</a>. You do not need to write code.</p>
+          <p><strong>Verified</strong> means we found the figure quoted from the state regulation. We read extracts, not the full PDF, so confirm it with your planning office before you spend money. <strong>Unverified</strong> means it is only an assumption.</p>
+          <p><a className="link" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Correct a figure or add your state</a>. No code needed.</p>
         </div>
         {RULE_SETS.map((s, i) => (
-          <details key={s.id} open={i === 0} className="mt-6 border-t-[1.5px] border-fg pt-1">
-            <summary className="flex min-h-12 items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="text-2xl">{s.id === "other" ? "All other states and Abuja" : s.label}</h2><span className="font-semibold underline underline-offset-4">{RULE_KEYS.filter((k) => s.rules[k].status === "verified").length} of {RULE_KEYS.length} verified</span></summary>
+          <details key={s.id} open={i === 0} className="mt-4 rounded-sheet bg-raised px-4 shadow-rest first-of-type:mt-7 md:px-6">
+            <summary className="flex min-h-18 items-center gap-3 py-3"><span className="min-w-0 flex-1"><h2 className="text-xl md:text-2xl">{s.id === "other" ? "All other states and Abuja" : s.label}</h2><span className="nums text-[0.9375rem] text-muted">{RULE_KEYS.filter((k) => s.rules[k].status === "verified").length} of {RULE_KEYS.length} verified</span></span><span className="turn"><Icon name="down" /></span></summary>
             <p className="mt-1 max-w-prose text-muted">{s.note}</p>
-            <ul className="mt-3 divide-y divide-hairline border-y-[1.5px] border-fg">
+            <ul className="mt-3 divide-y divide-hairline border-t border-hairline">
               {RULE_KEYS.map((k) => { const r = s.rules[k]; return (
-                <li key={k} className="grid gap-x-6 gap-y-0.5 py-3 md:grid-cols-[15rem_7rem_7rem_1fr]">
-                  <h3 className="text-lg leading-snug">{LABEL[k]}</h3><p className="nums font-semibold">{show(r)}</p>
-                  <p className={`font-semibold ${r.status === "verified" ? "text-pass" : "text-warning"}`}>{r.status === "verified" ? "Verified" : "Unverified"}</p>
-                  <p className="text-[0.95rem] text-muted">{r.note} <a className="underline" href={r.url} rel="noreferrer" target="_blank" aria-label={`Source for ${LABEL[k].toLowerCase()}: ${r.source}`}>{r.status === "verified" ? "Source" : r.source}</a>, checked {r.checked}.</p>
+                <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[15rem_6rem_8rem_1fr] md:items-baseline">
+                  <h3 className="text-base leading-snug tracking-normal">{LABEL[k]}</h3><p className="nums text-right text-lg font-bold md:text-left">{show(r)}</p>
+                  <Badge ok={r.status === "verified"} yes="Verified" no="Unverified" />
+                  <p className="col-span-full text-[0.9375rem] leading-relaxed text-muted md:col-span-1">{r.note} <a className="underline" href={r.url} rel="noreferrer" target="_blank" aria-label={`Source for ${LABEL[k].toLowerCase()}: ${r.source}`}>{r.status === "verified" ? "Source" : r.source}</a>, checked {r.checked}.</p>
                 </li>
               ); })}
             </ul>

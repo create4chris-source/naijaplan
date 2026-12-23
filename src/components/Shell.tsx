@@ -27,6 +27,11 @@ export const Safety = ({ className = "" }: { className?: string }) => (
   <p className={`flex gap-2.5 bg-warning-tint text-[0.9rem] font-semibold leading-snug text-warning ${className}`}><Icon name="warn" size={20} /><span>{DISCLAIMER}</span></p>
 );
 
+/** How sure we are of a figure: an icon and a word, never colour alone. */
+export const Badge = ({ ok, yes, no }: { ok: boolean; yes: string; no: string }) => (
+  <p className={`col-start-1 inline-flex w-fit items-center gap-1 rounded-control px-2 py-1 text-[0.875rem] font-bold leading-none md:col-start-auto ${ok ? "bg-pass-tint text-pass" : "bg-warning-tint text-warning"}`}><Icon name={ok ? "tick" : "warn"} size={16} />{ok ? yes : no}</p>
+);
+
 export function Footer({ notice = true }: { notice?: boolean }) {
   return (
     <footer className="mt-20">

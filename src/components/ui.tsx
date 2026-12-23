@@ -39,6 +39,21 @@ export function Tick({ checked, onChange, label, hint }: { checked: boolean; onC
   );
 }
 
+/** A checkbox the size of a thumb, for picking several things from a set. */
+export function Tile({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode }) {
+  return (
+    <label className={`press relative flex min-h-16 items-center gap-2.5 rounded-control px-3 py-2 text-[0.9375rem] font-semibold leading-tight has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${checked ? "bg-fg text-page shadow-rest" : "bg-raised shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover"}`}>
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="absolute inset-0 cursor-pointer opacity-0" />
+      <span aria-hidden="true" className={`grid size-5 shrink-0 place-items-center rounded-[4px] ${checked ? "bg-page text-fg" : "shadow-[inset_0_0_0_1.5px_var(--edge)]"}`}>{checked && <Icon name="tick" size={15} />}</span>
+      <span className="min-w-0">{label}</span>
+    </label>
+  );
+}
+
+export function Select({ id, value, onChange, children }: { id: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
+  return <div className="relative"><select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-13 w-full appearance-none truncate rounded-control bg-raised pl-3 pr-11 font-semibold text-fg shadow-[inset_0_0_0_1px_var(--edge)]">{children}</select><span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center"><Icon name="down" /></span></div>;
+}
+
 /** Longer explanations, one tap away. */
 export function More({ label = "Why we ask", children, className = "" }: { label?: ReactNode; children: ReactNode; className?: string }) {
   return (
