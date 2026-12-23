@@ -2,7 +2,7 @@
 
 Last updated 23 December 2026.
 
-## The cost in stages, on branch `phased-budget`
+## The cost in stages
 
 The Cost tab and the PDF show the cost in the order a house is built, and how far a sum of money goes. The work is in `src/cost/phases.ts` and `src/components/Cost.tsx`.
 
@@ -39,7 +39,7 @@ Next: check the hero on a real cheap Android phone and an iPhone, then better 3D
 
 ## State of the live app
 
-v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The stages are on branch `phased-budget` and wait for the owner's yes before they go into `main`. Next in the plan is furnished interiors, but checked rules for more states would help people more. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
+v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The owner approved the stages, and they went into `main` on 23 December 2026. Next in the plan is furnished interiors, but checked rules for more states would help people more. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
 
 Every push to `main` starts a Cloudflare build and goes live in about a minute (first seen working on 23 December 2026). Cloudflare does not wait for the GitHub tests, so keep unfinished work on another branch.
 
