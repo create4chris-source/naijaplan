@@ -27,7 +27,7 @@ Next: check the hero on a real cheap Android phone and an iPhone, then better 3D
 
 v0.1 is live. Two parts of v0.2 are built: offline use and the naira cost estimate. Next is the phased building budget. Costs are already grouped by stage (`stages` in `src/cost/estimate.ts`), so it can start from there. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
 
-Pushes do not start a Cloudflare build yet. The likely cause is that the Cloudflare Workers and Pages app on GitHub has no access to this repository. Until that is fixed, start each build from the Cloudflare dashboard.
+Every push to `main` starts a Cloudflare build and goes live in about a minute (first seen working on 23 December 2026). Cloudflare does not wait for the GitHub tests, so keep unfinished work on another branch.
 
 Vercel is not used. `vercel.json` only switches off builds from an unused Vercel project. Delete the file once that project is deleted.
 
@@ -45,11 +45,10 @@ Vercel is not used. `vercel.json` only switches off builds from an unused Vercel
 
 ## Left to do
 
-1. On GitHub, open Settings, Applications, Cloudflare Workers and Pages, Configure, and add `naijaplan`.
-2. Set the repository description and topics (text below). This needs the owner's login.
-3. Open the live link on a real Android phone and an iPhone. So far only Chromium has been tested.
-4. Work through the GitHub Issues, starting with the Lagos rules.
-5. Ask a quantity surveyor to correct the price file. `CONTRIBUTING.md` says how.
+1. Set the repository description and topics (text below). This needs the owner's login.
+2. Open the live link on a real Android phone and an iPhone. So far only Chromium has been tested.
+3. Work through the GitHub Issues, starting with the Lagos rules.
+4. Ask a quantity surveyor to correct the price file. `CONTRIBUTING.md` says how.
 
 Suggested description: "Free house concept design tool for Nigerian plots. Enter your land and rooms, get floor plans that fit."
 Suggested topics: `nigeria`, `lagos`, `floor-plan`, `house-plans`, `architecture`, `nextjs`, `typescript`, `threejs`.
