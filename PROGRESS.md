@@ -4,7 +4,9 @@ Last updated 23 December 2026.
 
 ## State
 
-v0.1 is built and passes every test. The code is on GitHub. Cloudflare Pages builds `main` on every push and serves it at https://naijaplan.pages.dev.
+v0.1 is built and passes every test. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
+
+Pushes do not start a Cloudflare build yet. The likely cause is that the Cloudflare Workers and Pages app on GitHub has no access to this repository. Until that is fixed, start each build from the Cloudflare dashboard.
 
 Vercel is not used. `vercel.json` only switches off builds from an unused Vercel project. Delete the file once that project is deleted.
 
@@ -22,9 +24,10 @@ Vercel is not used. `vercel.json` only switches off builds from an unused Vercel
 
 ## Left to do
 
-1. Set the repository description and topics (text below). This needs the owner's login.
-2. Open the live link on a real Android phone and an iPhone. So far only Chromium has been tested.
-3. Work through the GitHub Issues, starting with the Lagos rules.
+1. On GitHub, open Settings, Applications, Cloudflare Workers and Pages, Configure, and add `naijaplan`.
+2. Set the repository description and topics (text below). This needs the owner's login.
+3. Open the live link on a real Android phone and an iPhone. So far only Chromium has been tested.
+4. Work through the GitHub Issues, starting with the Lagos rules.
 
 Suggested description: "Free house concept design tool for Nigerian plots. Enter your land and rooms, get floor plans that fit."
 Suggested topics: `nigeria`, `lagos`, `floor-plan`, `house-plans`, `architecture`, `nextjs`, `typescript`, `threejs`.
