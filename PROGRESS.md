@@ -2,9 +2,9 @@
 
 Last updated 23 December 2026.
 
-## The redesign, on branch `design-v2`
+## The redesign
 
-All five steps are built and pushed to the branch. **It is not merged and not live.** It waits for the owner's yes.
+All five steps are built. The owner approved it, and `design-v2` was merged into `main` on 23 December 2026.
 
 | Check | Before | Now |
 |---|---|---|
@@ -21,7 +21,7 @@ Where things are: colours in `src/theme`, the rising house in `src/hero`, the la
 
 After a change: `npm run tokens` for colours, `npm run icons` for icons. For `scripts/pictures.mjs` and `scripts/pdf-page.mjs`, build and serve `out` on port 4173 first.
 
-Next, after the merge: check the hero on a real cheap Android phone and an iPhone, then better 3D.
+Next: check the hero on a real cheap Android phone and an iPhone, then better 3D.
 
 ## State of the live app
 
