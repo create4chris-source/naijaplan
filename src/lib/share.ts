@@ -1,0 +1,67 @@
+/**
+ * A brief as a short code for links: 1_50x100ft_b_0_lagos_b3_1_2_5
+ * The engine always gives the same plans for the same brief, so the link only needs the brief.
+ */
+import { FEATURES, FT, type Brief, type Feature } from "@/engine/model";
+import { STATE_OPTIONS } from "@/rules";
+
+/** Raise this when a change to the engine changes the plans, so old links can say so. */
+export const ENGINE_VERSION = 1;
+
+const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;
+const slug = (v: string) => v.replace(":", "-").replace(/ /g, "+");
+const ROADS = { t: "top", r: "right", b: "bottom", l: "left" } as const;
+export const toUnit = (metres: number, unit: "ft" | "m") => round(unit === "ft" ? metres / FT : metres);
+export const fromUnit = (n: number, unit: "ft" | "m") => round(n) * (unit === "ft" ? FT : 1);
+
+/** Same brief, same bytes: sizes rounded to the unit typed in, features in a fixed order. */
+export function normalise(b: Brief): Brief {
+  const max = b.bedrooms, u = b.plot.unit;
+  return {
+    ...b, plot: { ...b.plot, width: fromUnit(toUnit(b.plot.width, u), u), depth: fromUnit(toUnit(b.plot.depth, u), u) },
+    north: b.northKnown ? ((Math.round(b.north) % 360) + 360) % 360 : 0, ensuites: Math.min(b.ensuites, max),
+    features: FEATURES.filter((f) => b.features.includes(f)),
+  };
+}
+
+export function encodeBrief(input: Brief): string {
+  const b = normalise(input), u = b.plot.unit;
+  const bits = FEATURES.reduce((n, f, i) => (b.features.includes(f) ? n | (1 << i) : n), 0);
+  const o = b.ruleOverrides;
+  return [
+    ENGINE_VERSION, `${toUnit(b.plot.width, u)}x${toUnit(b.plot.depth, u)}${u}`, b.roadSide[0], b.northKnown ? b.north : "n", slug(b.ruleSet),
+    `${b.houseType === "bungalow" ? "b" : "d"}${b.bedrooms}`, b.ensuites, b.parking, bits.toString(36),
+    ...(o ? [[o.setbacks.front, o.setbacks.rear, o.setbacks.left, o.setbacks.right, round(o.maxCoverage * 100, 1)].join("x")] : []),
+  ].join("_");
+}
+
+export interface Decoded { brief: Brief; olderEngine: boolean }
+
+/** Null for anything that is not a sensible brief. Links come from strangers, so every field is checked. */
+export function decodeBrief(code: string): Decoded | null {
+  const p = code.split("_");
+  if (p.length < 9 || p.length > 10) return null;
+  const size = /^(\d{1,4}(?:\.\d{1,2})?)x(\d{1,4}(?:\.\d{1,2})?)(ft|m)$/.exec(p[1]!);
+  const house = /^([bd])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
+  const state = STATE_OPTIONS.find((s) => slug(s.value) === p[4]);
+  if (!size || !house || !road || !state || !/^(n|\d{1,3})$/.test(p[3]!) || !/^[0-5]$/.test(p[6]!) || !/^[0-4]$/.test(p[7]!) || !/^[0-9a-z]{1,4}$/.test(p[8]!)) return null;
+  const unit = size[3] as "ft" | "m", width = fromUnit(Number(size[1]), unit), depth = fromUnit(Number(size[2]), unit);
+  if (width < 4 || width > 200 || depth < 6 || depth > 300) return null;
+  const bits = parseInt(p[8]!, 36), north = p[3] === "n" ? 0 : Number(p[3]);
+  if (bits >= 2 ** FEATURES.length || north > 359) return null;
+  const houseType = house[1] === "b" ? "bungalow" : "duplex", bedrooms = Number(house[2]);
+  if (houseType === "bungalow" ? bedrooms > 4 : bedrooms < 3) return null;
+  let ruleOverrides: Brief["ruleOverrides"];
+  if (p[9]) {
+    const n = p[9].split("x").map(Number);
+    if (n.length !== 5 || n.some((v) => !Number.isFinite(v) || v < 0) || n.slice(0, 4).some((v) => v > 30) || n[4]! < 5 || n[4]! > 100) return null;
+    ruleOverrides = { setbacks: { front: n[0]!, rear: n[1]!, left: n[2]!, right: n[3]! }, maxCoverage: n[4]! / 100 };
+  }
+  const brief: Brief = {
+    plot: { kind: "rect", width, depth, unit }, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
+    houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
+  };
+  return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) };
+}
+
+export const shareUrl = (origin: string, brief: Brief, concept?: string) => `${origin}/design/#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}`;

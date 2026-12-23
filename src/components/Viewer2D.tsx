@@ -1,0 +1,96 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Drawing } from "@/draw/list";
+import { toSvg } from "@/draw/svg";
+import { Icon } from "./icons";
+
+const FONT = "var(--font-sans)";
+interface View { x: number; y: number; w: number }
+
+/** Pan and zoom by moving the SVG's own view box, so lines and labels stay sharp at any zoom. */
+export function Viewer2D({ drawing }: { drawing: Drawing }) {
+  const box = useRef<HTMLDivElement>(null), view = useRef<View>({ x: 0, y: 0, w: 1 }), [zoom, setZoom] = useState(1);
+  const W = drawing.x1 - drawing.x0, H = drawing.y1 - drawing.y0;
+  const html = useMemo(() => ({ __html: toSvg(drawing, { font: FONT }) }), [drawing]);
+
+  const size = useCallback(() => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1, left: r.left, top: r.top }; }, []);
+  const fitW = useCallback(() => { const s = size(); return Math.max(W, (H * s.w) / s.h); }, [W, H, size]);
+  const apply = useCallback(() => {
+    const el = box.current?.querySelector("svg"); if (!el) return;
+    const s = size(), full = fitW(), v = view.current, h = (v.w * s.h) / s.w;
+    // Keep the drawing on screen.
+    const clamp = (p: number, len: number, total: number) => (len >= total ? (total - len) / 2 : Math.min(Math.max(p, -len * 0.1), total - len * 0.9));
+    v.x = clamp(v.x, v.w, W); v.y = clamp(v.y, h, H);
+    el.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${h}`);
+    setZoom(Math.round((full / v.w) * 100) / 100);
+  }, [W, H, fitW, size]);
+  const fit = useCallback(() => { const w = fitW(); view.current = { x: (W - w) / 2, y: 0, w }; apply(); }, [W, fitW, apply]);
+  const zoomAt = useCallback((k: number, px?: number, py?: number) => {
+    const s = size(), v = view.current, full = fitW(), w = Math.min(full, Math.max(full / 10, v.w / k)), fx = (px ?? s.w / 2) / s.w, fy = (py ?? s.h / 2) / s.w;
+    view.current = { x: v.x + (v.w - w) * fx, y: v.y + (v.w - w) * fy, w };
+    apply();
+  }, [apply, fitW, size]);
+
+  useEffect(() => {
+    const el = box.current!;
+    const svg = el.querySelector("svg")!;
+    svg.style.width = "100%"; svg.style.height = "100%";
+    fit();
+    const ro = new ResizeObserver(() => { if (view.current.w >= fitW() * 0.98 || view.current.w <= 1) fit(); else apply(); });
+    ro.observe(el);
+    const pts = new Map<number, { x: number; y: number }>();
+    let gap = 0, tap = { t: 0, x: 0, y: 0 }, moved = 0;
+    const at = (e: PointerEvent) => { const s = size(); return { x: e.clientX - s.left, y: e.clientY - s.top }; };
+    const down = (e: PointerEvent) => { pts.set(e.pointerId, at(e)); moved = 0; if (e.pointerType === "mouse") el.setPointerCapture(e.pointerId); if (pts.size === 2) { const [a, b] = [...pts.values()] as [{ x: number; y: number }, { x: number; y: number }]; gap = Math.hypot(a.x - b.x, a.y - b.y); } };
+    const move = (e: PointerEvent) => {
+      const old = pts.get(e.pointerId); if (!old) return;
+      const now = at(e), s = size(), k = view.current.w / s.w; pts.set(e.pointerId, now);
+      moved += Math.abs(now.x - old.x) + Math.abs(now.y - old.y);
+      if (pts.size === 1) { view.current.x -= (now.x - old.x) * k; view.current.y -= (now.y - old.y) * k; apply(); }
+      else if (pts.size === 2) {
+        const [a, b] = [...pts.values()] as [{ x: number; y: number }, { x: number; y: number }], g = Math.hypot(a.x - b.x, a.y - b.y);
+        view.current.x -= ((now.x - old.x) / 2) * k; view.current.y -= ((now.y - old.y) / 2) * k;
+        if (gap > 0) zoomAt(g / gap, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        gap = g;
+      }
+    };
+    const up = (e: PointerEvent) => {
+      if (!pts.delete(e.pointerId)) return;
+      if (e.type === "pointerup" && moved < 8) {
+        const p = at(e), t = performance.now();
+        if (t - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) { if (view.current.w < fitW() * 0.95) fit(); else zoomAt(2.6, p.x, p.y); tap = { t: 0, x: 0, y: 0 }; } else tap = { t, ...p };
+      }
+    };
+    const wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey && view.current.w >= fitW() * 0.99 && e.deltaY > 0) return; e.preventDefault(); const p = at(e as unknown as PointerEvent); zoomAt(Math.exp(-e.deltaY * 0.0018), p.x, p.y); };
+    // Two fingers on the drawing always zoom the drawing, not the page.
+    const touch = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    el.addEventListener("pointerdown", down); el.addEventListener("pointermove", move);
+    for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) el.addEventListener(n, up);
+    el.addEventListener("wheel", wheel, { passive: false }); el.addEventListener("touchmove", touch, { passive: false }); el.addEventListener("touchstart", touch, { passive: false });
+    return () => {
+      ro.disconnect(); el.removeEventListener("pointerdown", down); el.removeEventListener("pointermove", move);
+      for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) el.removeEventListener(n, up);
+      el.removeEventListener("wheel", wheel); el.removeEventListener("touchmove", touch); el.removeEventListener("touchstart", touch);
+    };
+  }, [html, fit, apply, zoomAt, fitW, size]);
+
+  const key = (e: React.KeyboardEvent) => {
+    const step = view.current.w * 0.12, go: Record<string, () => void> = {
+      "+": () => zoomAt(1.4), "=": () => zoomAt(1.4), "-": () => zoomAt(1 / 1.4), "0": fit,
+      ArrowLeft: () => { view.current.x -= step; apply(); }, ArrowRight: () => { view.current.x += step; apply(); }, ArrowUp: () => { view.current.y -= step; apply(); }, ArrowDown: () => { view.current.y += step; apply(); },
+    };
+    if (go[e.key]) { e.preventDefault(); go[e.key]!(); }
+  };
+  const btn = "press grid size-12 place-items-center border-ink bg-sheet hover:bg-trace-deep disabled:text-rule";
+  return (
+    <div className="relative h-full">
+      <div ref={box} tabIndex={0} role="group" aria-label={`${drawing.label}. Use plus and minus to zoom, arrow keys to move, 0 to fit.`} onKeyDown={key} data-zoom={zoom}
+        className="h-full w-full cursor-grab overflow-hidden bg-sheet select-none active:cursor-grabbing" style={{ touchAction: zoom > 1.02 ? "none" : "pan-y" }} dangerouslySetInnerHTML={html} />
+      <div className="absolute bottom-3 right-3 flex flex-col divide-y-[1.5px] divide-ink rounded-sm border-[1.5px] border-ink">
+        <button type="button" className={btn} aria-label="Zoom in" disabled={zoom >= 9.9} onClick={() => zoomAt(1.6)}><Icon name="plus" /></button>
+        <button type="button" className={btn} aria-label="Zoom out" disabled={zoom <= 1.01} onClick={() => zoomAt(1 / 1.6)}><Icon name="minus" /></button>
+        <button type="button" className={btn} aria-label="Fit the whole drawing" disabled={zoom <= 1.01} onClick={fit}><Icon name="fit" /></button>
+      </div>
+    </div>
+  );
+}

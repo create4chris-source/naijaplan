@@ -42,7 +42,8 @@ function doorMark(pen: Pen, d: Door, t: number) {
     pen.line(x, y, tip[0], tip[1], { stroke: INK.line, width: 0.045 });
     const closed = along ? (sign > 0 ? 0 : 180) : sign > 0 ? 90 : 270;
     const open = along ? (dir > 0 ? 90 : 270) : dir > 0 ? 0 : 180;
-    let a0 = closed, a1 = open;
+    const a0 = closed;
+    let a1 = open;
     if (a1 - a0 > 180) a1 -= 360;
     if (a0 - a1 > 180) a1 += 360;
     pen.arc(x, y, len, Math.min(a0, a1), Math.max(a0, a1), hair);

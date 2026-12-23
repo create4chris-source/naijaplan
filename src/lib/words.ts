@@ -1,0 +1,38 @@
+/** Shared wording, so the screen, the PDF and the image always say the same thing. */
+import type { Brief, Feature } from "@/engine/model";
+import { getRuleSet } from "@/rules";
+import { toUnit } from "./share";
+
+export const DISCLAIMER = "Concept design only. Not for construction or approval. Must be reviewed and prepared by a registered architect and structural engineer.";
+
+export const FEATURE_INFO: Record<Feature, { name: string; hint: string }> = {
+  visitorsToilet: { name: "Visitors' toilet", hint: "Off the entrance, away from the bedrooms" },
+  store: { name: "Kitchen store", hint: "For foodstuff and gas bottles kept inside" },
+  familyLounge: { name: "Family lounge", hint: "A second sitting room for the household" },
+  laundry: { name: "Laundry", hint: "Washing machine and ironing" },
+  study: { name: "Study", hint: "Home office or reading room" },
+  prayerRoom: { name: "Prayer room", hint: "A quiet room of its own" },
+  outdoorKitchen: { name: "Outdoor kitchen", hint: "For frying, smoking and big pots" },
+  bq: { name: "Boys' quarters (BQ)", hint: "One room with its own bathroom, behind or beside the house" },
+  gatehouse: { name: "Gatehouse", hint: "A small post beside the gate" },
+  generator: { name: "Generator space", hint: "Placed as far from bedroom windows as we can" },
+  inverter: { name: "Inverter room", hint: "Batteries and inverter, opening outside" },
+  borehole: { name: "Borehole", hint: "Placed far from the soakaway" },
+  overheadTank: { name: "Overhead tank", hint: "Water tank on a stand" },
+  septic: { name: "Septic tank and soakaway", hint: "Needed where there is no public sewer" },
+};
+export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
+  { title: "Rooms in the house", items: ["visitorsToilet", "store", "familyLounge", "laundry", "study", "prayerRoom", "inverter"] },
+  { title: "In the compound", items: ["bq", "gatehouse", "generator", "borehole", "overheadTank", "septic", "outdoorKitchen"] },
+];
+
+const trim = (n: number) => String(Math.round(n * 100) / 100);
+export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export const plotText = (b: Brief) => `${trim(toUnit(b.plot.width, b.plot.unit))} x ${trim(toUnit(b.plot.depth, b.plot.unit))} ${b.plot.unit}`;
+export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${toUnit(b.plot.width, u).toFixed(d)} x ${toUnit(b.plot.depth, u).toFixed(d)} ${u}`; };
+export const houseText = (b: Brief) => `${b.bedrooms}-bedroom ${b.houseType}`;
+export const stateText = (b: Brief) => getRuleSet(b.ruleSet).label;
+export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;
+export const sqft = (n: number) => `${Math.round(n / 0.09290304).toLocaleString("en-GB")} sq ft`;
+const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
+export const compass = (deg: number) => COMPASS[Math.round(deg / 45) % 8]!;
