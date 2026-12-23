@@ -1,0 +1,264 @@
+/**
+ * Brief in, up to three plans out. Deterministic: the same brief always gives the same plans.
+ *
+ * 1. Work out the buildable area from the plot and the rules.
+ * 2. Each template lists many candidate layouts that fit that area.
+ * 3. The most promising candidates get walls, doors, windows and site items, in both hands.
+ * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
+ */
+import { EXT, PLAN_VERSION, PlanSchema, r2, type Brief, type Building, type Plan, type Rect } from "./model";
+import { effectiveRules } from "@/rules";
+import { STAIR, sizeCost } from "./rooms";
+import { programFrom, type Program } from "./program";
+import { cell, OUT, type Cell, type Link, type Raw } from "./strips";
+import * as B from "./templates/bungalow";
+import * as X from "./templates/duplex";
+import { realiseStorey, type Place } from "./realise";
+import { placeSite } from "./site";
+import { validatePlan } from "./validate";
+import { describe, measure, scoreOf, type Metrics } from "./score";
+
+export interface ConceptInfo { name: string; idea: string }
+export const CONCEPTS: Record<string, ConceptInfo> = {
+  "day-night": { name: "Day side, night side", idea: "Living rooms run down one side and bedrooms down the other, with one short hall between them." },
+  "front-back": { name: "Lounge in front, bedrooms behind", idea: "Visitors stay at the front. A door closes off the bedroom hall at the back." },
+  court: { name: "Garden court", idea: "The rooms wrap around an open court, so air and daylight reach the middle of the house." },
+  long: { name: "Long and narrow", idea: "One room deep with a hall along the side, leaving a wide strip of garden or driveway." },
+  "two-blocks": { name: "Two blocks and a link", idea: "A living block and a bedroom block joined by a short passage between two small courts." },
+  wide: { name: "Wide front", idea: "Living rooms face the road, bedrooms face the back garden, and the hall runs side to side." },
+  spine: { name: "Compact, central stair", idea: "A simple box with the stair in the middle and bedrooms on both sides of the upstairs hall." },
+  cross: { name: "Cross-breeze hall", idea: "The hall and stair run side to side through the middle, so air can cross the whole house." },
+};
+
+export interface Suggestion { label: string; why: string; brief: Brief }
+export type Result =
+  | { ok: true; plans: Plan[]; note: string | null }
+  | { ok: false; title: string; reasons: string[]; suggestions: Suggestion[] };
+
+type Template = { key: string; run: (p: Program, lim: B.Limits, emit: B.Emit) => void };
+const TEMPLATES: Record<Brief["houseType"], Template[]> = {
+  bungalow: [
+    { key: "day-night", run: B.dayNight }, { key: "front-back", run: B.frontBack }, { key: "court", run: (p, l, e) => { B.court(p, l, e); B.courtyardWings(p, l, e); } }, { key: "long", run: B.longNarrow },
+    { key: "two-blocks", run: (p, l, e) => { for (const g of [2.4, 3]) B.frontBack(p, l, e, g); } }, { key: "wide", run: B.wideFront },
+  ],
+  duplex: [{ key: "spine", run: X.spine }, { key: "court", run: X.courtDuplex }, { key: "long", run: X.longDuplex }, { key: "cross", run: X.crossHall }],
+};
+
+const BQ = { W: 5.8, D: 3.45, gap: 3 };
+const floor5 = (n: number) => Math.floor(n * 20 + 1e-6) / 20;
+
+interface Frame { zone: Rect; lim: B.Limits; maxFootprint: number; front: number; rules: ReturnType<typeof effectiveRules> }
+
+function frameFor(brief: Brief): Frame {
+  const rules = effectiveRules(brief);
+  const { width, depth } = brief.plot, s = rules.setbacks;
+  const zone = { x: s.left, y: s.front, w: width - s.left - s.right, h: depth - s.front - s.rear };
+  const bq = brief.features.includes("bq") ? BQ.D + EXT + BQ.gap : 0;
+  const deg = { top: 0, right: 90, bottom: 180, left: 270 }[brief.roadSide];
+  const roofs = (brief.features.includes("gatehouse") ? 3.6 : 0) + (brief.features.includes("outdoorKitchen") ? 7.2 : 0) + (brief.features.includes("generator") ? 2.4 : 0) + (bq ? (BQ.W + EXT) * (BQ.D + EXT) : 0);
+  return { zone, lim: { W: floor5(zone.w - EXT), D: floor5(zone.h - EXT - bq) }, maxFootprint: width * depth * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, rules };
+}
+
+const signature = (raw: Raw) => raw.cells.filter((c) => c.type !== "wardrobe").map((c) => [c.level, c.u0 > raw.W * 0.45 ? 1 : 0, Math.round(c.v0 / 3), c.id].join("")).sort().join("|");
+
+function collect(t: Template, prog: Program, lim: B.Limits, maxFootprint: number, keep: number): Raw[] {
+  const best = new Map<string, { s: number; raw: Raw }>();
+  let worstKept = Infinity;
+  t.run(prog, lim, (raw) => {
+    const s = sizeCost(raw.cells);
+    if (best.size >= keep * 3 && s > worstKept) return;
+    const ground = raw.cells.reduce((a, c) => a + (c.level === 0 && c.type !== "court" ? (c.u1 - c.u0) * (c.v1 - c.v0) : 0), 0);
+    if (ground + (raw.W + raw.D) * EXT > maxFootprint) return;
+    const k = signature(raw), had = best.get(k);
+    if (had && had.s <= s) return;
+    best.set(k, { s, raw });
+    if (best.size > keep * 6) {
+      const top = [...best].sort((a, b) => a[1].s - b[1].s).slice(0, keep * 3);
+      best.clear();
+      for (const [kk, v] of top) best.set(kk, v);
+      worstKept = top[top.length - 1]![1].s;
+    }
+  });
+  return [...best.values()].sort((a, b) => a.s - b.s).slice(0, keep).map((x) => x.raw);
+}
+
+function bqBuilding(brief: Brief, f: Frame, side: "left" | "right"): Building | null {
+  const x = side === "left" ? f.zone.x + EXT / 2 : f.zone.x + f.zone.w - EXT / 2 - BQ.W;
+  const place: Place = { ox: r2(x), oy: r2(f.zone.y + f.zone.h - EXT / 2 - BQ.D), W: BQ.W, mirror: side === "right" };
+  const cells: Cell[] = [
+    cell("bq-bath", "bath", "BQ bathroom", 0, 0, 2.2, 1.75, BQ.D), cell("bq-kitchenette", "laundry", "Kitchenette", 0, 0, 2.2, 0, 1.75), cell("bq-room", "bedroom", "BQ room", 0, 2.2, BQ.W, 0, BQ.D),
+  ];
+  const links: Link[] = [{ a: OUT, b: "bq-room", kind: "back" }, { a: "bq-room", b: "bq-bath", kind: "door" }, { a: "bq-room", b: "bq-kitchenette", kind: "door" }];
+  const s = realiseStorey(cells, links, place, 0, f.front, "Boys' quarters");
+  return s && { id: "bq", kind: "bq", name: "Boys' quarters", storeys: [s], stairs: [] };
+}
+
+function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boolean, why?: Map<string, number>): { plan: Plan; m: Metrics } | null {
+  const spare = r2(f.zone.w - EXT - raw.W);
+  // Push the house away from its garden side; otherwise centre it.
+  const garden = raw.gardenSide && (mirror ? (raw.gardenSide === "left" ? "right" : "left") : raw.gardenSide);
+  const ox = r2(f.zone.x + EXT / 2 + (garden === "left" ? spare : garden === "right" ? 0 : spare / 2));
+  const place: Place = { ox, oy: r2(f.zone.y + EXT / 2), W: raw.W, mirror };
+  const g = realiseStorey(raw.cells, raw.links, place, 0, f.front, brief.houseType === "bungalow" ? "Floor plan" : "Ground floor");
+  const bad = (k: string) => { why?.set(k, (why.get(k) ?? 0) + 1); return null; };
+  if (!g) return bad("doors");
+  const storeys = [g];
+  const stairs: Building["stairs"] = [];
+  if (brief.houseType === "duplex") {
+    const u = realiseStorey(raw.cells, raw.links, place, 1, f.front, "First floor");
+    if (!u) return bad("doors-up");
+    storeys.push(u);
+    const st = g.rooms.find((r) => r.type === "stair")!;
+    const entry = mirror ? (raw.stair!.entry === "left" ? "right" : "left") : raw.stair!.entry;
+    stairs.push({
+      id: "stairs", kind: "u", fromLevel: 0, toLevel: 1, rect: st.shape, entry, risers: STAIR.risers, riser: STAIR.floorToFloor / STAIR.risers,
+      going: STAIR.going, flightWidth: r2((st.shape.h - EXT / 2 - 0.075 - 0.1) / 2), landing: 1.05,
+    });
+  }
+  const buildings: Building[] = [{ id: "main", kind: "main", name: "House", storeys, stairs }];
+  if (brief.features.includes("bq")) {
+    const door = g.doors.find((d) => d.kind === "back" && d.between.includes("kitchen"));
+    const bq = bqBuilding(brief, f, door && door.at.x > brief.plot.width / 2 ? "right" : "left");
+    if (!bq) return bad("bq");
+    buildings.push(bq);
+  }
+  const base = { plot: { kind: "rect" as const, width: brief.plot.width, depth: brief.plot.depth }, setbacks: f.rules.setbacks, brief, buildings };
+  const site = placeSite(base, withSite);
+  if ("fail" in site) return bad(`site:${site.fail}`);
+  const info = CONCEPTS[raw.concept]!;
+  const plan: Plan = {
+    version: PLAN_VERSION, id: raw.concept, concept: { key: raw.concept, ...info }, ...base, frontBearing: f.front, maxCoverage: f.rules.maxCoverage,
+    site: site.items, score: 0, bestFeature: "", compromise: "", notes: site.notes,
+  };
+  const v = validatePlan(plan).filter((x) => withSite || !x.detail.includes("parking spaces"));
+  if (v.length) return bad(v[0]!.rule);
+  const m = measure(plan);
+  plan.score = scoreOf(m, plan);
+  return { plan, m };
+}
+
+export interface Trace { concept: string; candidates: number; kept: number; dropped: Record<string, number> }
+
+function runTemplates(brief: Brief, keep: number, trace?: Trace[]) {
+  const f = frameFor(brief), prog = programFrom(brief);
+  const found: { plan: Plan; m: Metrics }[] = [];
+  const siteFails = new Map<string, number>();
+  if (f.lim.W <= 0 || f.lim.D <= 0) return { f, found, siteFails, any: false };
+  let any = false;
+  for (const t of TEMPLATES[brief.houseType]) {
+    const raws = collect(t, prog, f.lim, f.maxFootprint, keep);
+    any ||= raws.length > 0;
+    let best: { plan: Plan; m: Metrics } | null = null;
+    const why = new Map<string, number>();
+    // Rank houses first, then place the site items for the best few only.
+    const houses: { raw: Raw; mirror: boolean; score: number }[] = [];
+    for (const raw of raws) for (const mirror of [false, true]) {
+      const x = finish(raw, mirror, brief, f, false, why);
+      if (x) houses.push({ raw, mirror, score: x.plan.score });
+    }
+    houses.sort((a, b) => b.score - a.score);
+    let tried = 0;
+    for (const h of houses) {
+      if (tried >= (best ? 2 : 10)) break;
+      const x = finish(h.raw, h.mirror, brief, f, true, why);
+      tried++;
+      if (x && (!best || x.plan.score > best.plan.score)) best = x;
+    }
+    for (const [k, n] of why) if (k.startsWith("site:")) siteFails.set(k.slice(5), (siteFails.get(k.slice(5)) ?? 0) + n);
+    trace?.push({ concept: t.key, candidates: raws.length, kept: best ? 1 : 0, dropped: Object.fromEntries(why) });
+    if (best) found.push(best);
+  }
+  return { f, found, siteFails, any };
+}
+
+/** Three plans, best first, never two near-relatives when something more different is available. */
+function choose(found: { plan: Plan; m: Metrics }[]) {
+  const sorted = [...found].sort((a, b) => b.plan.score - a.plan.score || a.plan.id.localeCompare(b.plan.id));
+  const kin = (a: string, b: string) => new Set([a, b]).size === 2 && ["front-back", "two-blocks"].includes(a) && ["front-back", "two-blocks"].includes(b);
+  const out: typeof found = [];
+  const later: typeof found = [];
+  for (const x of sorted) (out.some((o) => kin(o.plan.concept.key, x.plan.concept.key)) ? later : out).push(x);
+  return [...out, ...later].slice(0, 3);
+}
+
+export function generate(brief: Brief, trace?: Trace[]): Result {
+  const { found, f, siteFails, any } = runTemplates(brief, 14, trace);
+  if (!found.length) return { ok: false, ...explain(brief, f, siteFails, any) };
+  const top = choose(found);
+  describe(top);
+  const note = top.length < 3
+    ? `Only ${top.length === 1 ? "one idea fits" : "two different ideas fit"} this plot and brief. We would rather show fewer plans than squeeze in a bad one. A smaller brief or a larger plot gives more choice.`
+    : null;
+  return { ok: true, plans: top.map((x) => x.plan), note };
+}
+
+const fits = (brief: Brief) => runTemplates(brief, 5).found.length > 0;
+const FEATURE_WORDS: Partial<Record<Brief["features"][number], string>> = {
+  bq: "the boys' quarters", study: "the study", prayerRoom: "the prayer room", familyLounge: "the family lounge", laundry: "the laundry", inverter: "the inverter room",
+  store: "the store", outdoorKitchen: "the outdoor kitchen", gatehouse: "the gatehouse", generator: "the generator space", borehole: "the borehole", overheadTank: "the overhead tank", septic: "the septic tank and soakaway",
+};
+
+/** The smallest size that would have worked, found by re-running the templates with one limit removed. */
+function smallest(brief: Brief, lim: B.Limits) {
+  const prog = programFrom(brief);
+  const min = (free: B.Limits, get: (r: Raw) => number) => {
+    let m = Infinity;
+    for (const t of TEMPLATES[brief.houseType]) t.run(prog, free, (r) => { m = Math.min(m, get(r)); });
+    return m;
+  };
+  return { depth: min({ W: lim.W, D: 60 }, (r) => r.D), width: min({ W: 16, D: lim.D }, (r) => r.W) };
+}
+
+function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: boolean): { title: string; reasons: string[]; suggestions: Suggestion[] } {
+  const { zone } = f, s = f.rules.setbacks;
+  const m = (n: number) => `${n.toFixed(2)} m`;
+  const kind = brief.houseType === "bungalow" ? "bungalow" : "duplex";
+  const reasons: string[] = [];
+  const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${s.left} m and ${s.right} m at the sides) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}` : "nothing at all"}.`;
+  reasons.push(left);
+  const narrowest = 5.33;
+  let title = `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;
+  if (zone.w < narrowest || zone.h < 7) {
+    title = zone.w < narrowest ? "This plot is too narrow for a detached house" : "This plot is too shallow for a detached house";
+    if (zone.w < narrowest) reasons.push(`A detached house needs at least ${m(narrowest)} of building width for a living room, a hall and a way in. That means a plot about ${m(narrowest + s.left + s.right)} (${Math.ceil((narrowest + s.left + s.right) / 0.3048)} ft) wide with these setbacks.`);
+    if (zone.h < 7) reasons.push(`A house needs about 9 m of building depth. This plot leaves ${m(Math.max(0, zone.h))}.`);
+    reasons.push("Half plots are normally built as terraces or semi-detached houses that share a side wall. NaijaPlan does not draw those yet. Ask your planning office which types your street allows.");
+  } else if (!any) {
+    const need = smallest(brief, f.lim);
+    const bq = brief.features.includes("bq") ? " once the boys' quarters and its 3 m gap are taken off" : "";
+    if (Number.isFinite(need.depth) && need.depth > f.lim.D) reasons.push(`At this width, the smallest layout for your rooms is ${m(need.depth + EXT)} deep. You have ${m(Math.max(0, f.lim.D + EXT))}${bq}.`);
+    if (Number.isFinite(need.width) && need.width > f.lim.W) reasons.push(`At this depth, it would need to be ${m(need.width + EXT)} wide. You have ${m(f.lim.W + EXT)}.`);
+    if (reasons.length === 1) reasons.push("The rooms you asked for need more floor area than this plot allows without making them too small.");
+    reasons.push("We do not shrink rooms below a comfortable size to force a fit.");
+  } else {
+    const worst = [...siteFails].sort((a, b) => b[1] - a[1])[0];
+    if (worst?.[0] === "parking") reasons.push(`The house fits, but ${brief.parking} parking spaces of 2.5 x 5 m do not fit around it.`);
+    else if (worst) reasons.push(`The house fits, but there is no good place left for ${FEATURE_WORDS[worst[0] as Brief["features"][number]] ?? "everything outside"}.`);
+    else reasons.push("We could not arrange these rooms without breaking a layout rule, such as a bedroom that opens off the kitchen.");
+  }
+  return { title, reasons, suggestions: zone.w < narrowest || zone.h < 7 ? [] : suggest(brief) };
+}
+
+function suggest(brief: Brief): Suggestion[] {
+  const out: Suggestion[] = [];
+  const without = (...f: Brief["features"]) => ({ ...brief, features: brief.features.filter((x) => !f.includes(x)) });
+  const beds = (n: number, b = brief): Brief => ({ ...b, bedrooms: n, ensuites: Math.min(b.ensuites, n) });
+  const tries: (() => Suggestion | null)[] = [];
+  const add = (label: string, why: string, b: Brief) => tries.push(() => (fits(b) ? { label, why, brief: b } : null));
+  for (const x of ["bq", "outdoorKitchen", "gatehouse", "generator", "borehole", "overheadTank", "septic"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));
+  if (brief.houseType === "bungalow" && brief.bedrooms >= 3) add(`Build a ${brief.bedrooms}-bedroom duplex`, "Same rooms on two floors, so it needs less ground.", { ...brief, houseType: "duplex" });
+  if (brief.parking > 1) add(`Park ${brief.parking - 1} instead of ${brief.parking}`, "Everything else stays the same.", { ...brief, parking: brief.parking - 1 });
+  for (const x of ["study", "prayerRoom", "familyLounge", "laundry"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));
+  const soft = (["study", "prayerRoom", "familyLounge", "laundry", "bq"] as const).filter((x) => brief.features.includes(x));
+  if (soft.length > 1) add("Leave out all the extra rooms", `That is ${soft.map((x) => FEATURE_WORDS[x]).join(", ")}.`, without(...soft));
+  if (brief.ensuites > 1) add("Have one en-suite and share a bathroom", "Fewer bathrooms save length and money.", { ...brief, ensuites: 1 });
+  const minBeds = brief.houseType === "duplex" ? 3 : 1;
+  for (let n = brief.bedrooms - 1; n >= minBeds; n--) add(`Choose ${n} bedroom${n > 1 ? "s" : ""}`, "Everything else stays the same.", beds(n));
+  if (soft.length) for (let n = brief.bedrooms - 1; n >= minBeds; n--) add(`Choose ${n} bedroom${n > 1 ? "s" : ""} and leave out the extra rooms`, "The closest fit we could find.", beds(n, without(...soft)));
+  if (brief.houseType === "duplex") for (const n of [3, 2, 1]) add(`Build a ${n}-bedroom bungalow`, "A single floor with fewer rooms.", beds(n, { ...without(...soft), houseType: "bungalow" }));
+  if (brief.houseType === "bungalow") add("Build a 3-bedroom duplex with no extra rooms", "Two floors need less ground.", beds(3, { ...without(...soft), houseType: "duplex" }));
+  for (const t of tries) { if (out.length >= 3) break; const s = t(); if (s) out.push(s); }
+  return out;
+}
+
+export const parsePlan = (x: unknown) => PlanSchema.parse(x);

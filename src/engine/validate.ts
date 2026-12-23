@@ -1,0 +1,153 @@
+/**
+ * Hard rules. This file does not trust the templates: it checks the finished plan object from
+ * scratch. A plan that breaks any rule here is never shown.
+ */
+import { EPS, EXT, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
+import { buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength } from "./geometry";
+import { swingRect } from "./realise";
+import { STAIR } from "./rooms";
+
+export interface Violation { rule: string; detail: string }
+const OUT = "@out";
+
+/** Room graph of a building: doors join rooms, stairs join floors. */
+function graph(b: Building): { edges: [string, string, string][]; rooms: Map<string, Room> } {
+  const edges: [string, string, string][] = [];
+  const rooms = new Map<string, Room>();
+  for (const s of b.storeys) {
+    for (const r of s.rooms) rooms.set(r.id, r);
+    for (const d of s.doors) edges.push([d.between[0] ?? OUT, d.between[1] ?? OUT, d.kind]);
+  }
+  for (const st of b.stairs) {
+    const lo = b.storeys.find((s) => s.level === st.fromLevel)?.rooms.find((r) => r.type === "stair");
+    const hi = b.storeys.find((s) => s.level === st.toLevel)?.rooms.find((r) => r.type === "stair");
+    if (lo && hi) edges.push([lo.id, hi.id, "stair"]);
+  }
+  return { edges, rooms };
+}
+
+function reach(edges: [string, string, string][], blocked: (id: string) => boolean, start: (kind: string) => boolean): Set<string> {
+  const seen = new Set<string>([OUT]);
+  const queue = [OUT];
+  while (queue.length) {
+    const at = queue.shift()!;
+    for (const [a, b, kind] of edges) {
+      const to = a === at ? b : b === at ? a : null;
+      if (!to || seen.has(to) || blocked(to)) continue;
+      if (at === OUT && !start(kind)) continue;
+      if (to === OUT) continue;
+      seen.add(to);
+      queue.push(to);
+    }
+  }
+  return seen;
+}
+
+function checkStorey(s: Storey, staff: boolean, out: Violation[]) {
+  const fail = (rule: string, detail: string) => out.push({ rule, detail });
+  const rooms = s.rooms;
+  for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) {
+    if (overlaps(rooms[i]!.shape, rooms[j]!.shape)) fail("overlap", `${rooms[i]!.name} overlaps ${rooms[j]!.name} on ${s.name}`);
+  }
+  if (new Set(rooms.map((r) => r.id)).size !== rooms.length) fail("ids", `Duplicate room ids on ${s.name}`);
+  for (const r of rooms) {
+    const c = clearRect(s, r);
+    if (["living", "dining", "kitchen", "study", "lounge", "prayer"].includes(r.type) || isBed(r.type)) {
+      const [area, side] = r.type === "kitchen" ? [5.4, 1.8] : staff ? [8, 2] : [10.8, 2.7];
+      if (c.w * c.h < area - 0.02 || Math.min(c.w, c.h) < side - EPS) fail("room-size", `${r.name} is only ${c.w.toFixed(2)} x ${c.h.toFixed(2)} m`);
+    }
+    if (r.type === "hall" && Math.min(c.w, c.h) < 1.05) fail("hall-width", `${r.name} is only ${Math.min(c.w, c.h).toFixed(2)} m wide`);
+    if (isBed(r.type) || r.type === "living" || r.type === "kitchen") {
+      const ok = s.windows.some((w) => w.roomId === r.id && s.walls.find((x) => x.id === w.wallId)?.exterior);
+      if (!ok) fail("window", `${r.name} has no outside window`);
+    }
+  }
+  const swings: { d: string; rect: Rect }[] = [];
+  for (const d of s.doors) {
+    const w = s.walls.find((x) => x.id === d.wallId);
+    if (!w) { fail("door-wall", `${d.id} has no wall`); continue; }
+    const c = wallAxis(w) === "x" ? d.at.x - w.a.x : d.at.y - w.a.y;
+    if (c - d.width / 2 < -EPS || c + d.width / 2 > wallLength(w) + EPS) fail("door-wall", `${d.id} runs past its wall`);
+    const pair = [d.between[0], d.between[1]];
+    if (!pair.every((id) => id === null || w.rooms.includes(id))) fail("door-wall", `${d.id} does not join its rooms`);
+    const q = swingRect(d, w.thickness);
+    if (!q || !d.swing) continue;
+    const into = rooms.find((r) => r.id === d.swing!.into);
+    if (!into || !inside(q, clearRect(s, into), 0.03)) fail("door-swing", `${d.id} has no room to swing`);
+    for (const o of swings) if (overlaps(o.rect, q, 0.03)) fail("door-swing", `${d.id} hits ${o.d}`);
+    swings.push({ d: d.id, rect: q });
+  }
+  for (const w of s.windows) {
+    const wall = s.walls.find((x) => x.id === w.wallId);
+    if (!wall?.exterior || !wall.rooms.includes(w.roomId)) fail("window-wall", `${w.id} is not on an outside wall`);
+    for (const d of s.doors) if (d.wallId === w.wallId && Math.abs(w.axis === "x" ? d.at.x - w.at.x : d.at.y - w.at.y) < (d.width + w.width) / 2) fail("window-door", `${w.id} overlaps ${d.id}`);
+  }
+}
+
+export function validatePlan(p: Plan): Violation[] {
+  const out: Violation[] = [];
+  const fail = (rule: string, detail: string) => out.push({ rule, detail });
+  const zone = buildable(p);
+  for (const b of p.buildings) {
+    for (const s of b.storeys) {
+      checkStorey(s, b.kind === "bq", out);
+      for (const r of covered(s)) if (!inside(grow(r.shape, OPEN_AIR.has(r.type) ? 0 : EXT / 2), zone, 0.02)) fail("setback", `${r.name} crosses a setback`);
+    }
+    const { edges, rooms } = graph(b);
+    const all = reach(edges, () => false, () => true);
+    for (const r of rooms.values()) if (!OPEN_AIR.has(r.type) && !all.has(r.id)) fail("reach", `${r.name} cannot be reached`);
+    const isMain = b.kind === "main";
+    const front = (k: string) => !isMain || k === "entrance";
+    for (const r of rooms.values()) if (isBed(r.type)) {
+      const seen = reach(edges, (id) => id !== r.id && (isBed(rooms.get(id)!.type) || rooms.get(id)!.type === "kitchen" || rooms.get(id)!.type === "bath"), front);
+      if (!seen.has(r.id)) fail("bedroom-access", `${r.name} is only reached through another bedroom or the kitchen`);
+    }
+    if (isMain) {
+      const guest = reach(edges, (id) => isBed(rooms.get(id)!.type), front);
+      for (const r of rooms.values()) if ((r.type === "living" || r.id === "vwc") && !guest.has(r.id)) fail("visitor-path", `Visitors cannot reach the ${r.name} without passing a bedroom`);
+      for (const r of rooms.values()) if (r.servesRoom) {
+        const from = edges.filter(([a, c]) => a === r.id || c === r.id).map(([a, c]) => (a === r.id ? c : a));
+        if (from.some((x) => x !== r.servesRoom)) fail("en-suite", `${r.name} opens to the wrong room`);
+      }
+      const g = b.storeys[0]!;
+      const kit = g.rooms.find((r) => r.type === "kitchen"), din = g.rooms.find((r) => r.type === "dining");
+      if (!kit || !din || !g.walls.some((w) => w.rooms.includes(kit.id) && w.rooms.includes(din.id) && wallLength(w) > 0.9)) fail("kitchen-dining", "Kitchen does not touch dining");
+      if (!kit || !g.doors.some((d) => d.kind === "back" && d.between.includes(kit.id))) fail("back-door", "Kitchen has no back door");
+      if (!g.doors.some((d) => d.kind === "entrance")) fail("entrance", "No front entrance");
+      const beds = b.storeys.flatMap((s) => s.rooms).filter((r) => isBed(r.type)).length;
+      if (beds !== p.brief.bedrooms) fail("brief", `${beds} bedrooms instead of ${p.brief.bedrooms}`);
+      const ens = b.storeys.flatMap((s) => s.rooms).filter((r) => r.type === "bath" && r.servesRoom).length;
+      if (ens !== Math.min(p.brief.ensuites, p.brief.bedrooms)) fail("brief", `${ens} en-suites instead of ${p.brief.ensuites}`);
+    }
+    for (const st of b.stairs) {
+      const a = b.storeys[st.fromLevel]?.rooms.find((r) => r.type === "stair"), c = b.storeys[st.toLevel]?.rooms.find((r) => r.type === "stair");
+      if (!a || !c || Math.abs(a.shape.x - c.shape.x) + Math.abs(a.shape.y - c.shape.y) + Math.abs(a.shape.w - c.shape.w) + Math.abs(a.shape.h - c.shape.h) > EPS) fail("stairs", "Stairs do not line up");
+      const run = (st.risers / 2 - 1) * st.going + st.landing;
+      const s0 = b.storeys[st.fromLevel]!;
+      if (a && clearRect(s0, a).w < run - EPS) fail("stairs", "Stairs do not fit their space");
+      if (Math.abs(st.riser * st.risers - STAIR.floorToFloor) > 0.01) fail("stairs", "Risers do not add up to the floor height");
+    }
+    for (let i = 1; i < b.storeys.length; i++) {
+      const below = covered(b.storeys[i - 1]!);
+      for (const r of b.storeys[i]!.rooms) {
+        const area = below.reduce((t, q) => t + Math.max(0, Math.min(r.shape.x + r.shape.w, q.shape.x + q.shape.w) - Math.max(r.shape.x, q.shape.x)) * Math.max(0, Math.min(r.shape.y + r.shape.h, q.shape.y + q.shape.h) - Math.max(r.shape.y, q.shape.y)), 0);
+        if (area < r.shape.w * r.shape.h - 0.05) fail("support", `${r.name} hangs over open ground`);
+      }
+    }
+  }
+  if (p.buildings.length > 1) {
+    const [a, b] = p.buildings as [Building, Building];
+    for (const x of covered(a.storeys[0]!)) for (const y of covered(b.storeys[0]!)) if (gapBetween(grow(x.shape, EXT / 2), grow(y.shape, EXT / 2)) < 3 - 0.02) { fail("bq-gap", "Boys' quarters too close to the house"); break; }
+  }
+  if (coverage(p) > p.maxCoverage + 1e-6) fail("coverage", "Covers too much of the plot");
+  const plot = { x: 0, y: 0, w: p.plot.width, h: p.plot.depth };
+  const solid = p.site.filter((i) => !["path", "drive", "gate", "pedestrianGate"].includes(i.kind));
+  for (const i of solid) {
+    if (!inside(i.shape, plot)) fail("site", `${i.name} is outside the plot`);
+    for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `${i.name} overlaps the ${r.name}`);
+    for (const j of solid) if (i.id < j.id && overlaps(i.shape, j.shape)) fail("site", `${i.name} overlaps ${j.name}`);
+  }
+  const want = p.site.filter((i) => i.kind === "parking").length;
+  if (want < p.brief.parking) fail("brief", `Only ${want} parking spaces`);
+  return out;
+}

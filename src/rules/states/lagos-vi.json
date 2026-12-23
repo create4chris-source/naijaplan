@@ -1,0 +1,116 @@
+{
+  "id": "lagos-vi",
+  "state": "Lagos",
+  "label": "Lagos: Victoria Island, Ikoyi, Lekki",
+  "note": "These areas use an Approval Order. The regulation gives 9 m at the front and leaves the other air spaces and coverage to that Order, which we have not seen. Ask the LASPPPA district office.",
+  "rules": {
+    "setbackFront": {
+      "value": 9,
+      "unit": "m",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "Victoria Island, Ikoyi and Lekki: at least 9 m from the front boundary."
+    },
+    "setbackSide": {
+      "value": 3,
+      "unit": "m",
+      "status": "unverified",
+      "source": "Assumed from the general Lagos rule",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "The Approval Order for your scheme sets this. 3 m is the general Lagos figure."
+    },
+    "setbackRear": {
+      "value": 3,
+      "unit": "m",
+      "status": "unverified",
+      "source": "Assumed from the general Lagos rule",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "The Approval Order for your scheme sets this. 3 m is the general Lagos figure."
+    },
+    "maxCoverage": {
+      "value": 0.5,
+      "unit": "ratio",
+      "status": "unverified",
+      "source": "Older 2005 Lagos regulation, for these areas",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "50% comes from the replaced 2005 regulation. Check the Approval Order."
+    },
+    "parkingPerDwelling": {
+      "value": 2,
+      "unit": "spaces",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "2 spaces of at least 2.5 m x 5 m per home. They may sit in the setbacks."
+    },
+    "minHabitableArea": {
+      "value": 10.8,
+      "unit": "m2",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "Habitable rooms, except staff rooms (8 m2)."
+    },
+    "minHabitableSide": {
+      "value": 2.7,
+      "unit": "m",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "Shortest side of a habitable room, except staff rooms (2 m)."
+    },
+    "minKitchenArea": {
+      "value": 5.4,
+      "unit": "m2",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "1.8 m x 3 m."
+    },
+    "minCeiling": {
+      "value": 2.7,
+      "unit": "m",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "Living rooms, kitchens and all other rooms."
+    },
+    "softLandscaping": {
+      "value": 0.1,
+      "unit": "ratio",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "At least 10% of the plot kept for soft landscaping."
+    },
+    "utilityGap": {
+      "value": 3,
+      "unit": "m",
+      "status": "verified",
+      "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
+      "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
+      "checked": "2026-12-23",
+      "note": "Utility buildings at least 3 m from the main building."
+    },
+    "wellToSoakaway": {
+      "value": 30,
+      "unit": "m",
+      "status": "unverified",
+      "source": "General sanitation guidance (WEDC, Sphere). Not a Nigerian rule.",
+      "url": "https://wedc-knowledge.lboro.ac.uk/resources/booklets/G023-Latrine-pit-design-online.pdf",
+      "checked": "2026-12-23",
+      "note": "The safe distance depends on your soil and water table. A hydrogeologist should decide it."
+    }
+  }
+}

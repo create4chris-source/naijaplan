@@ -1,0 +1,79 @@
+import { EPS, EXT, INT, OPEN_AIR, type Rect, type Room, type Storey, type Wall, type Building, type Plan } from "./model";
+
+export const right = (r: Rect) => r.x + r.w;
+export const top = (r: Rect) => r.y + r.h;
+export const overlaps = (a: Rect, b: Rect, tol = EPS) =>
+  Math.min(right(a), right(b)) - Math.max(a.x, b.x) > tol && Math.min(top(a), top(b)) - Math.max(a.y, b.y) > tol;
+export const inside = (a: Rect, b: Rect, tol = EPS) =>
+  a.x >= b.x - tol && a.y >= b.y - tol && right(a) <= right(b) + tol && top(a) <= top(b) + tol;
+export const grow = (r: Rect, d: number): Rect => ({ x: r.x - d, y: r.y - d, w: r.w + 2 * d, h: r.h + 2 * d });
+export const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+export const gapBetween = (a: Rect, b: Rect) => {
+  const dx = Math.max(0, a.x - right(b), b.x - right(a)), dy = Math.max(0, a.y - top(b), b.y - top(a));
+  return Math.hypot(dx, dy);
+};
+export const bbox = (rs: Rect[]): Rect => {
+  const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y));
+  return { x, y, w: Math.max(...rs.map(right)) - x, h: Math.max(...rs.map(top)) - y };
+};
+
+export const wallLength = (w: Wall) => Math.abs(w.b.x - w.a.x) + Math.abs(w.b.y - w.a.y);
+export const wallAxis = (w: Wall): "x" | "y" => (Math.abs(w.a.y - w.b.y) < EPS ? "x" : "y");
+
+/** Which side of a room a wall sits on. */
+export function sideOf(room: Room, w: Wall): "left" | "right" | "front" | "back" {
+  const r = room.shape;
+  if (wallAxis(w) === "x") return Math.abs(w.a.y - r.y) < EPS ? "front" : "back";
+  return Math.abs(w.a.x - r.x) < EPS ? "left" : "right";
+}
+
+const clearCache = new WeakMap<Storey, Map<string, Rect>>();
+/** Clear inside size of a room, wall face to wall face. Uses the thickest wall on each side. */
+export function clearRect(s: Storey, room: Room): Rect {
+  let m = clearCache.get(s);
+  if (!m) {
+    m = new Map();
+    for (const r of s.rooms) {
+      const t = { left: 0, right: 0, front: 0, back: 0 };
+      for (const w of s.walls) if (w.rooms.includes(r.id)) { const k = sideOf(r, w); t[k] = Math.max(t[k], w.thickness / 2); }
+      const q = r.shape;
+      m.set(r.id, { x: q.x + t.left, y: q.y + t.front, w: q.w - t.left - t.right, h: q.h - t.front - t.back });
+    }
+    clearCache.set(s, m);
+  }
+  return m.get(room.id)!;
+}
+export const clearArea = (s: Storey, r: Room) => { const c = clearRect(s, r); return c.w * c.h; };
+
+/** Rooms with a roof over them: everything except open courts. */
+export const covered = (s: Storey) => s.rooms.filter((r) => r.type !== "court");
+
+/** Area to the outside face of the walls, from the true outline rather than a bounding box. */
+export function grossArea(s: Storey): number {
+  const rooms = covered(s);
+  const centreArea = rooms.reduce((t, r) => t + r.shape.w * r.shape.h, 0);
+  // The outer half of every outside wall, plus corners. Convex and concave corners cancel except four.
+  let edge = 0;
+  for (const w of s.walls) if (w.exterior && !w.rooms.some((id) => id && s.rooms.find((r) => r.id === id)?.type === "porch")) edge += wallLength(w) * (EXT / 2);
+  return centreArea + edge + 4 * (EXT / 2) ** 2;
+}
+export const enclosedArea = (s: Storey) => {
+  const open = s.rooms.filter((r) => OPEN_AIR.has(r.type) && r.type !== "court").reduce((t, r) => t + r.shape.w * r.shape.h, 0);
+  return grossArea(s) - open;
+};
+
+export const mainBuilding = (p: Plan): Building => p.buildings.find((b) => b.kind === "main")!;
+/** Built-up area of the whole plan, all floors, porches included. */
+export const builtUpArea = (p: Plan) => p.buildings.reduce((t, b) => t + b.storeys.reduce((u, s) => u + grossArea(s), 0), 0);
+/** Ground covered by roofed structures. */
+export function footprintArea(p: Plan): number {
+  const roofed = p.site.filter((i) => i.kind === "gatehouse" || i.kind === "outdoorKitchen" || i.kind === "generator");
+  return p.buildings.reduce((t, b) => t + grossArea(b.storeys[0]!), 0) + roofed.reduce((t, i) => t + i.shape.w * i.shape.h, 0);
+}
+export const coverage = (p: Plan) => footprintArea(p) / (p.plot.width * p.plot.depth);
+export const buildable = (p: Pick<Plan, "plot" | "setbacks">): Rect => ({
+  x: p.setbacks.left, y: p.setbacks.front, w: p.plot.width - p.setbacks.left - p.setbacks.right, h: p.plot.depth - p.setbacks.front - p.setbacks.rear,
+});
+/** Outline boxes of a storey to the outside wall face. */
+export const outerRects = (s: Storey) => covered(s).map((r) => grow(r.shape, EXT / 2));
+export { EXT, INT };

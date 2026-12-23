@@ -1,0 +1,111 @@
+/** Places everything outside the house: parking, gate, generator, water and drainage. */
+import { EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
+import { centre, covered, gapBetween, grow, inside, overlaps } from "./geometry";
+
+type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
+export const BAY = { w: 2.5, h: 5 };
+
+const item = (id: string, kind: SiteItem["kind"], name: string, r: Rect, note?: string): SiteItem => ({ id, kind, name, shape: { kind: "rect", x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) }, ...(note ? { note } : {}) });
+
+export function placeSite(d: Draft, full = true): { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" } {
+  const { width: W, depth: D } = d.plot;
+  const has = (f: Feature) => d.brief.features.includes(f);
+  const items: SiteItem[] = [];
+  const notes: string[] = [];
+  const main = d.buildings[0]!, g = main.storeys[0]!;
+  const solids: Rect[] = d.buildings.flatMap((b) => covered(b.storeys[0]!).map((r) => grow(r.shape, EXT / 2)));
+  const houseOnly = covered(g).map((r) => grow(r.shape, EXT / 2));
+  const blocked: Rect[] = [];
+  // Keep a clear metre outside every outside door.
+  for (const b of d.buildings) for (const x of b.storeys[0]!.doors) if (x.between.includes(null)) blocked.push(x.axis === "x" ? { x: x.at.x - 0.6, y: x.at.y - 1.2, w: 1.2, h: 2.4 } : { x: x.at.x - 1.2, y: x.at.y - 0.6, w: 2.4, h: 1.2 });
+
+  const porch = g.rooms.find((r) => r.type === "porch")!.shape;
+  const px = Math.min(Math.max(porch.x + porch.w / 2, 0.8), W - 0.8);
+  items.push(item("path", "path", "Path", { x: px - 0.6, y: 0, w: 1.2, h: porch.y }));
+  items.push(item("pgate", "pedestrianGate", "Gate", { x: px - 0.6, y: -0.05, w: 1.2, h: 0.1 }));
+  const path = items[0]!.shape;
+  if (!full) return { items, notes };
+
+  const free = (r: Rect, pad = 0) => inside(r, { x: 0, y: 0, w: W, h: D }) && !solids.some((s) => overlaps(grow(r, pad), s, 0.001)) && !blocked.some((s) => overlaps(r, s)) && !overlaps(r, path) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
+
+  // Parking: bays behind the gate first, then beside the house one behind another.
+  const n = d.brief.parking;
+  if (n) {
+    const cols: number[] = [];
+    const leftRoom = path.x, rightRoom = W - path.x - path.w;
+    const fromLeft = Array.from({ length: Math.floor((leftRoom - 0.3) / BAY.w) }, (_, i) => 0.3 + i * BAY.w);
+    const fromRight = Array.from({ length: Math.floor((rightRoom - 0.3) / BAY.w) }, (_, i) => W - 0.3 - (i + 1) * BAY.w);
+    cols.push(...(leftRoom >= rightRoom ? [...fromLeft, ...fromRight] : [...fromRight, ...fromLeft]));
+    const bays: Rect[] = [];
+    for (const rowY of [0.4, 5.6, 10.8, 16]) for (const x of cols) {
+      if (bays.length >= n) break;
+      const r = { x, y: rowY, w: BAY.w, h: BAY.h };
+      if (rowY > 1 && !bays.some((b) => b.x === x && Math.abs(b.y + 5.2 - rowY) < 0.01)) continue;
+      if (free(r, 0.15)) { bays.push(r); blocked.push(r); }
+    }
+    if (bays.length < n) return { fail: "parking" };
+    bays.forEach((r, i) => items.push(item(`car${i + 1}`, "parking", `Car ${i + 1}`, r)));
+    for (let i = 0; i < n; i++) blocked.pop();
+    const firstRow = bays.filter((b) => b.y < 1).sort((a, b) => a.x - b.x);
+    const gate = firstRow.length > 1 && Math.abs(firstRow[1]!.x - firstRow[0]!.x - BAY.w) < 0.01 ? { x: firstRow[0]!.x, w: 5 } : { x: firstRow[0]!.x, w: BAY.w };
+    // A gate wider than 5 m is not usual, so extra cars need shuffling.
+    items.push(item("gate", "gate", "Car gate", { x: gate.x, y: -0.05, w: gate.w, h: 0.1 }));
+    if (n > 2) notes.push("With more than two cars, some have to move to let others out.");
+  }
+
+  const candidates = (w: number, h: number, step = 0.4): Rect[] => {
+    const out: Rect[] = [];
+    for (const [a, b] of w === h ? [[w, h]] : [[w, h], [h, w]]) for (let x = 0.4; x <= W - a! - 0.4 + 1e-6; x += step) for (let y = 0.4; y <= D - b! - 0.4 + 1e-6; y += step) out.push({ x: r2(x), y: r2(y), w: a!, h: b! });
+    return out;
+  };
+  const best = (w: number, h: number, score: (r: Rect) => number, pad = 0.3): Rect | null => {
+    let top: Rect | null = null, ts = -Infinity;
+    for (const r of candidates(w, h)) { const s = score(r); if (s > ts && free(r, pad)) { ts = s; top = r; } }
+    return top;
+  };
+  const dist = (r: Rect, to: { x: number; y: number }) => gapBetween(r, { x: to.x, y: to.y, w: 0, h: 0 });
+  const toHouse = (r: Rect) => Math.min(...houseOnly.map((h) => gapBetween(r, h)));
+  const kit = g.doors.find((x) => x.kind === "back" && x.between.includes("kitchen"))!.at;
+  const bedWindows = d.buildings.flatMap((b) => b.storeys.flatMap((s) => s.windows.filter((w) => isBed(s.rooms.find((r) => r.id === w.roomId)!.type)).map((w) => w.at)));
+  const inFront = (r: Rect) => r.y < d.setbacks.front - 0.2;
+
+  if (has("gatehouse")) {
+    const gx = items.find((i) => i.kind === "gate")?.shape ?? path;
+    const r = best(1.8, 2, (q) => -Math.min(Math.abs(q.x - gx.x - gx.w), Math.abs(q.x + q.w - gx.x)) - q.y * 3 - (toHouse(q) < 3 ? 6 : 0));
+    if (!r || !inFront(r)) return { fail: "gatehouse" };
+    items.push(item("gatehouse", "gatehouse", "Gatehouse", r));
+  }
+  if (has("outdoorKitchen")) {
+    const r = best(2.4, 3, (q) => -dist(q, kit) - (inFront(q) ? 50 : 0) - (toHouse(q) < 3 ? 2.5 : 0) - bedWindows.filter((w) => dist(q, w) < 1.8).length * 6, 0.9);
+    if (!r || inFront(r) || dist(r, kit) > 16) return { fail: "outdoorKitchen" };
+    items.push(item("okitchen", "outdoorKitchen", "Outdoor kitchen", r));
+  }
+  if (has("generator")) {
+    const r = best(1.2, 2, (q) => Math.min(9, ...bedWindows.map((w) => dist(q, w))) * 2 + Math.min(3, toHouse(q)) - (inFront(q) ? 1.5 : 0) - Math.abs(centre(q).x - px) * -0.05, 0.6);
+    if (!r) return { fail: "generator" };
+    items.push(item("generator", "generator", "Generator", r));
+  }
+  if (has("septic")) {
+    const baths = d.buildings.flatMap((b) => b.storeys[0]!.rooms.filter((r) => r.type === "bath" || r.type === "wc" || r.type === "kitchen").map((r) => centre(r.shape)));
+    const near = (q: Rect) => baths.reduce((t, b) => t + dist(q, b), 0) / Math.max(1, baths.length);
+    const s = best(1.4, 2.6, (q) => -near(q) * 0.5 + (inFront(q) ? -9 : 0) + centre(q).y * 0.25 + Math.min(1.5, toHouse(q)) * 2, 0.5);
+    if (!s) return { fail: "septic" };
+    items.push(item("septic", "septic", "Septic tank", s));
+    const k = best(1.8, 1.8, (q) => (inFront(q) ? -9 : 0) + centre(q).y * 0.35 - Math.max(0, gapBetween(q, s) - 1.5) * 0.4 + Math.min(1.5, toHouse(q)) * 2 - (gapBetween(q, s) < 0.6 ? 5 : 0), 0.5);
+    if (!k) return { fail: "septic" };
+    items.push(item("soakaway", "soakaway", "Soakaway", k));
+  }
+  if (has("borehole")) {
+    const dirty = items.filter((i) => i.kind === "soakaway" || i.kind === "septic").map((i) => i.shape);
+    const r = best(0.8, 0.8, (q) => (dirty.length ? Math.min(...dirty.map((s) => gapBetween(q, s))) : -centre(q).y) - (toHouse(q) < 1 ? 1 : 0), 0.4);
+    if (!r) return { fail: "borehole" };
+    items.push(item("borehole", "borehole", "Borehole", r));
+  }
+  if (has("overheadTank")) {
+    const bh = items.find((i) => i.kind === "borehole")?.shape;
+    const r = best(1.8, 1.8, (q) => -dist(q, kit) * 0.6 - (bh ? gapBetween(q, bh) * 0.2 : 0) - (inFront(q) ? 2 : 0) - (toHouse(q) < 0.8 ? 1 : 0), 0.4);
+    if (!r) return { fail: "overheadTank" };
+    items.push(item("tank", "tank", "Water tank", r));
+  }
+  return { items, notes };
+}

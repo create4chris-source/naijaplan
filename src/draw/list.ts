@@ -1,0 +1,71 @@
+/** A small display list. Every drawing is built once as shapes in metres, then sent to SVG, PNG or PDF. */
+export interface Style { fill?: string; stroke?: string; width?: number; dash?: number[] }
+export type Prim =
+  | { t: "poly"; pts: [number, number][]; close: boolean; s: Style }
+  | { t: "circle"; x: number; y: number; r: number; s: Style }
+  | { t: "arc"; x: number; y: number; r: number; a0: number; a1: number; s: Style }
+  | { t: "text"; x: number; y: number; text: string; size: number; fill: string; anchor: "start" | "middle" | "end"; rot: 0 | 90; bold: boolean };
+
+/** World view: x to the right, y up the page, in metres. */
+export interface Drawing { x0: number; y0: number; x1: number; y1: number; prims: Prim[]; label: string }
+
+export const INK = {
+  wall: "#17231f", line: "#17231f", soft: "#5d6b64", faint: "#aab5ae", paper: "#ffffff", hall: "#f3f4ef", wet: "#e6eff0", porch: "#eceade",
+  court: "#dfead6", grid: "#c9d6d8", red: "#a5341d", green: "#1d5b43", greenSoft: "#e9f0e3", site: "#f7f8f3", bay: "#e4e7e1",
+};
+
+export class Pen {
+  prims: Prim[] = [];
+  poly(pts: [number, number][], s: Style, close = true) { this.prims.push({ t: "poly", pts, close, s }); }
+  rect(x: number, y: number, w: number, h: number, s: Style) { this.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], s); }
+  line(x0: number, y0: number, x1: number, y1: number, s: Style) { this.poly([[x0, y0], [x1, y1]], s, false); }
+  circle(x: number, y: number, r: number, s: Style) { this.prims.push({ t: "circle", x, y, r, s }); }
+  arc(x: number, y: number, r: number, a0: number, a1: number, s: Style) { this.prims.push({ t: "arc", x, y, r, a0, a1, s }); }
+  text(x: number, y: number, text: string, size: number, o: { fill?: string; anchor?: "start" | "middle" | "end"; rot?: 0 | 90; bold?: boolean } = {}) {
+    this.prims.push({ t: "text", x, y, text, size, fill: o.fill ?? INK.line, anchor: o.anchor ?? "middle", rot: o.rot ?? 0, bold: o.bold ?? false });
+  }
+}
+
+/** Rough text width in ems, good enough to fit labels into rooms. */
+export const textWidth = (s: string, size: number, bold = false) => {
+  let w = 0;
+  for (const c of s) w += "iljt.,'|I :".includes(c) ? 0.3 : "mwMW".includes(c) ? 0.86 : c >= "A" && c <= "Z" ? 0.67 : 0.54;
+  return w * size * (bold ? 1.06 : 1);
+};
+
+export function northArrow(pen: Pen, x: number, y: number, r: number, bearingUp: number) {
+  // Angle of north, clockwise from the top of the page.
+  const a = ((360 - bearingUp) * Math.PI) / 180;
+  const p = (d: number, off: number): [number, number] => [x + Math.sin(a + off) * d, y + Math.cos(a + off) * d];
+  pen.circle(x, y, r, { stroke: INK.line, width: 0.02, fill: INK.paper });
+  pen.poly([p(r, 0), p(r * 0.62, 2.55), p(r * 0.28, Math.PI)], { fill: INK.wall });
+  pen.poly([p(r, 0), p(r * 0.62, -2.55), p(r * 0.28, Math.PI)], { fill: INK.paper, stroke: INK.wall, width: 0.02 });
+  const t = p(r * 1.42, 0);
+  pen.text(t[0], t[1] - r * 0.24, "N", r * 0.68, { bold: true });
+}
+
+export function scaleBar(pen: Pen, x: number, y: number, metres: number, size: number) {
+  const n = 5, seg = metres / n;
+  for (let i = 0; i < n; i++) pen.rect(x + i * seg, y, seg, size * 0.35, { fill: i % 2 ? INK.paper : INK.wall, stroke: INK.wall, width: 0.02 });
+  pen.text(x, y + size * 0.6, "0", size, { fill: INK.soft });
+  pen.text(x + metres, y + size * 0.6, `${metres} m`, size, { fill: INK.soft });
+}
+
+/** Dimension line with 45 degree ticks. `at` is the fixed coordinate. */
+export function dimChain(pen: Pen, axis: "x" | "y", at: number, stops: number[], size: number) {
+  const s = { stroke: INK.soft, width: 0.018 };
+  const pt = (q: number, p: number): [number, number] => (axis === "x" ? [q, p] : [p, q]);
+  pen.poly([pt(stops[0]!, at), pt(stops[stops.length - 1]!, at)], s, false);
+  for (const q of stops) {
+    const [x, y] = pt(q, at);
+    pen.line(x - 0.09, y - 0.09, x + 0.09, y + 0.09, { stroke: INK.line, width: 0.035 });
+  }
+  for (let i = 0; i + 1 < stops.length; i++) {
+    const a = stops[i]!, b = stops[i + 1]!, label = (b - a).toFixed(2);
+    const fit = Math.min(size, ((b - a) * 0.86) / textWidth(label, 1));
+    if (fit < size * 0.55) continue;
+    const [x, y] = pt((a + b) / 2, at);
+    if (axis === "x") pen.text(x, y + 0.1, label, fit, { fill: INK.soft });
+    else pen.text(x - 0.1, y, label, fit, { fill: INK.soft, rot: 90 });
+  }
+}
