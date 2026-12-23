@@ -17,8 +17,8 @@ Vercel is not used. `vercel.json` only switches off builds from an unused Vercel
 | Random briefs | 520, no hard-rule failures, every rejection gives reasons |
 | Browser journeys at 360, 390 and 1280 px | 48 of 48 (16 at each size, 6 of them with the server switched off or changed) |
 | Lighthouse, mobile, local server | Performance 93 to 100, accessibility 100 |
-| Live site, v0.1 journeys | 27 of 27 |
-| Lighthouse, mobile, live site | Performance 95 to 98, accessibility 100 |
+| Live site, journeys with the cost estimate | 30 of 30. A run in the first minute after the deploy had 3 blank pages. We could not repeat it in 102 later loads |
+| Lighthouse, mobile, live site | Performance 93 to 98, accessibility 100 |
 | axe accessibility scan | No findings on the home, form, options, plan, checks, rooms, cost, saved, rules and prices screens |
 | First plans | 0.25 to 0.5 s here, 1.1 to 2.2 s with the processor slowed 6 times |
 
