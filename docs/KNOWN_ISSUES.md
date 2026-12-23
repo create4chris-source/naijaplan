@@ -1,6 +1,6 @@
 # Known issues in v0.1
 
-Nothing here breaks a hard rule. To be moved to GitHub Issues.
+Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 
 ## Medium
 

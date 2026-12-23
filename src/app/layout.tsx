@@ -6,9 +6,8 @@ import "./globals.css";
 const barlow = localFont({ variable: "--font-barlow", display: "swap", src: [{ path: "./fonts/barlow-latin-400-normal.woff2", weight: "400" }, { path: "./fonts/barlow-latin-600-normal.woff2", weight: "600" }] });
 const semi = localFont({ variable: "--font-barlow-semi", display: "swap", src: [{ path: "./fonts/barlow-semi-condensed-latin-600-normal.woff2", weight: "600" }] });
 
-/** Used for link previews. Vercel sets the second value by itself. */
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-const site = process.env.NEXT_PUBLIC_SITE_URL ?? (host ? `https://${host}` : "http://localhost:3000");
+/** Used for link previews. Set NEXT_PUBLIC_SITE_URL if you host your own copy. */
+const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://naijaplan.pages.dev";
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title: { default: "NaijaPlan: floor plans that fit your plot", template: "%s | NaijaPlan" },

@@ -20,3 +20,4 @@ Choices made while building v0.1, with the reason for each.
 | Barlow typeface, served from our own files | Looks like drawing lettering, stays clear at small sizes, and needs no outside request. SIL Open Font Licence |
 | Playwright pinned to 1.63.0 | Matches the browser on the build machine |
 | No analytics | Not asked for, and it would add weight and a privacy question |
+| Hosted on Cloudflare Pages, built from GitHub | The owner asked for Cloudflare and GitHub, and not Vercel |

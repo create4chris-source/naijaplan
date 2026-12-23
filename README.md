@@ -6,7 +6,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 
 > **Concept design only. Not for construction or approval. Must be reviewed and prepared by a registered architect and structural engineer.**
 
-**Live demo:** coming with the first deployment.
+**Live demo:** https://naijaplan.pages.dev
 
 ## What it does
 
