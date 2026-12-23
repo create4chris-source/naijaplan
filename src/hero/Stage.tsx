@@ -48,7 +48,7 @@ export function Stage({ data, box, ground, children }: { data: HeroData; box: Gr
       const began = performance.now(), { t, m } = picture(p);
       G.style.transform = `matrix(${m.xx / k},${m.yx / k},${-m.xy / k},${-m.yy / k},${m.xx * box.x0 + m.xy * box.y1 + m.x0 - left},${m.yx * box.x0 + m.yy * box.y1 + m.y0 - up})`;
       land.style.opacity = String(t.land); (G.lastElementChild as HTMLElement).style.opacity = String(1 - t.rise[2]);
-      T.style.opacity = String(t.words); T.style.transform = `translateY(${(t.words - 1) * 32}px)`; T.style.visibility = t.words ? "" : "hidden";
+      T.style.opacity = String(t.words); T.style.transform = `translateY(${(t.words - 1) * 32}px)`; (T.lastElementChild as HTMLElement).style.visibility = t.words ? "" : "hidden";
       if (t.says !== said) { said = t.says; for (const [i, el] of [...Y.children].entries()) (el as HTMLElement).dataset.on = String(i === said); }
       // If frames run late, draw fewer pixels. The layout never changes once someone is scrolling.
       if (performance.now() - began > 14 && ++slow > 5 && limit > LOW) { limit = LOW; slow = 0; measure(); }

@@ -33,3 +33,30 @@ Choices made while building v0.1, with the reason for each.
 | 3D is saved only when opened, asked for or installed | It is a third of the total download |
 | The update button drops the old worker after 4 seconds | A browser can hold back the switch while an old request is still open |
 | The build id comes from the source files | A change to the docs does not make phones download the app again |
+
+## The redesign (branch `design-v2`)
+
+| Decision | Why |
+|---|---|
+| All colours live in `src/theme/tokens.json`. A script writes the CSS from it, and a test fails if a colour is typed anywhere else in `src` | The same colours were copied into about ten files, and would drift apart again |
+| A few extra tones were added next to the ones in the brief (hairlines, washes, pressed copper, model and hero tones) | Layers need steps between page and sheet. Text and controls use only the checked colours |
+| One Plus Jakarta Sans file of 19 KB, cut to Latin, ₦ and the dotted Nigerian letters | Smaller than loading several subsets. The typeface has no Hausa hooked letters (ɓ ɗ ƙ ƴ), so those fall back to Arial |
+| Barlow is no longer loaded ahead of time | It is only used inside drawings |
+| Cost stays as a fifth tab, and Building prices as a page | They were not in the brief, but removing them would lose a feature |
+| The rough cost moved from the result cards into Compare | The brief lists what a card may show. The range and its price date stay together in the table |
+| "Save here" is a button beside the plan's name. Copy link, Image and Project file are under More | Saving is used most, and it needs one tap |
+| Phones show no "Zoom out" button | Pinch, double tap and "Fit" do the same. The row would not fit at 360 px |
+| Results are side by side from 1024 px | Below that the drawings are too small to compare |
+| The Lagos note folds away behind "What could change this". Notes on unverified states never fold | A warning must not hide behind a tap |
+| The roof is slate blue, not copper | Copper means "act here" |
+| The hero uses the first 50 x 100 ft example, and a flat (orthographic) view | One roof shape, no overlapping roofs, and the plan on the ground can be moved with one CSS transform |
+| The order the hero's walls are painted in is worked out when the site is built | The phone only draws. It takes about 1 ms a frame, or 4 to 6 ms with the processor slowed 6 times |
+| Walls are pushed out by a third of a pixel instead of outlined | It hides the seams, and an outline took five times as long to paint |
+| Slower phones get a less sharp hero, then a still picture | The page times one hard frame before anyone scrolls. It never changes the layout during scrolling |
+| The hero follows the scroll exactly, with no smoothing | Smoothing would make the page feel slower than the finger |
+| The landing drawings sit in `/drawings.svg`, and the page points to them | Written into the page they were stored four times, which added 60 KB to the offline download |
+| Section movements use the browser's own scroll timelines | No library. A browser without them shows everything in place |
+| The setback line animates `stroke-dashoffset`, which is not a cheap property | The brief asks for it. It is one short path, and it only runs while that section is on screen |
+| The headline takes three lines on a phone | The brief fixes both the words and the size |
+| The picture of the PDF on the landing page is a real export, made by `scripts/pdf-page.mjs` | It must be run again if the PDF layout changes |
+| The impeccable review was done in one pass, without its two helper agents | Helpers were not asked for. Its automatic checker found nothing |

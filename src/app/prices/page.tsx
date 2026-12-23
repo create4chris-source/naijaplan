@@ -19,7 +19,7 @@ const Sources = ({ of }: { of: Pick<Price, "sources" | "note"> }) => (
   <div className="text-[0.95rem] text-muted"><p>{of.note}</p>{of.sources.length > 0 && <ul className="mt-1 space-y-1">{of.sources.map((q) => { const s = PRICES.sources[q.id]!; return <li key={q.id}><a className="underline" href={s.url} rel="noreferrer" target="_blank">{s.name}</a>, {day(s.date)}: {q.says}.</li>; })}</ul>}</div>
 );
 const pct = (f: Factor) => (f.low === f.high ? `${Math.round(f.low * 100)}%` : `${Math.round(f.low * 100)}% to ${Math.round(f.high * 100)}%`);
-const row = "grid gap-x-6 gap-y-1.5 py-4 md:grid-cols-[14rem_14rem_8rem_1fr] md:items-baseline";
+const row = "grid gap-x-6 gap-y-1.5 py-4 md:grid-cols-2 md:items-baseline lg:grid-cols-[14rem_14rem_8rem_1fr]";
 
 export default function Page() {
   const extra: [string, string, Factor][] = [

@@ -26,10 +26,10 @@ export default function Page() {
             <p className="mt-1 max-w-prose text-muted">{s.note}</p>
             <ul className="mt-3 divide-y divide-hairline border-t border-hairline">
               {RULE_KEYS.map((k) => { const r = s.rules[k]; return (
-                <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[15rem_6rem_8rem_1fr] md:items-baseline">
+                <li key={k} className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 py-4 md:grid-cols-[1fr_6rem_8rem] md:items-baseline lg:grid-cols-[15rem_6rem_8rem_1fr]">
                   <h3 className="text-base leading-snug tracking-normal">{LABEL[k]}</h3><p className="nums text-right text-lg font-bold md:text-left">{show(r)}</p>
                   <Badge ok={r.status === "verified"} yes="Verified" no="Unverified" />
-                  <p className="col-span-full text-[0.9375rem] leading-relaxed text-muted md:col-span-1">{r.note} <a className="underline" href={r.url} rel="noreferrer" target="_blank" aria-label={`Source for ${LABEL[k].toLowerCase()}: ${r.source}`}>{r.status === "verified" ? "Source" : r.source}</a>, checked {r.checked}.</p>
+                  <p className="col-span-full text-[0.9375rem] leading-relaxed text-muted lg:col-span-1">{r.note} <a className="underline" href={r.url} rel="noreferrer" target="_blank" aria-label={`Source for ${LABEL[k].toLowerCase()}: ${r.source}`}>{r.status === "verified" ? "Source" : r.source}</a>, checked {r.checked}.</p>
                 </li>
               ); })}
             </ul>

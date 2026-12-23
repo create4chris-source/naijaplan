@@ -8,13 +8,13 @@ export const REPO = "https://github.com/create4chris-source/naijaplan";
 
 /** Dark on the landing page, light on the tool screens: it takes the colours of the page it sits on. */
 export function Header() {
-  const link = "flex min-h-12 items-center px-3 font-semibold no-underline underline-offset-8 hover:underline";
+  const link = "flex min-h-12 min-w-11 items-center justify-center px-[min(0.75rem,2.6vw)] font-semibold no-underline underline-offset-8 hover:underline";
   return (
     <>
       <header className="relative z-10 bg-page">
         <div className="mx-auto flex h-13 max-w-6xl items-center justify-between gap-2 px-4">
           <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2.5 px-1 text-lg font-bold tracking-tight no-underline"><Mark size={22} /><span translate="no">NaijaPlan</span></Link>
-          <nav aria-label="Main" className="-mr-3 flex items-center"><Link href="/saved/" className={link}>Saved</Link><Link href="/rules/" className={link}>Rules</Link></nav>
+          <nav aria-label="Main" className="-mr-[min(0.75rem,2.6vw)] flex items-center"><Link href="/saved/" className={link}>Saved</Link><Link href="/rules/" className={link}>Rules</Link></nav>
         </div>
       </header>
       <Connection />

@@ -2,7 +2,28 @@
 
 Last updated 23 December 2026.
 
-## State
+## The redesign, on branch `design-v2`
+
+All five steps are built and pushed to the branch. **It is not merged and not live.** It waits for the owner's yes.
+
+| Check | Before | Now |
+|---|---|---|
+| Lint, type check, build | Clean | Clean |
+| Unit tests | 86 of 86 | 88 of 88 |
+| Browser tests at 360, 390 and 1280 px | 48 of 48 | 57 of 57 |
+| Lighthouse mobile, landing page, 3 runs | 89, 93, 88 | 95, 91, 98 |
+| Accessibility score, landing page | 100 | 100 |
+| axe scan, 12 screens at 390 and 1280 px | Clean | Clean |
+| First offline download | 495 KB | 568 KB (limit for this work: 575 KB) |
+| Words to read on the landing page | 411 | 203 |
+
+Where things are: colours in `src/theme`, the rising house in `src/hero`, the landing page in `src/app/page.tsx`, the reasons at the end of `DECISIONS.md`.
+
+After a change: `npm run tokens` for colours, `npm run icons` for icons. For `scripts/pictures.mjs` and `scripts/pdf-page.mjs`, build and serve `out` on port 4173 first.
+
+Next, after the merge: check the hero on a real cheap Android phone and an iPhone, then better 3D.
+
+## State of the live app
 
 v0.1 is live. Two parts of v0.2 are built: offline use and the naira cost estimate. Next is the phased building budget. Costs are already grouped by stage (`stages` in `src/cost/estimate.ts`), so it can start from there. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
 

@@ -63,9 +63,13 @@ function Options({ plans, optionHref }: { plans: Plan[]; optionHref: (key: strin
   const list = useRef<HTMLOListElement>(null), [at, setAt] = useState(0), [compare, setCompare] = useState(false);
   const n = plans.length, hrefs = plans.map((p) => optionHref(p.concept.key));
   useEffect(() => {
-    const el = list.current!, seen = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) setAt([...el.children].indexOf(e.target)); }, { root: el, threshold: 0.6 });
-    for (const c of el.children) seen.observe(c);
-    return () => seen.disconnect();
+    // The plan nearest the middle is the one on show. On a tablet two fit at once, so "in view" is not enough.
+    const el = list.current!, mid = (c: Element) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; };
+    let queued = 0;
+    const look = () => { queued = 0; const centre = mid(el), far = [...el.children].map((c) => Math.abs(mid(c) - centre)); setAt(far.indexOf(Math.min(...far))); };
+    const ask = () => { queued ||= requestAnimationFrame(look); };
+    el.addEventListener("scroll", ask, { passive: true });
+    return () => { el.removeEventListener("scroll", ask); cancelAnimationFrame(queued); };
   }, [n]);
   const go = (i: number) => { const el = list.current!, c = el.children[i] as HTMLElement; el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); };
   const arrow = "press grid size-12 place-items-center rounded-control bg-raised shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover disabled:text-line disabled:shadow-[inset_0_0_0_1px_var(--hairline)]";

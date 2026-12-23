@@ -23,3 +23,6 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 13. Tested in Chromium only. Safari on iPhone and older Android browsers need a check on real phones.
 14. Letters such as ọ and ṣ in a project name lose their dots in the PDF, because it uses the built-in PDF font. They are correct on screen and in images.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
+16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
+17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
+18. The first offline download is 568 KB. There is little room left before it feels heavy on slow data.

@@ -212,8 +212,8 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
             <input id="project-name" value={name} maxLength={80} autoComplete="off" name="project" onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-control bg-raised px-3 shadow-[inset_0_0_0_1px_var(--edge)]" />
             {/* On phones these stay in reach at the bottom of the screen. */}
             <div className="dock fixed inset-x-0 bottom-0 z-20 flex gap-1.5 bg-raised lg:gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over lg:static lg:mt-3 lg:grid lg:grid-cols-[1fr_auto] lg:bg-transparent lg:p-0 lg:shadow-none">
-              <Button look="main" className="flex-1 whitespace-nowrap px-2.5 max-sm:text-[0.9375rem] lg:col-span-2" onClick={pdf} disabled={busy === "PDF"}><span className="max-sm:hidden"><Icon name="file" /></span>{busy === "PDF" ? "Making…" : "Download PDF"}</Button>
-              <button type="button" onClick={whatsapp} aria-label="Share on WhatsApp" className={buttonClass("plain", "whitespace-nowrap px-2.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]")}><Icon name="chat" /><span className="lg:hidden">WhatsApp</span><span className="max-lg:hidden">Share on WhatsApp</span></button>
+              <Button look="main" className="flex-1 whitespace-nowrap px-2.5 max-sm:px-1.5 max-sm:text-[0.9375rem] lg:col-span-2" onClick={pdf} disabled={busy === "PDF"}><span className="max-sm:hidden"><Icon name="file" /></span>{busy === "PDF" ? "Making…" : "Download PDF"}</Button>
+              <button type="button" onClick={whatsapp} aria-label="Share on WhatsApp" className={buttonClass("plain", "whitespace-nowrap px-2.5 max-sm:px-2 max-sm:gap-1 max-sm:text-[0.9375rem]")}><Icon name="chat" /><span className="lg:hidden">WhatsApp</span><span className="max-lg:hidden">Share on WhatsApp</span></button>
               <Button onClick={() => setMore(true)} aria-label="More ways to save or send" className="w-12 shrink-0 px-0"><Icon name="more" /></Button>
             </div>
             <div role={msg?.bad ? "alert" : "status"} className="pointer-events-none fixed inset-x-0 bottom-22 z-30 px-4 lg:static lg:mt-3 lg:px-0">

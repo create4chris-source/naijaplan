@@ -133,7 +133,7 @@ function TakeAway({ plan }: { plan: Plan }) {
           <img src="/pdf-page.webp" alt="First page of the PDF: the site plan, plot details and safety notice" width={760} height={1075} loading="lazy" className="paper w-[86%] shadow-[0_30px_60px_-20px_rgb(5_11_22/0.9)]" />
           <figcaption className="absolute bottom-0 right-0 w-[82%] max-w-[23rem] rounded-sheet bg-hover p-4 shadow-[0_20px_40px_-16px_rgb(5_11_22/0.9)]">
             <p className="flex items-center gap-2 font-bold"><Icon name="chat" />PDF and WhatsApp link</p>
-            <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted">My house: {nb(`${houseText(sample)} on ${plotText(sample)}, ${sqm(facts(plan).builtUp)}`)}. See the plan: <span className="whitespace-nowrap">naijaplan.pages.dev/design</span></p>
+            <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted">My house: {nb(`${houseText(sample)} on ${plotText(sample)}, ${sqm(facts(plan).builtUp)}`)}. See the plan: naijaplan.pages.dev<wbr />/design</p>
           </figcaption>
         </figure>
         <div className="lg:col-start-2 lg:self-end lg:pb-20">

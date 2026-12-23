@@ -29,6 +29,8 @@
 | `src/draw` | Turns a plan into lines and text for SVG, image and PDF |
 | `src/export` | PDF and image writers |
 | `src/three` | Turns a plan into 3D boxes and roofs |
+| `src/theme` | Every colour, in `tokens.json`. Run `npm run tokens` after a change |
+| `src/hero` | The landing page's rising house: the boxes, the painter and the scrolling stage |
 | `src/components`, `src/app` | Screens |
 | `src/lib/offline.ts`, `scripts/sw.template.js`, `scripts/offline.mjs` | Offline use, updates and installing |
 | `tests` | Unit tests, random briefs, browser journeys |
