@@ -133,7 +133,13 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[]): Candid
     const into: { id: string; cost: number }[] = [];
     if (outside) into.push({ id: inner, cost: 0 });
     else {
-      const rank = (r: Room) => (isBed(r.type) ? (([ra, rb].find((o) => o !== r)!.type === "hall") ? 0 : 2) : HABITABLE.has(r.type) ? 1 : r.type === "hall" || r.type === "foyer" ? 4 : 0.5);
+      const rank = (r: Room) => {
+        const other = [ra, rb].find((o) => o !== r)!.type;
+        if (isBed(r.type)) return other === "bath" || other === "wardrobe" ? 2 : 0;
+        if (r.type === "hall" || r.type === "foyer") return 4;
+        if (r.type === "living" || r.type === "dining" || r.type === "lounge") return 3;
+        return HABITABLE.has(r.type) ? 1 : 0.5;
+      };
       into.push({ id: A!, cost: rank(ra!) }, { id: B!, cost: rank(rb!) });
     }
     for (const c of spots) for (const t of into) {

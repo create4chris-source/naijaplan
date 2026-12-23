@@ -80,7 +80,7 @@ export function dayNight(p: Program, lim: Limits, emit: Emit) {
     const e = entryRows(b, { wc: p.wc, extraInner: HALL }), l = living(a), d = dining(a);
     const k = kitchenRows(a, p, "kitchenFirst");
     if (!e || !l || !d || !k) continue;
-    for (const [day, night] of splits(units, 2) as Generator<[Unit[], Unit[]]>) {
+    for (const [day, night] of splits(units, 2, [lim.D, lim.D]) as [Unit[], Unit[]][]) {
       if (day.some((u) => u.type !== "bedroom" && u.type !== "master" && u.type !== "bath")) continue;
       if (!night.length) continue;
       const nr = stripRows(night, b, "hall"), dr = stripRows(day, a, "hall");
@@ -111,7 +111,7 @@ export function frontBack(p: Program, lim: Limits, emit: Emit, link = 0) {
     if (link && L < 2.6) continue;
     const fronts = [...publicFront(p, { outer: 0, inner: r5(L + HALL) }, { outer: W, inner: r5(L + HALL) }, lim.D - 4)];
     if (!fronts.length) continue;
-    for (const [lu, ru] of splits(units, 2) as Generator<[Unit[], Unit[]]>) {
+    for (const [lu, ru] of splits(units, 2, [lim.D, lim.D]) as [Unit[], Unit[]][]) {
       if (!lu.length || !ru.length) continue;
       const lr = stripRows(lu, L, "hall"), rr = stripRows(ru, R, "hall");
       if (!lr || !rr) continue;
@@ -277,7 +277,7 @@ export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
       for (const w of [3.6, 3.9, 4.2]) {
         const cl = r5(w + HALL), cr = r5(W - w - HALL);
         if (cr - cl < 2.9) continue;
-        for (const [lu, ru] of splits(units, 2) as Generator<[Unit[], Unit[]]>) {
+        for (const [lu, ru] of splits(units, 2, [lim.D, lim.D]) as [Unit[], Unit[]][]) {
           if (!lu.length || !ru.length) continue;
           const a = stripRows(lu, w, "hall-l"), b = stripRows(ru, w, "hall-r");
           if (!a || !b) continue;
@@ -310,7 +310,7 @@ export function wideFront(p: Program, lim: Limits, emit: Emit) {
       const kc = placeRows(k, { axis: "v", start: 0, length: f, outer: 0, inner: kw, level: 0 });
       const lr = living(f), dr = dining(f);
       if (!ec || !kc || !lr || !dr) continue;
-      for (const [fu, bu] of splits(units, 2) as Generator<[Unit[], Unit[]]>) {
+      for (const [fu, bu] of splits(units, 2, [6.4, lim.W]) as [Unit[], Unit[]][]) {
         if (fu.length > 1 || (fu[0] && (fu[0].type === "bath" || fu[0].type === "master"))) continue;
         const br = stripRows(bu, r, "hall"), fr = stripRows(fu, f, "hall", { cornerAtStart: true });
         if (!br || !fr) continue;

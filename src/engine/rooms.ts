@@ -66,25 +66,26 @@ export function allocate(total: number, items: Range[]): number[] | null {
   let lo = 0, hi = 0;
   for (const i of items) { lo += i.min; hi += i.max; }
   if (lo > total + 0.03 || hi < total - 0.03) return null;
-  const U = 20;
-  const t = Math.round(total * U);
-  const min = items.map((i) => Math.round(i.min * U));
-  const max = items.map((i) => Math.round(i.max * U));
-  const pref = items.map((i) => Math.round(i.pref * U));
-  const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
-  if (sum(min) > t || sum(max) < t) return null;
-  const sp = sum(pref);
-  const to = t <= sp ? min : max;
-  const room = pref.map((p, i) => Math.abs(to[i]! - p));
-  const need = Math.abs(t - sp);
-  const cap = sum(room) || 1;
-  const sign = t <= sp ? -1 : 1;
-  const exact = room.map((r) => (need * r) / cap);
-  const base = exact.map(Math.floor);
-  let left = need - sum(base);
-  const order = exact.map((e, i) => [e - Math.floor(e), i] as const).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
-  for (const [, i] of order) if (left > 0 && base[i]! < room[i]!) { base[i]!++; left--; }
-  return pref.map((p, i) => (p + sign * base[i]!) / U);
+  // Work in whole 5 cm steps. Plain loops: this runs hundreds of thousands of times per brief.
+  const n = items.length, t = Math.round(total * 20);
+  const pref = new Array<number>(n), room = new Array<number>(n);
+  let sMin = 0, sMax = 0, sp = 0;
+  for (let i = 0; i < n; i++) { const x = items[i]!; sMin += Math.round(x.min * 20); sMax += Math.round(x.max * 20); sp += pref[i] = Math.round(x.pref * 20); }
+  if (sMin > t || sMax < t) return null;
+  const sign = t <= sp ? -1 : 1, need = Math.abs(t - sp);
+  let cap = 0;
+  for (let i = 0; i < n; i++) cap += room[i] = Math.abs(Math.round((sign < 0 ? items[i]!.min : items[i]!.max) * 20) - pref[i]!);
+  if (!need) return pref.map((p) => p / 20);
+  const add = new Array<number>(n), frac = new Array<number>(n);
+  let left = need;
+  for (let i = 0; i < n; i++) { const e = (need * room[i]!) / (cap || 1); add[i] = Math.floor(e); frac[i] = e - add[i]!; left -= add[i]!; }
+  while (left > 0) {
+    let k = -1;
+    for (let i = 0; i < n; i++) if (frac[i]! >= 0 && add[i]! < room[i]! && (k < 0 || frac[i]! > frac[k]!)) k = i;
+    if (k < 0) break;
+    add[k]!++; frac[k] = -1; left--;
+  }
+  return pref.map((p, i) => (p + sign * add[i]!) / 20);
 }
 
 export interface Sized { type: RoomType; name: string; u0: number; v0: number; u1: number; v1: number }

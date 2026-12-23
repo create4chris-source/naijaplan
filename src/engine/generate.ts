@@ -6,7 +6,7 @@
  * 3. The most promising candidates get walls, doors, windows and site items, in both hands.
  * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
  */
-import { EXT, PLAN_VERSION, PlanSchema, r2, type Brief, type Building, type Plan, type Rect } from "./model";
+import { EXT, isBed, PLAN_VERSION, PlanSchema, r2, type Brief, type Building, type Plan, type Rect } from "./model";
 import { effectiveRules } from "@/rules";
 import { STAIR, sizeCost } from "./rooms";
 import { programFrom, type Program } from "./program";
@@ -47,16 +47,27 @@ const TEMPLATES: Record<Brief["houseType"], Template[]> = {
 const BQ = { W: 5.8, D: 3.45, gap: 3 };
 const floor5 = (n: number) => Math.floor(n * 20 + 1e-6) / 20;
 
-interface Frame { zone: Rect; lim: B.Limits; maxFootprint: number; front: number; rules: ReturnType<typeof effectiveRules> }
+const conceptInfo = (key: string): ConceptInfo => {
+  const [base, floor] = key.split("-down").length > 1 ? [key.slice(0, -5), "down"] : key.endsWith("-up") ? [key.slice(0, -3), "up"] : [key, null];
+  const c = CONCEPTS[base!]!;
+  if (floor === "down") return { name: `${c.name}, bedroom downstairs`, idea: "The same house shape, but with a full bedroom and bathroom on the ground floor for guests or older parents." };
+  if (floor === "up") return { name: `${c.name}, all bedrooms up`, idea: "The same house shape, but the ground floor is all for living and visitors. Every bedroom is upstairs." };
+  return c;
+};
 
-function frameFor(brief: Brief): Frame {
+type BqAt = "rear" | "side" | null;
+interface Frame { bqAt: BqAt; zone: Rect; lim: B.Limits; maxFootprint: number; front: number; rules: ReturnType<typeof effectiveRules> }
+
+/** The boys' quarters goes behind the house, or beside it where the plot is wide enough. */
+function frameFor(brief: Brief, at: "rear" | "side" = "rear"): Frame {
   const rules = effectiveRules(brief);
   const { width, depth } = brief.plot, s = rules.setbacks;
   const zone = { x: s.left, y: s.front, w: width - s.left - s.right, h: depth - s.front - s.rear };
-  const bq = brief.features.includes("bq") ? BQ.D + EXT + BQ.gap : 0;
+  const bqAt: BqAt = brief.features.includes("bq") ? at : null, bq = bqAt !== null;
+  const back = bqAt === "rear" ? BQ.D + EXT + BQ.gap : 0, side = bqAt === "side" ? BQ.W + EXT + BQ.gap : 0;
   const deg = { top: 0, right: 90, bottom: 180, left: 270 }[brief.roadSide];
   const roofs = (brief.features.includes("gatehouse") ? 3.6 : 0) + (brief.features.includes("outdoorKitchen") ? 7.2 : 0) + (brief.features.includes("generator") ? 2.4 : 0) + (bq ? (BQ.W + EXT) * (BQ.D + EXT) : 0);
-  return { zone, lim: { W: floor5(zone.w - EXT), D: floor5(zone.h - EXT - bq) }, maxFootprint: width * depth * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, rules };
+  return { bqAt, zone, lim: { W: floor5(zone.w - EXT - side), D: floor5(zone.h - EXT - back) }, maxFootprint: width * depth * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, rules };
 }
 
 const signature = (raw: Raw) => raw.cells.filter((c) => c.type !== "wardrobe").map((c) => [c.level, c.u0 > raw.W * 0.45 ? 1 : 0, Math.round(c.v0 / 3), c.id].join("")).sort().join("|");
@@ -94,10 +105,13 @@ function bqBuilding(brief: Brief, f: Frame, side: "left" | "right"): Building | 
 }
 
 function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boolean, why?: Map<string, number>): { plan: Plan; m: Metrics } | null {
-  const spare = r2(f.zone.w - EXT - raw.W);
+  const k = raw.cells.find((c) => c.type === "kitchen")!;
+  const bqSide = ((k.u0 + k.u1) / 2 > raw.W / 2) !== mirror ? "right" : "left";
+  const taken = f.bqAt === "side" ? BQ.W + EXT + BQ.gap : 0;
+  const spare = r2(f.zone.w - EXT - raw.W - taken);
   // Push the house away from its garden side; otherwise centre it.
   const garden = raw.gardenSide && (mirror ? (raw.gardenSide === "left" ? "right" : "left") : raw.gardenSide);
-  const ox = r2(f.zone.x + EXT / 2 + (garden === "left" ? spare : garden === "right" ? 0 : spare / 2));
+  const ox = r2(f.zone.x + EXT / 2 + (bqSide === "left" ? taken : 0) + (garden === "left" ? spare : garden === "right" ? 0 : spare / 2));
   const place: Place = { ox, oy: r2(f.zone.y + EXT / 2), W: raw.W, mirror };
   const g = realiseStorey(raw.cells, raw.links, place, 0, f.front, brief.houseType === "bungalow" ? "Floor plan" : "Ground floor");
   const bad = (k: string) => { why?.set(k, (why.get(k) ?? 0) + 1); return null; };
@@ -117,15 +131,14 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
   }
   const buildings: Building[] = [{ id: "main", kind: "main", name: "House", storeys, stairs }];
   if (brief.features.includes("bq")) {
-    const door = g.doors.find((d) => d.kind === "back" && d.between.includes("kitchen"));
-    const bq = bqBuilding(brief, f, door && door.at.x > brief.plot.width / 2 ? "right" : "left");
+    const bq = bqBuilding(brief, f, bqSide);
     if (!bq) return bad("bq");
     buildings.push(bq);
   }
   const base = { plot: { kind: "rect" as const, width: brief.plot.width, depth: brief.plot.depth }, setbacks: f.rules.setbacks, brief, buildings };
   const site = placeSite(base, withSite);
   if ("fail" in site) return bad(`site:${site.fail}`);
-  const info = CONCEPTS[raw.concept]!;
+  const info = conceptInfo(raw.concept);
   const plan: Plan = {
     version: PLAN_VERSION, id: raw.concept, concept: { key: raw.concept, ...info }, ...base, frontBearing: f.front, maxCoverage: f.rules.maxCoverage,
     site: site.items, score: 0, bestFeature: "", compromise: "", notes: site.notes,
@@ -139,34 +152,38 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
 
 export interface Trace { concept: string; candidates: number; kept: number; dropped: Record<string, number> }
 
-function runTemplates(brief: Brief, keep: number, trace?: Trace[]) {
-  const f = frameFor(brief), prog = programFrom(brief);
+interface RunOptions { trace?: Trace[]; firstOnly?: boolean; only?: string; downstairsBedroom?: boolean }
+function runTemplates(brief: Brief, keep: number, { trace, firstOnly, only, downstairsBedroom }: RunOptions = {}) {
+  const f = frameFor(brief), beside = f.bqAt ? frameFor(brief, "side") : null, prog: Program = { ...programFrom(brief), downstairsBedroom };
   const found: { plan: Plan; m: Metrics }[] = [];
   const siteFails = new Map<string, number>();
-  if (f.lim.W <= 0 || f.lim.D <= 0) return { f, found, siteFails, any: false };
+  if (f.zone.w <= 0 || f.zone.h <= 0) return { f, found, siteFails, any: false };
   let any = false;
   for (const t of TEMPLATES[brief.houseType]) {
-    const raws = collect(t, prog, f.lim, f.maxFootprint, keep);
+    if (only && t.key !== only) continue;
+    const frames = [f, ...(beside && beside.lim.W > 7 ? [beside] : [])].filter((x) => x.lim.W > 0 && x.lim.D > 0);
+    const raws = frames.flatMap((fr) => collect(t, prog, fr.lim, fr.maxFootprint, keep).map((raw) => ({ raw, fr })));
     any ||= raws.length > 0;
     let best: { plan: Plan; m: Metrics } | null = null;
     const why = new Map<string, number>();
     // Rank houses first, then place the site items for the best few only.
-    const houses: { raw: Raw; mirror: boolean; score: number }[] = [];
-    for (const raw of raws) for (const mirror of [false, true]) {
-      const x = finish(raw, mirror, brief, f, false, why);
-      if (x) houses.push({ raw, mirror, score: x.plan.score });
+    const houses: { raw: Raw; fr: Frame; mirror: boolean; score: number }[] = [];
+    for (const { raw, fr } of raws) for (const mirror of [false, true]) {
+      const x = finish(raw, mirror, brief, fr, false, why);
+      if (x) houses.push({ raw, fr, mirror, score: x.plan.score });
     }
     houses.sort((a, b) => b.score - a.score);
     let tried = 0;
     for (const h of houses) {
       if (tried >= (best ? 2 : 10)) break;
-      const x = finish(h.raw, h.mirror, brief, f, true, why);
+      const x = finish(h.raw, h.mirror, brief, h.fr, true, why);
       tried++;
       if (x && (!best || x.plan.score > best.plan.score)) best = x;
     }
     for (const [k, n] of why) if (k.startsWith("site:")) siteFails.set(k.slice(5), (siteFails.get(k.slice(5)) ?? 0) + n);
     trace?.push({ concept: t.key, candidates: raws.length, kept: best ? 1 : 0, dropped: Object.fromEntries(why) });
     if (best) found.push(best);
+    if (best && firstOnly) break;
   }
   return { f, found, siteFails, any };
 }
@@ -182,9 +199,18 @@ function choose(found: { plan: Plan; m: Metrics }[]) {
 }
 
 export function generate(brief: Brief, trace?: Trace[]): Result {
-  const { found, f, siteFails, any } = runTemplates(brief, 14, trace);
+  const { found, f, siteFails, any } = runTemplates(brief, 14, { trace });
   if (!found.length) return { ok: false, ...explain(brief, f, siteFails, any) };
   const top = choose(found);
+  // Few shapes fit a tight plot. A bedroom downstairs, or none, is still a real choice for a family.
+  if (brief.houseType === "duplex") for (const base of [...top]) {
+    if (top.length >= 3) break;
+    const down = !base.plan.buildings[0]!.storeys[0]!.rooms.some((r) => isBed(r.type));
+    const other = runTemplates(brief, 14, { only: base.plan.concept.key, downstairsBedroom: down }).found[0];
+    if (!other) continue;
+    const key = `${base.plan.concept.key}-${down ? "down" : "up"}`;
+    top.push({ ...other, plan: { ...other.plan, id: key, concept: { key, ...conceptInfo(key) } } });
+  }
   describe(top);
   const note = top.length < 3
     ? `Only ${top.length === 1 ? "one idea fits" : "two different ideas fit"} this plot and brief. We would rather show fewer plans than squeeze in a bad one. A smaller brief or a larger plot gives more choice.`
@@ -192,7 +218,7 @@ export function generate(brief: Brief, trace?: Trace[]): Result {
   return { ok: true, plans: top.map((x) => x.plan), note };
 }
 
-const fits = (brief: Brief) => runTemplates(brief, 5).found.length > 0;
+const fits = (brief: Brief) => runTemplates(brief, 5, { firstOnly: true }).found.length > 0;
 const FEATURE_WORDS: Partial<Record<Brief["features"][number], string>> = {
   bq: "the boys' quarters", study: "the study", prayerRoom: "the prayer room", familyLounge: "the family lounge", laundry: "the laundry", inverter: "the inverter room",
   store: "the store", outdoorKitchen: "the outdoor kitchen", gatehouse: "the gatehouse", generator: "the generator space", borehole: "the borehole", overheadTank: "the overhead tank", septic: "the septic tank and soakaway",

@@ -10,6 +10,8 @@ export interface Program {
   extras: Unit[];
   service: { store: boolean; laundry: boolean; inverter: boolean };
   wc: boolean;
+  /** Duplexes only: insist on a bedroom downstairs, or on none. */
+  downstairsBedroom?: boolean;
 }
 
 export function programFrom(brief: Brief): Program {
@@ -48,13 +50,37 @@ export function orderUnits(units: Unit[]): Unit[] {
   return [...extras, ...mid, ...ens, ...master];
 }
 
-/** Every way to split units between `n` strips. */
-export function* splits(units: Unit[], n: number): Generator<Unit[][]> {
-  const total = n ** units.length;
-  for (let k = 0; k < total; k++) {
-    const out: Unit[][] = Array.from({ length: n }, () => []);
-    let x = k;
-    for (const u of units) { out[x % n]!.push(u); x = Math.floor(x / n); }
-    yield out.map(orderUnits);
-  }
+/** The least strip length a unit can take, whatever the strip width. Kept slightly low on purpose. */
+const least = (u: Unit) => (u.type === "bath" ? 1.6 : u.type === "bedroom" || u.type === "master" ? 3 : 2.85);
+
+const splitCache = new Map<string, Unit[][][]>();
+/**
+ * Every way to split units between `n` strips. Bedrooms that are alike are not counted twice, and
+ * splits that overfill a strip (longer than its cap in metres) are never started.
+ */
+export function splits(units: Unit[], n: number, caps: number[] = []): Unit[][][] {
+  const key = `${n}/${caps.map((c) => c.toFixed(1)).join()}/${units.map((u) => u.id + u.name + (u.ens ? "+" : "")).join()}`;
+  const had = splitCache.get(key);
+  if (had) return had;
+  const like = units.map((u, i) => (u.type !== "bedroom" ? -1 : units.findLastIndex((v, j) => j < i && v.type === "bedroom" && !!v.ens === !!u.ens)));
+  const slot: number[] = [], used: number[] = new Array(n).fill(0), all: Unit[][][] = [];
+  const fill = (i: number) => {
+    if (i === units.length) {
+      const out: Unit[][] = Array.from({ length: n }, () => []);
+      units.forEach((u, k) => out[slot[k]!]!.push(u));
+      all.push(out.map(orderUnits));
+      return;
+    }
+    const need = least(units[i]!);
+    for (let s = like[i]! >= 0 ? slot[like[i]!]! : 0; s < n; s++) {
+      if (used[s]! + need > (caps[s] ?? 999)) continue;
+      slot[i] = s; used[s]! += need;
+      fill(i + 1);
+      used[s]! -= need;
+    }
+  };
+  fill(0);
+  if (splitCache.size > 400) splitCache.clear();
+  splitCache.set(key, all);
+  return all;
 }

@@ -16,8 +16,10 @@ function* floorSplits(p: Program): Generator<FloorSplit> {
   const flexible = p.extras.filter((u) => u.type !== "lounge");
   const lounge = p.extras.filter((u) => u.type === "lounge");
   for (const guest of [false, true]) {
-    if (guest && (p.beds.length < 3 || !p.beds[1]!.ens)) continue;
-    const down: Unit[] = guest ? [{ ...p.beds[1]!, name: "Guest bedroom" }] : [];
+    if (p.downstairsBedroom !== undefined && p.downstairsBedroom !== guest) continue;
+    const own = p.beds[1]!.ens;
+    if (guest && !own && p.beds.length < 4) continue; // two plain bedrooms upstairs still need their bathroom
+    const down: Unit[] = guest ? [{ ...p.beds[1]!, name: "Guest bedroom" }, ...(own ? [] : [sharedBath(0)])] : [];
     const up = guest ? p.beds.filter((_, i) => i !== 1) : p.beds;
     const plain = up.filter((b) => !b.ens).length;
     const baths = plain ? [sharedBath(0, 1), ...(plain > 3 ? [sharedBath(1, 1)] : [])] : [];
@@ -34,9 +36,9 @@ function* floorSplits(p: Program): Generator<FloorSplit> {
 const filler = (): Unit => ({ id: "lounge", type: "lounge", name: "Upstairs lounge" });
 
 /** Split units over slots. One empty slot may become an upstairs lounge. */
-function* slotted(units: Unit[], n: number, fill = true): Generator<Unit[][]> {
+function* slotted(units: Unit[], caps: number[], fill = true): Generator<Unit[][]> {
   const hasLounge = units.some((u) => u.type === "lounge");
-  for (const s of splits(units, n)) {
+  for (const s of splits(units, caps.length, caps)) {
     const empty = s.filter((x) => !x.length).length;
     if (!empty) yield s;
     else if (fill && empty === 1 && !hasLounge) yield s.map((x) => (x.length ? x : [filler()]));
@@ -67,7 +69,7 @@ export function spine(p: Program, lim: Limits, emit: Emit) {
         const back = stripRows(orderUnits(o.back), a, "hall");
         if (!back) continue;
         const gFront = fr ? [...e, fr] : e, gLeft = [l, d];
-        for (const [ul, uf, ub] of slotted(fs.upper, 3) as Generator<[Unit[], Unit[], Unit[]]>) {
+        for (const [ul, uf, ub] of slotted(fs.upper, [lim.D, lim.D - STAIR_W - 2.6, lim.D - STAIR_W]) as Generator<[Unit[], Unit[], Unit[]]>) {
           const L = stripRows(ul, a, "hall-up", { cornerAtStart: true }), F = stripRows(uf, b, "hall-up"), B = stripRows(ub, b, "hall-up");
           if (!L || !F || !B) continue;
           for (const s0 of lengthsToTry([gFront, F], lim.D - STAIR_W - 2.6)) for (const t of lengthsToTry([k, B], lim.D - STAIR_W - s0)) {
@@ -125,7 +127,7 @@ export function courtDuplex(p: Program, lim: Limits, emit: Emit) {
       if (!d || !kr || !gu) continue;
       if (wingHall) kr[0] = { ...kr[0]!, links: [{ a: "hall", b: "kitchen", kind: "door" }, ...kr[0]!.links] };
       const gWing = [d, ...kr, ...gu];
-      for (const [uf, um, uw] of slotted(fs.upper, 3) as Generator<[Unit[], Unit[], Unit[]]>) {
+      for (const [uf, um, uw] of slotted(fs.upper, [7, 7 + STAIR_W, lim.D - STAIR_W]) as Generator<[Unit[], Unit[], Unit[]]>) {
         const F = stripRows(uf, b, "hall-up"), M = stripRows(um, k, "hall-up", { cornerAtStart: true }), X = stripRows(uw, b, "hall-up");
         if (!F || !M || !X) continue;
         for (const s0 of lengthsToTry([e, F], 7)) {
@@ -267,65 +269,84 @@ function pastStair(rows: Row[], reach: number): Row[] | null {
 /** Hall and stair run side to side through the middle, so air crosses the whole house. */
 export function crossHall(p: Program, lim: Limits, emit: Emit) {
   const run = STAIR_MIN_RUN;
+  // The left-hand rooms must reach past the stair far enough for a door.
+  const reach = r5(run + 1.25);
+  const top = Math.floor(Math.min(lim.W, 14.4) * 20 + 1e-6) / 20, widths: number[] = [];
+  for (let w = 8.4; w < top - 0.1; w = r5(w + 0.3)) widths.push(w);
+  if (top >= 8.4) widths.push(top);
+  type Placed = { cells: Cell[]; links: Link[]; cost: number };
+  const cache = new Map<string, Placed[][]>();
+  /** The best two ways to fill one upstairs band, for every house width. Rows run from the outside wall to the hall. */
+  const bands = (units: Unit[], depth: number, front: boolean, endBath: boolean): Placed[][] => {
+    const key = `${depth}${front}${endBath}${units.map((u) => u.id + (u.name === "Upstairs lounge" ? "*" : "")).join()}`;
+    const had = cache.get(key);
+    if (had) return had;
+    const opts = [...bandOptions(units, depth, reach), ...(units.length > 1 ? bandOptions([...units].reverse(), depth, reach) : [])];
+    const out = widths.map((W) => {
+      const hallR = endBath ? W - 1.8 : W, list: Placed[] = [];
+      for (const o of opts) {
+        if (W < sumMin(o.rows) - 1e-6 || W > sumMax(o.rows) + 1e-6) continue;
+        const b = placeBand(o, units, W, front ? 0 : depth, front ? depth : 0);
+        if (!b || !units.every((u) => { const x = at(b.cells, u.id); return Math.min(x.u1, hallR) - Math.max(x.u0, run) >= 1.24; })) continue;
+        list.push({ ...b, cost: sizeCost(b.cells) });
+      }
+      return list.sort((x, y) => x.cost - y.cost).slice(0, 2);
+    });
+    cache.set(key, out);
+    return out;
+  };
+  const shift = (cells: Cell[], dv: number) => cells.map((c) => ({ ...c, v0: r5(c.v0 + dv), v1: r5(c.v1 + dv) }));
   const lounge = p.extras.some((u) => u.type === "lounge");
   // A requested family lounge can be the upstairs hall itself, with the bedrooms around it.
-  for (const [h, open] of (lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of [3.75, 4.1, 4.45, 4.9, 5.2]) for (const r of [3.45, 3.75, 4.1, 4.85, 5.15]) {
+  for (const [h, open] of (lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of [3.75, 4.1, 4.45, 4.9, 5.2]) for (const r of [3.45, 3.75, 4.1, 4.4, 4.85, 5.15]) {
     const v1 = r5(f + h), D = r5(v1 + r);
     if (D > lim.D) continue;
-    // The left-hand rooms must reach past the stair far enough for a door.
-    const reach = r5(run + 1.25);
     for (const fs of floorSplits(p)) {
       const upper = open ? fs.upper.filter((u) => u.type !== "lounge") : fs.upper;
       const bathAtEnd = upper.filter((u) => u.type === "bath");
-      const uppers: { W: number; hallR: number; endBath: Unit | null; cells: Cell[]; links: Link[]; cost: number }[] = [];
+      const uppers: { W: number; endBath: Unit | null; a: Placed; c: Placed; cost: number }[] = [];
       for (const endBath of bathAtEnd.length ? [bathAtEnd[0]!, null] : [null]) {
-        const upUnits = upper.filter((u) => u !== endBath);
-        for (const [uf, ur] of slotted(upUnits, 2, !open) as Generator<[Unit[], Unit[]]>) {
-          const both = (u: Unit[], d: number) => [...bandOptions(u, d, reach), ...(u.length > 1 ? bandOptions([...u].reverse(), d, reach) : [])];
-          const fronts = both(uf, f), rears = both(ur, r);
-          for (const rear of rears) for (const front of fronts) {
-            const lo = Math.max(8.4, sumMin(front.rows), sumMin(rear.rows)), hi = Math.min(lim.W, sumMax(front.rows), sumMax(rear.rows), 14.4);
-            if (hi < lo) continue;
-            for (const W of new Set([r5(lo), r5(lo + (hi - lo) * 0.4), r5(lo + (hi - lo) * 0.8), Math.floor(hi * 20 + 1e-6) / 20])) {
-              const a = placeBand(front, uf, W, 0, f), c = placeBand(rear, ur, W, D, v1);
-              if (!a || !c) continue;
-              const hallR = endBath ? r5(W - 1.8) : W;
-              const upLinks = [...a.links, ...c.links], upCells = [...a.cells, ...c.cells];
-              const touches = (x: Cell) => Math.min(x.u1, hallR) - Math.max(x.u0, run) >= 1.24;
-              if (![...uf, ...ur].every((u) => touches(at(upCells, u.id)))) continue;
-              uppers.push({ W, hallR, endBath, cells: upCells, links: upLinks, cost: sizeCost(upCells) });
-            }
-          }
+        for (const [uf, ur] of slotted(upper.filter((u) => u !== endBath), [top, top], !open) as Generator<[Unit[], Unit[]]>) {
+          const fronts = bands(uf, f, true, !!endBath), rears = bands(ur, r, false, !!endBath);
+          widths.forEach((W, i) => { for (const a of fronts[i]!) for (const c of rears[i]!) uppers.push({ W, endBath, a, c, cost: a.cost + c.cost }); });
         }
       }
       // Upstairs and downstairs only share the outline, so pair the best few of each.
       uppers.sort((x, y) => x.cost - y.cost);
       const perWidth = new Map<number, number>();
-      for (const { W, hallR, endBath, cells: upCells, links: upLinks } of uppers) {
+      for (const { W, endBath, a, c } of uppers) {
         const used = perWidth.get(W) ?? 0;
         if (used >= 3 || perWidth.size > 12) continue;
         perWidth.set(W, used + 1);
+        const hallR = endBath ? r5(W - 1.8) : W, upCells = [...a.cells, ...shift(c.cells, v1)], upLinks = [...a.links, ...c.links];
         for (const ew of [3.3, 3.75, 4.2]) for (const kw of [3, 3.3, 3.6, 3.9]) {
-          const lw = r5(W - ew);
+          // A study, prayer room or plain guest room can take the front corner beyond the entrance.
+          const ground = orderUnits(fs.ground);
+          for (const corner of [null, ...ground.filter((u) => !u.ens).slice(0, 1)]) for (const cw of corner ? [3.15, 3.6] : [0]) {
+          const cr = corner && row([{ id: corner.id, type: corner.type, name: corner.name, w: f }], [{ a: "hall", b: corner.id, kind: "door" }]);
+          if (corner && (!cr || cw < cr.min || cw > cr.max)) continue;
+          const lw = r5(W - ew - cw), eo = r5(W - cw);
           const l = living(f), e = entryRows(ew, { wc: p.wc }), k = kitchenRows(kw, p, "serviceFirst"), d = dining(r, [{ a: "hall", b: "dining", kind: "opening" }]);
           if (!l || !e || !k || !d || lw < Math.max(l.min, run + 1.25) || lw > l.max) continue;
           const g1 = placeRows([l], { axis: "u", start: 0, length: lw, outer: 0, inner: f, level: 0 });
-          const g2 = placeRows(e, { axis: "v", start: 0, length: f, outer: W, inner: lw, level: 0 });
+          const g2 = placeRows(e, { axis: "v", start: 0, length: f, outer: eo, inner: lw, level: 0 });
+          const g5 = cr ? placeRows([cr], { axis: "u", start: eo, length: cw, outer: 0, inner: f, level: 0 }) : { cells: [], links: [] };
           const g3 = placeRows(k, { axis: "v", start: v1, length: r, outer: 0, inner: kw, level: 0 });
-          if (!g1 || !g2 || !g3) continue;
-          for (const gu of bandRows(orderUnits(fs.ground), r, "hall")) {
+          if (!g1 || !g2 || !g3 || !g5) continue;
+          for (const gu of bandRows(ground.filter((u) => u !== corner), r, "hall")) {
             const g4 = placeRows([d, ...gu], { axis: "u", start: kw, length: r5(W - kw), outer: D, inner: v1, level: 0 });
             if (!g4) continue;
             const din = at(g4.cells, "dining"), kit = at(g3.cells, "kitchen");
             if (Math.min(din.u1, W) - Math.max(din.u0, run) < 1.2 || kit.v1 - kit.v0 < 1.2) continue;
-            const cells = [...g1.cells, ...g2.cells, ...g3.cells, ...g4.cells, ...upCells,
+            const cells = [...g1.cells, ...g2.cells, ...g3.cells, ...g4.cells, ...g5.cells, ...upCells,
               cell("stair", "stair", "Stairs", 0, 0, run, f, v1), cell("stair-up", "stair", "Stairs", 1, 0, run, f, v1),
               cell("hall", "hall", "Hall", 0, run, W, f, v1), open ? cell("hall-up", "lounge", "Family lounge", 1, run, hallR, f, v1) : cell("hall-up", "hall", "Hall", 1, run, hallR, f, v1)];
-            const links: Link[] = [...g1.links, ...g2.links, ...g3.links, ...g4.links, ...upLinks,
+            const links: Link[] = [...g1.links, ...g2.links, ...g3.links, ...g4.links, ...g5.links, ...upLinks,
               { a: "foyer", b: "hall", kind: "opening" }, { a: "foyer", b: "living", kind: "opening", optional: true }, { a: "living", b: "hall", kind: "opening" },
               { a: "hall", b: "stair", kind: "opening" }, { a: "stair-up", b: "hall-up", kind: "opening" }];
             if (endBath) { cells.push(cell(endBath.id, "bath", endBath.name, 1, hallR, W, f, v1)); links.push({ a: "hall-up", b: endBath.id, kind: "door" }); }
             emit({ concept: "cross", W, D, gardenSide: null, cells, links, stair: { id: "stair", entry: "right" } });
+          }
           }
         }
       }
