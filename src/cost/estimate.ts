@@ -10,10 +10,12 @@ export interface Choices {
   ground: "firm" | "wet" | null;
   run: "builder" | "own";
   fence: boolean;
+  /** Fence, gate and borehole before the foundation. Moves money between stages and never changes the total. */
+  firstJobs: boolean;
   /** Raise or lower every price, in percent. */
   adjust: number;
 }
-export const DEFAULTS: Choices = { finish: "standard", ground: null, run: "builder", fence: true, adjust: 0 };
+export const DEFAULTS: Choices = { finish: "standard", ground: null, run: "builder", fence: true, firstJobs: false, adjust: 0 };
 export const ADJUST = { min: -30, max: 100, step: 5 };
 
 export interface Money { low: number; high: number }
@@ -59,12 +61,13 @@ export function cleanChoices(x: unknown): Choices {
     ground: c.ground === "firm" || c.ground === "wet" ? c.ground : null,
     run: c.run === "own" ? "own" : "builder",
     fence: c.fence !== false,
+    firstJobs: c.firstJobs === true,
     adjust: typeof c.adjust === "number" && Number.isFinite(c.adjust) ? Math.min(ADJUST.max, Math.max(ADJUST.min, Math.round(c.adjust / ADJUST.step) * ADJUST.step)) : 0,
   };
 }
 
-/** Two figures, because more would claim a precision these prices do not have. From 100 up we go in fives, so the parts still seem to add up. */
-const round = (n: number) => { if (n <= 0) return 0; const s = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1), step = n >= 1e8 && n < 1e9 ? 5e6 : s; return Math.round(n / step) * step; };
+/** The figure people see. Two digits, because more would claim a precision these prices do not have. From 100 up we go in fives, so the parts still seem to add up. */
+export const round = (n: number) => { if (n <= 0) return 0; const s = 10 ** Math.max(0, Math.floor(Math.log10(n)) - 1), step = n >= 1e8 && n < 1e9 ? 5e6 : s; return Math.round(n / step) * step; };
 export function naira(n: number): string {
   const r = round(n);
   if (r >= 1e9) return `₦${+(r / 1e9).toFixed(1)}bn`;

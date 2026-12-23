@@ -67,6 +67,7 @@
   .press-tone:active:not(:disabled) { background-color: var(--hover); transition-duration: 60ms; }
   .paper.press-tone:active { background-color: var(--color-wash); }
   .tab-bar { transition: transform 180ms var(--ease-in-out); }
+  .stage-fill { transform-origin: left; transition: transform 200ms var(--ease-out); }
   .turn { transition: transform 160ms var(--ease-out); }
   details[open] > summary .turn { transform: rotate(180deg); }
   .swipe { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }

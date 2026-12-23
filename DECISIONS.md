@@ -60,3 +60,17 @@ Choices made while building v0.1, with the reason for each.
 | The headline takes three lines on a phone | The brief fixes both the words and the size |
 | The picture of the PDF on the landing page is a real export, made by `scripts/pdf-page.mjs` | It must be run again if the PDF layout changes |
 | The impeccable review was done in one pass, without its two helper agents | Helpers were not asked for. Its automatic checker found nothing |
+
+## The cost in stages
+
+| Decision | Why |
+|---|---|
+| The Cost tab and the PDF show stages in building order. The Prices page still groups by trade | Two breakdowns of one total on the same screen would confuse people. A price list is easier to check by trade |
+| Each stage carries its share of the builder's costs and the 15% for surprises | A stage must be the money to have in hand, and the stages must add up to the total |
+| A duplex is split at the decking, using the walls that are really upstairs | It is a common place to pause, and walls with decking is the largest stage |
+| The first stage is called "Groundwork", and the screen says it is the foundation | The PDF never uses structural words, so nobody takes it for an engineer's drawing. A test guards this |
+| "Covered" means covered at the higher prices. "Maybe" means only at the lower ones | Running out halfway costs more than waiting |
+| The money is compared with the rounded figures on screen | ₦20m should cover a stage shown as "to ₦20m" |
+| "Do the fence first" also moves the gate and the borehole. It is off at the start | Guides suggest both before building, but the land may be fenced already. The total never changes |
+| The money someone types stays on their device. It is not in links, messages, the PDF or project files | Those are sent to builders, who should not see the budget |
+| No saving plan by month yet | It would need a guess about how fast prices rise |

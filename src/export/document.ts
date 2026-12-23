@@ -7,6 +7,7 @@ import { storeySheet } from "@/draw/storey";
 import type { Drawing } from "@/draw/list";
 import { effectiveRules } from "@/rules";
 import { DEFAULTS, estimate, NOT_A_QUOTE, notCounted, quantity, range, type Choices } from "@/cost/estimate";
+import { phases } from "@/cost/phases";
 import { FINISH_INFO } from "@/cost/prices";
 import { schedule, facts } from "@/lib/schedule";
 import { compass, DISCLAIMER, FEATURE_INFO, houseText, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
@@ -84,28 +85,31 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     g.text(xs[3]!, y, `${sqm(fact.builtUp)} (${sqft(fact.builtUp)})`, 9.5, { bold: true, anchor: "end" });
   }
 
-  // Rough cost, on one sheet. The groundwork and frame are money only, by floor area.
+  // Rough cost, in the order the work is done. The user's own money is never printed, because this goes to builders. The groundwork and frame are money only, by floor area.
   {
     let g = sheet("Rough cost"), y = top - 8;
     const e = estimate(p, o.cost ?? DEFAULTS), c = e.choices, xs = [M + 12, M + 330, W - M - 12];
     const need = (h: number) => { if (y - h < M + FOOT + 6) { g = sheet("Rough cost"); y = top - 8; } };
     g.text(xs[0]!, y, `Rough building cost: ${range(e.total)}`, 14, { bold: true });
     y = g.para(xs[0]!, y - 15, W - 2 * M - 24, `${NOT_A_QUOTE}. ${FINISH_INFO[c.finish].name} finish, ${e.place}, at ${e.priced} prices${c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. ${e.ground === "wet" ? "Wet or sand-filled land" : "Firm, dry land"}. ${c.run === "builder" ? "Run by a builder" : "Workers hired by the family"}. The buildings come to about ${range(e.perM2)} for each m² of floor. Published prices disagree widely, so ask a quantity surveyor to price the real job.`, 8.6, { fill: SOFT }) - 6;
-    const row = (a: string, b: string, v: string, bold = false) => { need(13); g.text(xs[0]!, y, a, 8.6, { bold }); if (b) g.text(xs[1]!, y, b, 8.6, { anchor: "end", fill: SOFT }); g.text(xs[2]!, y, v, 8.6, { anchor: "end", bold }); g.line(M + 8, y - 3.6, W - M - 8, y - 3.6, RULE, 0.35); y -= 12; };
-    for (const s of e.stages) {
-      need(30);
+    const row = (a: string, b: string, v: string, bold = false) => { need(13); g.text(xs[0]!, y, a, 8.6, { bold }); if (b) g.text(xs[1]!, y, b, 8.6, { anchor: "end", fill: SOFT }); g.text(xs[2]!, y, v, 8.6, { anchor: "end", bold }); g.line(M + 8, y - 3.2, W - M - 8, y - 3.2, RULE, 0.35); y -= 11; };
+    phases(p, e).forEach((s, i, all) => {
+      // The total stays with the last stage.
+      need(i === all.length - 1 ? s.lines.length * 11 + 64 : 44);
       g.rect(M + 8, y - 4, W - 2 * M - 16, 14, { fill: light.wash });
-      g.text(xs[0]!, y, s.name, 9, { bold: true }); g.text(xs[2]!, y, range(s), 9, { bold: true, anchor: "end" });
-      y -= 14;
+      g.text(xs[0]!, y, `${i + 1}. ${s.name}`, 9, { bold: true }); g.text(xs[2]!, y, range(s), 9, { bold: true, anchor: "end" });
+      if (i) g.text(xs[1]! + 14, y, `${range(s.soFar)} so far`, 8, { anchor: "end", fill: SOFT });
+      y -= 13;
       for (const l of s.lines) row(`${l.label}${l.status === "unverified" ? " *" : ""}`, quantity(l), range(l));
-      y -= 3;
-    }
-    row(c.run === "builder" ? "Builder's costs, profit and VAT" : "Running the site yourselves", "", range(e.running));
-    row("Kept aside for surprises, 15%", "", range(e.contingency));
+      row(c.run === "builder" ? "Builder's costs and surprises" : "Running the site, and surprises", "", range(s.extra));
+      y -= 2;
+    });
     row("Total", "", range(e.total), true);
-    y -= 4;
+    row(`${c.run === "builder" ? "Builder's costs, profit and VAT" : "Running the site yourselves"} (in the total)`, "", range(e.running));
+    row("Kept aside for surprises, 15% (in the total)", "", range(e.contingency));
+    y -= 1;
     const left = notCounted(e).map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join("; ");
-    for (const t of [`Not counted: ${left}.`, `* Unverified: worked out from other figures, or our own allowance. Every price and its source: ${o.origin}/prices/`]) { need(wrap(t, W - 2 * M - 24, 8).length * 10 + 4); y = g.para(xs[0]!, y, W - 2 * M - 24, t, 8, { fill: SOFT }) - 3; }
+    for (const t of [`* Unverified: worked out from other figures, or our own allowance. Every price and its source: ${o.origin}/prices/`, `Not counted: ${left}.`]) { need(wrap(t, W - 2 * M - 24, 7.6).length * 9.2); y = g.para(xs[0]!, y, W - 2 * M - 24, t, 7.6, { fill: SOFT, lead: 9.2 }) - 2; }
   }
 
   // Checks.

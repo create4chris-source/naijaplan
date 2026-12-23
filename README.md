@@ -19,6 +19,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
 - Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
+- Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
 - Works with no network after the first visit, and installs on the home screen.
 - Says why when the rooms do not fit, and offers the closest brief that does.

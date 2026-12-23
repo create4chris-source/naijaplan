@@ -82,3 +82,13 @@ export function quantities(p: Plan, fenced: boolean): Quantities {
   if (fenced) q.fence = 2 * (p.plot.width + p.plot.depth) - gates;
   return q;
 }
+
+/** How much of the walling and frame is above the ground floor. A duplex is often paused at the decking, so those are two stages. */
+export function upstairsShare(p: Plan): Partial<Record<PriceKey, number>> {
+  const all = { wallOuter: 0, wallInner: 0, frame2: 0 }, up = { ...all };
+  for (const b of p.buildings) b.storeys.forEach((s, i) => {
+    const { outer, inner } = wallsOf(s), parts = { wallOuter: outer, wallInner: inner, frame2: b.storeys.length > 1 ? grossArea(s) : 0 };
+    for (const k of ["wallOuter", "wallInner", "frame2"] as const) { all[k] += parts[k]; if (i > 0) up[k] += parts[k]; }
+  });
+  return Object.fromEntries((["wallOuter", "wallInner", "frame2"] as const).filter((k) => up[k] > 0).map((k) => [k, up[k] / all[k]]));
+}

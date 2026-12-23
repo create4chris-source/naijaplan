@@ -82,4 +82,14 @@ Whole-house figures for a standard finish, per m² of floor:
 
 They cannot all be right. Prices for single pieces of work agree much better. A 9-inch block wall is ₦13,450 per m² in one list and ₦13,061 in another. So the app adds up the work. For a standard finish on the Lagos mainland that gives about ₦300,000 to ₦600,000 per m², with a builder's profit, VAT and 15% for surprises included.
 
+Building in stages, read the same way on 23 December 2026:
+
+| Source | What it says | Ours |
+|---|---|---|
+| [Nairaland thread](https://www.nairaland.com/post/139385129) | Foundation to roof is about 40% to 50% of the budget | 47% of the building work for a 3-bedroom bungalow, 49% for a 4-bedroom duplex |
+| [Legit.ng](https://legit.ng/1729821-cost-building-a-single-storey-house-nigeria-2026.html), 161 m² on one floor | ₦7.4m to floor level and ₦5.3m for walls, out of ₦34.8m: 21% and 15% | 24% and 15% |
+| [Maramani](https://www.maramani.com/blogs/home-design-ideas/building-house-nigeria) | Drill the borehole before building. Fence the land and fit a gate if you cannot start yet | Offered as "Do the fence and borehole first" |
+
+The first is a forum post, so treat it as a rule of thumb.
+
 We found no price list from the Nigerian Institute of Quantity Surveyors or the National Bureau of Statistics. Every price used, with its source, is in `src/cost/prices` and on the Prices page of the app.

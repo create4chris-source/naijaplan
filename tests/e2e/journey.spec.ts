@@ -185,6 +185,37 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
   await expect(page.getByRole("heading", { name: "Planning rules we use" })).toBeVisible();
 });
 
+test("the money box says how far a sum goes, and keeps it private", async ({ page }) => {
+  await openPlan(page);
+  await page.getByRole("tab", { name: "Cost" }).click();
+  const box = page.getByLabel("Money you have now"), says = page.getByTestId("reach"), stages = page.getByTestId("stages"), total = await page.getByTestId("cost-total").innerText();
+  await expect(stages.getByRole("listitem").filter({ hasText: "so far" })).toHaveCount(7);
+  await expect(stages.getByText(/Covered|Maybe|Not yet/)).toHaveCount(0);
+  await box.fill("60");
+  await expect(says).toContainText("₦60m should finish the decking.");
+  await expect(stages.getByText("Covered", { exact: true })).toHaveCount(2);
+  await box.fill("900,000,000");
+  await expect(says).toContainText("₦900m should finish every stage.");
+  await box.fill("lots");
+  await expect(page.getByText("We could not read that.")).toBeVisible();
+  await expect(says).toBeEmpty();
+  await box.fill("61");
+  await page.getByRole("checkbox", { name: /Do the fence first/ }).check({ force: true });
+  await expect(stages.getByRole("listitem").first()).toContainText("Fence");
+  await expect(page.getByTestId("cost-total")).toHaveText(total);
+
+  // It stays on this device: not in the address, the link, the message or the project file.
+  const sent: string[] = [page.url()];
+  await more(page); await page.getByRole("button", { name: "Copy link" }).click(); await expect(page.getByText("Link copied.")).toBeVisible();
+  sent.push(await page.evaluate(() => navigator.clipboard.readText()));
+  await more(page); const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Project file" }).click()]);
+  sent.push(readFileSync(await file.path(), "utf8"));
+  for (const t of sent) expect(t).not.toMatch(/money|firstJobs|₦61/);
+  await page.reload();
+  await page.getByRole("tab", { name: "Cost" }).click();
+  await expect(box).toHaveValue("61");
+});
+
 test("the rough cost follows the choices, and stays for the next plan", async ({ page }) => {
   await page.goto(`/design/#plan=${CODE}`);
   await page.getByRole("button", { name: /^Compare/ }).click();
@@ -206,8 +237,8 @@ test("the rough cost follows the choices, and stays for the next plan", async ({
   await page.getByRole("button", { name: "Raise prices by 5%" }).click();
   await expect(page.getByText("+10%")).toBeVisible();
   await expect(total).not.toHaveText(high);
-  await page.getByText("Walls and upper floor").or(page.getByText("Walls", { exact: true })).first().click();
-  await expect(page.getByText("Outside walls, 9-inch block")).toBeVisible();
+  await page.getByTestId("stages").getByText("Walls up to decking").click();
+  await expect(page.getByText("Outside walls, 9-inch block").filter({ visible: true })).toHaveCount(1);
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
   expect(readFileSync(await pdf.path()).length).toBeGreaterThan(10_000);
 

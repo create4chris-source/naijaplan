@@ -25,7 +25,7 @@
 |---|---|
 | `src/engine` | Data model, templates, search, validation, scoring, checks. No browser code |
 | `src/rules/states` | Planning rules, one JSON file per set |
-| `src/cost/prices` | Building prices, one dated JSON file. `quantities.ts` measures the plan, `estimate.ts` multiplies |
+| `src/cost/prices` | Building prices, one dated JSON file. `quantities.ts` measures the plan, `estimate.ts` multiplies, `phases.ts` puts the cost in building order |
 | `src/draw` | Turns a plan into lines and text for SVG, image and PDF |
 | `src/export` | PDF and image writers |
 | `src/three` | Turns a plan into 3D boxes and roofs |
