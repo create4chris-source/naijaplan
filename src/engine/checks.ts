@@ -96,6 +96,7 @@ export function checkPlan(p: Plan): Check[] {
   const wc = main.storeys.some((st) => st.rooms.some((r) => r.id === "vwc"));
   add("visitors", "Visitors' route", wc ? "pass" : "warning", wc ? "Visitors reach the living room and a toilet without passing a bedroom." : "Visitors reach the living room without passing a bedroom, but there is no visitors' toilet.");
   add("baths", "Bathroom air", x.mechanical.length ? "warning" : "pass", x.mechanical.length ? `${list(x.mechanical)} ${x.mechanical.length > 1 ? "have" : "has"} no window, so an extractor fan is needed.` : "Every bathroom and toilet has a window.");
+  if (!p.brief.features.includes("septic")) add("waste", "Waste water", "warning", "You did not ask for a septic tank and soakaway. Most Nigerian streets have no public sewer, so find out before you leave them out.");
   const beds = main.storeys.reduce((a, st) => a + st.rooms.filter((r) => isBed(r.type)).length, 0);
   const pairs = Math.round((x.wetGroups / Math.max(1, x.wetRooms)) * 100);
   add("pipes", "Pipe runs", pairs >= 60 ? "pass" : "warning", pairs >= 60 ? `${x.wetGroups} of ${x.wetRooms} wet rooms share a wall or stack, which keeps pipes short.` : `Only ${x.wetGroups} of ${x.wetRooms} wet rooms share a wall or stack, so plumbing for these ${beds} bedrooms costs more.`);

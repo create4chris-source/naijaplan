@@ -4,7 +4,7 @@ import type { Plan } from "@/engine/model";
 export interface Project { id: string; name: string; savedAt: string; plan: Plan }
 export interface ProjectFile { app: "naijaplan"; fileVersion: 1; name: string; savedAt: string; plan: Plan }
 
-const KEY = "naijaplan.projects.v1", LIMIT = 30;
+const KEY = "naijaplan.projects.v1";
 /** Used when the browser blocks storage, so opening a file still works for this visit. */
 let memory: Project[] = [];
 
@@ -15,10 +15,10 @@ export function listProjects(): Project[] {
     return [...memory.filter((m) => !stored.some((s) => s.id === m.id)), ...stored];
   } catch { return memory; }
 }
-/** Returns false when the project could only be kept for this visit. */
+/** Returns false when storage is full or blocked, so the project is only kept for this visit. Never drops an older one. */
 export function saveProject(p: Project): boolean {
   const rest = listProjects().filter((x) => x.id !== p.id);
-  const next = [p, ...rest].slice(0, LIMIT);
+  const next = [p, ...rest];
   try { localStorage.setItem(KEY, JSON.stringify(next)); memory = memory.filter((x) => x.id !== p.id); return true; } catch { memory = [p, ...memory.filter((x) => x.id !== p.id)]; return false; }
 }
 export function removeProject(id: string) {

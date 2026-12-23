@@ -117,9 +117,10 @@ export function buildModel(p: Plan): Model {
     else if (i.kind === "tank") site.boxes.push(box("metal", { x: q.x + 0.1, y: q.y + 0.1, w: q.w - 0.2, h: q.h - 0.2 }, -0.12, 2.9), box("tank", { x: q.x + 0.15, y: q.y + 0.15, w: q.w - 0.3, h: q.h - 0.3 }, 2.9, 4.3));
     else if (i.kind === "gatehouse" || i.kind === "outdoorKitchen") {
       if (i.kind === "gatehouse") site.boxes.push(box("wall", grow(q, -0.1), -0.12, 2.3), box("door", { x: q.x + q.w * 0.3, y: q.y + 0.07, w: 0.8, h: 0.05 }, -0.05, 2));
-      else site.boxes.push(box("paving", q, -0.12, 0), box("wall", { x: q.x, y: q.y + q.h - 0.15, w: q.w, h: 0.15 }, 0, 2.3), box("step", { x: q.x + 0.2, y: q.y + q.h - 0.8, w: q.w - 0.4, h: 0.6 }, 0, 0.85));
-      site.meshes.push(hip(grow(q, 0.25), 2.3));
-      site.boxes.push(box("fascia", grow(q, 0.25), 2.2, 2.301));
+      else site.boxes.push(box("paving", q, -0.12, 0), box("wall", { x: q.x, y: q.y + q.h - 0.15, w: q.w, h: 0.15 }, 0, 1.3), box("step", { x: q.x + 0.2, y: q.y + q.h - 0.8, w: q.w - 0.4, h: 0.6 }, 0, 0.85));
+      // The outdoor kitchen is drawn without its cover: a roof with no posts looks like a mistake, and posts are the engineer's job.
+      if (i.kind === "gatehouse") site.meshes.push(hip(grow(q, 0.25), 2.3));
+      if (i.kind === "gatehouse") site.boxes.push(box("fascia", grow(q, 0.25), 2.2, 2.301));
     } else if (i.kind === "septic" || i.kind === "soakaway" || i.kind === "borehole") site.boxes.push(box(i.kind === "borehole" ? "tank" : "earth", q, -0.12, i.kind === "borehole" ? 0.5 : -0.02));
   }
   layers.push(site);

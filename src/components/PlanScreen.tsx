@@ -1,5 +1,5 @@
 "use client";
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
 import type { Plan } from "@/engine/model";
 import { checkPlan, type Check } from "@/engine/checks";
 import { storeySheet } from "@/draw/storey";
@@ -13,7 +13,6 @@ import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
 import { Viewer2D } from "./Viewer2D";
 
-const Viewer3D = lazy(() => import("./Viewer3D"));
 const origin = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
 const fileName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "naijaplan";
 
@@ -32,6 +31,17 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { bad
   static getDerivedStateFromError() { return { bad: true }; }
   override componentDidCatch() { this.props.onFail(); }
   override render() { return this.state.bad ? null : this.props.children; }
+}
+
+interface View3DProps { plan: Plan; roof: boolean; level: number; onFail: () => void }
+/** The 3D code is large, so it is fetched on request. A dropped connection gets its own message and a retry. */
+function Lazy3D(props: View3DProps) {
+  const [View, setView] = useState<ComponentType<View3DProps> | null>(null), [round, setRound] = useState(0), [bad, setBad] = useState(false);
+  useEffect(() => { let live = true; import("./Viewer3D").then((m) => { if (live) setView(() => m.default); }, () => { if (live) setBad(true); }); return () => { live = false; }; }, [round]);
+  if (View) return <Guard onFail={props.onFail}><View {...props} /></Guard>;
+  return bad
+    ? <div role="alert" className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center"><p className="font-semibold">The 3D view did not finish downloading. Check your data connection.</p><Button onClick={() => { setBad(false); setRound(round + 1); }}>Try again</Button></div>
+    : <div role="status" className="grid h-full place-items-center p-6 text-center font-semibold">Loading the 3D view. It is a bigger download, so we only fetch it when you ask.</div>;
 }
 
 type Tab = "plan" | "3d" | "checks" | "rooms";
@@ -114,13 +124,13 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
   const act = async (what: string, fn: () => Promise<string | null>) => {
     if (busy) return;
     setBusy(what); setMsg(null);
-    try { const text = await fn(); if (text) setMsg({ text }); } catch { setMsg({ bad: true, text: `We could not make the ${what}. Close some other tabs and try again.` }); }
+    try { const text = await fn(); if (text) setMsg({ text }); } catch { setMsg({ bad: true, text: `We could not make the ${what}. Check your data connection and try again.` }); }
     setBusy(null);
   };
   const pdf = () => act("PDF", async () => { const { planPdf } = await import("@/export/document"); download(new Blob([await planPdf(plan, { name: title, origin: origin(), date: new Date() })], { type: "application/pdf" }), `${fileName(title)}.pdf`); return "PDF saved to your downloads."; });
   const png = () => act("image", async () => { const { planPng } = await import("@/export/png"); const s = sheets.find((x) => x.id === sheet)!; download(await planPng(drawing, { name: title, line: `${s.label === "Site" ? "Site plan" : s.label}: ${houseText(brief)} on ${plotText(brief)}` }), `${fileName(title)}-${fileName(s.label)}.png`); return `Image of the ${s.label === "Site" ? "site plan" : s.label === "BQ" ? "BQ" : s.label.toLowerCase()} saved to your downloads.`; });
   const file = () => act("project file", async () => { download(new Blob([JSON.stringify(toFile(title, plan))], { type: "application/json" }), `${fileName(title)}.naijaplan.json`); return "Project file saved. Open it again from the Saved page, on any device."; });
-  const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is not letting us save. Download the project file instead." }); };
+  const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is full or not letting us save. Download the project file instead." }); };
   const url = () => shareUrl(origin(), brief, plan.concept.key);
   const copy = () => act("link", async () => { await navigator.clipboard.writeText(url()); return "Link copied. Anyone who opens it sees this plan."; });
   const whatsapp = () => { const t = `${title}: ${houseText(brief)} on ${plotText(brief)}, ${sqm(f.builtUp)}. See the plan: ${url()}\n\nConcept design only. Not for construction or approval.`; window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener"); };
@@ -151,9 +161,9 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
                 {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
               </div>
               <div className="h-[min(68svh,42rem)] min-h-96 bg-[#d6e0e0]" data-testid="viewer3d">
-                <Guard onFail={() => setNo3d(true)}><Suspense fallback={<div role="status" className="grid h-full place-items-center p-6 text-center font-semibold">Loading the 3D view. This is a bigger download, so it only loads when you ask for it.</div>}><Viewer3D plan={plan} roof={roof} level={level} onFail={() => setNo3d(true)} /></Suspense></Guard>
+                <Lazy3D plan={plan} roof={roof} level={level} onFail={() => setNo3d(true)} />
               </div>
-              <p className="border-t border-rule px-3 py-2 text-[0.95rem] text-soft">Drag to turn, pinch to zoom, two fingers to move. Porch and floor supports are not shown, because an engineer must decide them.</p>
+              <p className="border-t border-rule px-3 py-2 text-[0.95rem] text-soft">Drag to turn, pinch to zoom, two fingers to move. Supports for porches and covers are not shown, because an engineer must decide them.</p>
             </>
           ))}
           {tab === "checks" && <div className="p-4 md:p-6"><Checks plan={plan} /></div>}

@@ -1,7 +1,7 @@
 import type { Plan, SiteItem } from "@/engine/model";
 import { buildable, clearRect, covered, bbox, grow } from "@/engine/geometry";
 import { drawFloor } from "./storey";
-import { EXT } from "@/engine/model";
+import { EXT, OPEN_AIR } from "@/engine/model";
 import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
 const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: "#ebe7dc", gatehouse: "#d8d3c4", generator: "#eccfc6", borehole: "#cfe3ea", tank: "#cfe3ea", septic: "#ded6c6", soakaway: "#ded6c6", outdoorKitchen: "#ebe0c9" };
@@ -34,10 +34,10 @@ export function siteSheet(p: Plan): Drawing {
   drawItems(false);
   for (const b of p.buildings) {
     const s = b.storeys[0]!;
-    const box = bbox(covered(s).map((r) => clearRect(s, r)));
-    const t = b.kind === "bq" ? "BQ" : "HOUSE", size = b.kind === "bq" ? ts : ts * 1.5;
-    const cx = box.x + box.w / 2, cy = box.y + box.h / 2, w = textWidth(t, size, true);
-    pen.rect(cx - w / 2 - 0.2, cy - size * 0.55, w + 0.4, size * 1.3, { fill: INK.paper });
+    const t = b.kind === "bq" ? "BQ" : "HOUSE";
+    // Sit the label inside the largest room, so it never hides a wall.
+    const big = s.rooms.filter((r) => !OPEN_AIR.has(r.type)).map((r) => clearRect(s, r)).sort((a, c) => Math.min(c.w, c.h) - Math.min(a.w, a.h))[0]!;
+    const w = textWidth(t, 1, true), size = Math.min(ts * (b.kind === "bq" ? 1 : 1.5), (big.w * 0.86) / w), cx = big.x + big.w / 2, cy = big.y + big.h / 2;
     pen.text(cx, cy - size * 0.3, t, size, { bold: true });
   }
   for (const i of p.site) {

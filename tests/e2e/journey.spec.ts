@@ -110,6 +110,17 @@ test("the 3D view opens, hides the roof and shows one floor", async ({ page }) =
   await expect(disclaimer(page)).toBeVisible();
 });
 
+test("a dropped connection while opening 3D can be retried", async ({ page }) => {
+  await openPlan(page);
+  await page.route(/\/_next\/static\/chunks\//, (r) => r.abort());
+  await page.getByRole("tab", { name: "3D" }).click();
+  await expect(page.getByText("The 3D view did not finish downloading.")).toBeVisible();
+  await page.unroute(/\/_next\/static\/chunks\//);
+  errors = [];
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.locator("[data-testid=viewer3d] canvas")).toBeVisible();
+});
+
 test("without WebGL the 3D tab falls back to the 2D plan", async ({ page }) => {
   await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, ...a: unknown[]) { return t.startsWith("webgl") ? null : (g as (...x: unknown[]) => unknown).call(this, t, ...a); } as typeof g; });
   await openPlan(page);
