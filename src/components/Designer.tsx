@@ -44,6 +44,9 @@ function Loaded({ hash }: { hash: string }) {
   if (seen !== hash) { setSeen(hash); if (seed) setForm({ brief: seed, confirmed: false }); }
   useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ code: encodeBrief(form.brief), confirmed: form.confirmed })); } catch { /* the form still works without storage */ } }, [form]);
 
+  // The seed has been used, so a refresh must not undo later edits.
+  useEffect(() => { if (seed) window.history.replaceState(window.history.state, "", "#step=1"); }, [seed]);
+
   const active = where.at === "results" || where.at === "plan" ? where.brief : null;
   const [engine, retry] = useEngine(active);
   const go = useCallback((h: string) => { window.location.hash = h; }, []);

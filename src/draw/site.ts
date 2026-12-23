@@ -2,7 +2,7 @@ import type { Plan, SiteItem } from "@/engine/model";
 import { buildable, clearRect, covered, bbox, grow } from "@/engine/geometry";
 import { drawFloor } from "./storey";
 import { EXT } from "@/engine/model";
-import { INK, Pen, dimChain, northArrow, scaleBar, textWidth, type Drawing } from "./list";
+import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
 const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: "#ebe7dc", gatehouse: "#d8d3c4", generator: "#eccfc6", borehole: "#cfe3ea", tank: "#cfe3ea", septic: "#ded6c6", soakaway: "#ded6c6", outdoorKitchen: "#ebe0c9" };
 
@@ -62,6 +62,6 @@ export function siteSheet(p: Plan): Drawing {
   dimChain(pen, "y", -0.7, [0, house.y, house.y + house.h, D], ts * 0.85);
   dimChain(pen, "y", -1.6, [0, D], ts * 0.9);
   scaleBar(pen, 0, -3.4, 10, ts * 0.85);
-  northArrow(pen, W - 0.9, -3.3, 0.8, (p.frontBearing + 180) % 360);
+  northMark(pen, p, W - 0.9, -3.3, 0.8);
   return { x0: -2.5, y0: -5.15, x1: W + 0.9, y1: D + 2.5, prims: pen.prims, label: `Site plan: ${p.concept.name}` };
 }

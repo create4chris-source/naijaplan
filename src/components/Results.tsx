@@ -17,12 +17,12 @@ export const CheckCount = ({ plan }: { plan: Plan }) => {
 };
 
 function Option({ plan, n, href }: { plan: Plan; n: number; href: string }) {
-  const svg = useMemo(() => toSvg(storeySheet(plan, plan.buildings[0]!, plan.buildings[0]!.storeys[0]!), { font: "var(--font-sans)", title: `Ground floor plan, ${plan.concept.name}` }), [plan]);
+  const svg = useMemo(() => toSvg(storeySheet(plan, plan.buildings[0]!, plan.buildings[0]!.storeys[0]!, true), { font: "var(--font-sans)", title: `Ground floor plan, ${plan.concept.name}` }), [plan]);
   const f = facts(plan);
   const cells: [string, React.ReactNode][] = [["Built-up area", sqm(f.builtUp)], ["Plot covered", `${(f.coverage * 100).toFixed(0)}%`], ["Checks", <CheckCount key="c" plan={plan} />]];
   return (
     <li className="flex min-w-0 flex-col border-[1.5px] border-ink bg-sheet shadow-sheet">
-      <a href={href} tabIndex={-1} aria-hidden="true" className="block p-3 [&_svg]:mx-auto [&_svg]:h-[23rem] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
+      <a href={href} tabIndex={-1} aria-hidden="true" className="block p-3 [&_svg]:mx-auto [&_svg]:h-[21rem] [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="flex flex-1 flex-col border-t-[1.5px] border-ink">
         <div className="flex-1 space-y-3 p-4">
           <h2 className="text-2xl">{plan.concept.name}</h2>
@@ -41,7 +41,7 @@ function Option({ plan, n, href }: { plan: Plan; n: number; href: string }) {
 
 const Skeleton = () => (
   <li aria-hidden="true" className="border-[1.5px] border-rule bg-sheet">
-    <div className="grid h-[24.5rem] place-items-center p-8"><svg viewBox="0 0 120 150" className="h-full text-trace-deep" fill="none" stroke="currentColor" strokeWidth="4"><path d="M10 10h100v130H10zM10 60h55M65 10v90M65 100h45M40 60v80" /></svg></div>
+    <div className="grid h-[22.5rem] place-items-center p-8"><svg viewBox="0 0 120 150" className="h-full text-trace-deep" fill="none" stroke="currentColor" strokeWidth="4"><path d="M10 10h100v130H10zM10 60h55M65 10v90M65 100h45M40 60v80" /></svg></div>
     <div className="space-y-3 border-t border-rule p-4"><div className="h-6 w-2/3 bg-trace" /><div className="h-4 bg-trace" /><div className="h-4 w-4/5 bg-trace" /></div>
   </li>
 );

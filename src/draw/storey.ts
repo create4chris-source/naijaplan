@@ -1,7 +1,7 @@
 import { EPS, EXT, OPEN_AIR, isBed, type Building, type Door, type Plan, type Rect, type Room, type Storey } from "@/engine/model";
 import { bbox, clearArea, clearRect, covered, grow, overlaps, sideOf, wallAxis, wallLength } from "@/engine/geometry";
 import { swingRect } from "@/engine/realise";
-import { INK, Pen, dimChain, northArrow, scaleBar, textWidth, type Drawing } from "./list";
+import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
 const thin = { stroke: INK.line, width: 0.022 };
 const hair = { stroke: INK.soft, width: 0.014 };
@@ -210,7 +210,8 @@ const stopsOn = (rooms: Room[], axis: "x" | "y", edge: number, lo: number, hi: n
   return sorted.filter((v, i) => i === 0 || v - sorted[i - 1]! > 0.2);
 };
 
-export function storeySheet(p: Plan, building: Building, s: Storey): Drawing {
+/** `thumb` leaves out dimensions, scale and north, so the rooms fill a small picture. */
+export function storeySheet(p: Plan, building: Building, s: Storey, thumb = false): Drawing {
   const pen = new Pen();
   const rooms = covered(s);
   const all = bbox(building.storeys.flatMap((x) => covered(x).map((r) => r.shape)));
@@ -220,6 +221,8 @@ export function storeySheet(p: Plan, building: Building, s: Storey): Drawing {
     if (!rooms.some((q) => overlaps(q.shape, r.shape, 0.05))) { pen.rect(r.shape.x, r.shape.y, r.shape.w, r.shape.h, { ...hair, fill: INK.site, dash: [0.2, 0.12] }); pen.text(r.shape.x + r.shape.w / 2, r.shape.y + r.shape.h / 2 - 0.07, "Roof", 0.22, { fill: INK.soft }); }
   }
   drawFloor(pen, building, s, true);
+  const label = `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}`;
+  if (thumb) return { x0: box.x - 0.15, y0: box.y - 0.15, x1: box.x + box.w + 0.15, y1: box.y + box.h + 0.15, prims: pen.prims, label };
   const x0 = all.x, x1 = all.x + all.w, y0 = all.y, y1 = all.y + all.h, dz = 0.27;
   dimChain(pen, "x", box.y - 0.75, stopsOn(rooms, "x", y0, x0, x1), dz);
   dimChain(pen, "x", box.y - 1.4, [box.x, box.x + box.w], dz * 1.1);
@@ -229,7 +232,7 @@ export function storeySheet(p: Plan, building: Building, s: Storey): Drawing {
   dimChain(pen, "y", box.x + box.w + 0.8, stopsOn(rooms, "y", x1, y0, y1), dz);
   const foot = box.y - 2.95;
   scaleBar(pen, box.x, foot, box.w > 7 ? 5 : 3, 0.27);
-  northArrow(pen, box.x + box.w - 0.55, foot + 0.2, 0.5, (p.frontBearing + 180) % 360);
+  northMark(pen, p, box.x + box.w - 0.55, foot + 0.2, 0.5);
   pen.text(box.x + box.w / 2, box.y - 1.95, "ROAD SIDE", 0.25, { fill: INK.red, bold: true });
-  return { x0: box.x - 1.75, y0: foot - 0.85, x1: box.x + box.w + 1.15, y1: box.y + box.h + 1.15, prims: pen.prims, label: `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}` };
+  return { x0: box.x - 1.75, y0: foot - 0.85, x1: box.x + box.w + 1.15, y1: box.y + box.h + 1.15, prims: pen.prims, label };
 }

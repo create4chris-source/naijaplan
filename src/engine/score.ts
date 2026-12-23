@@ -87,6 +87,12 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
     const best = low ? Math.min(...v) : Math.max(...v), worst = low ? Math.max(...v) : Math.min(...v);
     return best === worst ? 0 : low ? (worst - get(me)) / (worst - best) : (get(me) - worst) / (best - worst);
   };
+  /** Weight for "the largest" or "the smallest": only when it is true by a margin someone would notice. */
+  const most = (get: (m: Metrics) => number, me: Metrics, low: boolean, weight: number) => {
+    const rest = items.filter((i) => i.m !== me).map((i) => get(i.m)), x = get(me);
+    if (!rest.length) return -9;
+    return (low ? x <= Math.min(...rest) * 0.97 : x >= Math.max(...rest) * 1.03) ? weight : -9;
+  };
   for (const { plan, m } of items) {
     const k = plan.concept.key;
     const total = m.crossVent.length + m.oneSided.length;
@@ -94,9 +100,9 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
       ["court", k === "court" ? 1.6 : 0, `A garden court of about ${sq(plan.buildings[0]!.storeys[0]!.rooms.filter((r) => r.type === "court").reduce((t, r) => t + r.shape.w * r.shape.h, 0))} that brings air and light into the middle of the house.`],
       ["quiet", k === "two-blocks" ? 1.6 : 0, "The bedroom block stands apart from the living rooms, so noise and visitors stay at the front."],
       ["air", (m.crossVent.length / total) * 0.9 + rank((x) => x.crossVent.length, m, false) * 0.4 + (k === "long" ? 0.4 : 0), m.oneSided.length ? `${m.crossVent.length} of the ${total} main rooms get air from two sides.` : "Every bedroom and the living room get air from two sides."],
-      ["cost", rank((x) => x.builtUp, m, true) * 1.1, `The smallest of these options to build, at ${sq(m.builtUp)}.`],
+      ["cost", most((x) => x.builtUp, m, true, 1.1), `The smallest of these options to build, at ${sq(m.builtUp)}.`],
       ["hall", rank((x) => x.hallShare, m, true) * 0.95, `Very little space goes on halls: ${Math.round(m.hallShare * 100)}% of the floor area.`],
-      ["living", rank((x) => x.living, m, false) * 0.9, `The largest living room of these options, at ${sq(m.living)}.`],
+      ["living", most((x) => x.living, m, false, 0.9), `The largest living room of these options, at ${sq(m.living)}.`],
       ["master", rank((x) => x.master, m, false) * 0.7, `A generous master bedroom of ${sq(m.master)}.`],
     ];
     const bad: [string, number, string][] = [
@@ -105,11 +111,12 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
       ["fan", m.mechanical.length ? 1.2 : 0, `${list(m.mechanical)} ${m.mechanical.length > 1 ? "have" : "has"} no window, so an extractor fan is needed.`],
       ["oneside", m.oneSided.length ? 0.6 + m.oneSided.length * 0.18 : 0, `${list(m.oneSided)} ${m.oneSided.length > 1 ? "have" : "has"} windows on one side only, so air moves less.`],
       ["street", m.streetBaths.length ? 1 : 0, `${m.streetBaths.length > 1 ? `${m.streetBaths.length} bathrooms have` : "One bathroom has"} a high window facing the road.`],
-      ["cost", rank((x) => x.builtUp, m, false) * 1.15, `The largest of these options at ${sq(m.builtUp)}, so it will cost the most to build.`],
+      ["cost", most((x) => x.builtUp, m, false, 1.15), `The largest of these options at ${sq(m.builtUp)}, so it will cost the most to build.`],
       ["walls", k === "court" || k === "two-blocks" ? 0.95 : 0, "More outside walls and more roof edges than a plain box, so each square metre costs more."],
       ["hall", rank((x) => x.hallShare, m, false) * 0.9 + (m.hallShare > 0.12 ? 0.3 : 0), `More hall to build and clean: ${Math.round(m.hallShare * 100)}% of the floor area.`],
-      ["small", rank((x) => x.master, m, true) * 0.6, `The master bedroom is on the small side at ${sq(m.master)}.`],
-      ["yard", rank((x) => x.openGround, m, true) * 0.5, `Leaves the least open ground of these options: ${sq(m.openGround)}.`],
+      ["small", m.master < 14 ? rank((x) => x.master, m, true) * 0.6 : -9, `The master bedroom is on the small side at ${sq(m.master)}.`],
+      ["yard", most((x) => x.openGround, m, true, 0.5), `Leaves the least open ground of these options: ${sq(m.openGround)}.`],
+      ["stairs", plan.brief.houseType === "duplex" && !plan.buildings[0]!.storeys[0]!.rooms.some((r) => r.type === "bedroom" || r.type === "master") ? 0.8 : -9, "Every bedroom is upstairs, so there is none for someone who cannot climb."],
       ["living", 0.1, `The living room is ${sq(m.living)}. Check that your furniture fits.`],
     ];
     const pick = (l: [string, number, string][], used: Set<string>) => {

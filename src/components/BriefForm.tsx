@@ -6,7 +6,7 @@ import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, Notice, Tick } from "./ui";
 import { Icon } from "./icons";
-import { facingLine, PlotSketch, zoneOf } from "./PlotSketch";
+import { facingLine, PlotSketch, zoneLine, zoneOf } from "./PlotSketch";
 
 const PRESETS = [[50, 100], [60, 120], [100, 100]] as const;
 const STEPS = ["Your land", "Your house", "Extras"] as const;
@@ -95,7 +95,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div>
               <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" hint={'"One plot" is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.'} />
             </div>
-            <div className="lg:hidden"><PlotSketch brief={brief} className="mx-auto w-full max-w-72" /></div>
+            <div className="lg:hidden"><PlotSketch brief={brief} className="mx-auto w-full max-w-72" /><p className="nums text-center text-[0.95rem] text-soft">{zoneLine(brief)}</p></div>
             {tight && <Notice tone="bad" role="status" title={zone.w < 5.33 ? "Too narrow for a detached house" : "Too shallow for a detached house"}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. You can still go on, and we will explain your choices.</p></Notice>}
             <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }]} />
             <div>
@@ -141,7 +141,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         )}
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-ink bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:static lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0">
-          <p className="nums mb-2 truncate text-[0.95rem] text-soft lg:hidden" aria-live="polite"><strong className="font-semibold text-ink">{plotText(brief)}</strong>, {houseText(brief)}, {brief.ensuites} en-suite, {plural(brief.parking, "car")}</p>
+          <p className="nums mb-2 truncate text-[0.95rem] text-soft lg:hidden" aria-live="polite"><strong className="font-semibold text-ink">{plotText(brief)}</strong>, {houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</p>
           <div className="flex gap-2">
             {step > 0 && <Button onClick={() => setStep(step - 1)} aria-label="Back one step" className="px-3 lg:px-4"><Icon name="back" /></Button>}
             <Button type="submit" look="main" disabled={bad} className="flex-1 text-lg lg:min-w-64 lg:flex-none">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
@@ -151,7 +151,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
 
       <aside aria-label="Your choices so far" className="hidden lg:block">
         <div className="sticky top-6 border-[1.5px] border-ink bg-sheet shadow-sheet">
-          <div className="bg-trace p-3"><PlotSketch brief={brief} className="w-full" /></div>
+          <div className="bg-trace p-3"><PlotSketch brief={brief} className="w-full" /><p className="nums text-[0.95rem] text-soft">{zoneLine(brief)}</p></div>
           <dl className="nums divide-y divide-rule border-t-[1.5px] border-ink text-[0.95rem]" aria-live="polite">
             {[["Plot", <>{plotText(brief)}<br /><span className="text-soft">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"]].map(([k, v]) => (
               <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 px-3 py-2"><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>

@@ -1,3 +1,4 @@
+import type { Plan } from "@/engine/model";
 /** A small display list. Every drawing is built once as shapes in metres, then sent to SVG, PNG or PDF. */
 export interface Style { fill?: string; stroke?: string; width?: number; dash?: number[] }
 export type Prim =
@@ -42,6 +43,12 @@ export function northArrow(pen: Pen, x: number, y: number, r: number, bearingUp:
   pen.poly([p(r, 0), p(r * 0.62, -2.55), p(r * 0.28, Math.PI)], { fill: INK.paper, stroke: INK.wall, width: 0.02 });
   const t = p(r * 1.42, 0);
   pen.text(t[0], t[1] - r * 0.24, "N", r * 0.68, { bold: true });
+}
+
+/** A north arrow, or an honest note when nobody has told us where north is. */
+export function northMark(pen: Pen, p: Plan, x: number, y: number, r: number) {
+  if (p.brief.northKnown) northArrow(pen, x, y, r, (p.frontBearing + 180) % 360);
+  else pen.text(x + r, y, "North not set", r * 0.52, { fill: INK.soft, anchor: "end" });
 }
 
 export function scaleBar(pen: Pen, x: number, y: number, metres: number, size: number) {

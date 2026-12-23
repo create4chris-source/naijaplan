@@ -141,7 +141,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
           {TABS.map((t) => <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => (t.id === "3d" ? open3d() : setTab(t.id))} className={`press min-h-12 border-l-[1.5px] border-ink font-semibold first:border-l-0 focus-visible:-outline-offset-4 ${tab === t.id ? "bg-ink text-white" : "hover:bg-trace-deep"}`}>{t.label}</button>)}
         </div>
         <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === "plan" && <><div className="border-b border-rule p-2"><Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label }))} onChange={setSheet} /></div><div className="h-[min(72svh,46rem)] min-h-96"><Viewer2D key={sheet} drawing={drawing} /></div><p className="border-t border-rule px-3 py-2 text-[0.95rem] text-soft">Pinch or double-tap to zoom. Sizes are in metres.</p></>}
+          {tab === "plan" && <><div className="border-b border-rule p-2"><Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label }))} onChange={setSheet} /></div><div className="h-[min(72svh,46rem)] min-h-96"><Viewer2D key={sheet} drawing={drawing} /></div></>}
           {tab === "3d" && (no3d ? (
             <div className="space-y-4 p-4"><Notice tone="warn" role="alert" title="3D does not work on this device">Your browser could not start 3D graphics, so here is the floor plan instead. Everything else still works.</Notice><div className="h-[60svh] border border-rule"><Viewer2D drawing={drawing} /></div></div>
           ) : (

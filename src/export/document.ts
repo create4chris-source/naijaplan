@@ -106,7 +106,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
       `Plot of ${plotText(b)}, taken as a plain rectangle. Confirm the size, shape and beacons on your survey plan before anyone designs further.`,
       `Setbacks used: ${S.front} m front, ${S.rear} m rear, ${S.left} m left, ${S.right} m right. Coverage limit used: ${Math.round(p.maxCoverage * 100)}%.`,
       `Rules used: ${rules.set.label}. ${rules.set.note}`,
-      ...(b.northKnown ? [] : ["North was not set, so sun and breeze have not been judged. The north arrow is a guess."]),
+      ...(b.northKnown ? [] : ["North was not set, so sun and breeze have not been judged."]),
       `Walls drawn at 225 mm outside and 150 mm inside. Ceilings ${STAIR.ceiling.toFixed(1)} m.${b.houseType === "duplex" ? ` Stairs drawn with ${STAIR.risers} risers of ${Math.round((STAIR.floorToFloor / STAIR.risers) * 1000)} mm and ${STAIR.going * 1000} mm treads.` : ""}`,
       "The positions of the borehole, septic tank, soakaway and generator are suggestions. Soil, water table and neighbours' wells decide the real ones.",
       "No structure is shown. A structural engineer decides how the building stands up.",

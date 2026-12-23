@@ -25,7 +25,9 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; scrollbar-color: var(--color-rule) transparent; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; scrollbar-color: var(--color-rule) transparent; }
+  /* Keep the focused field clear of the bar at the bottom of the form on phones. */
+  @media (width < 64rem) { html:has(form) { scroll-padding-bottom: 10rem; } }
   body { background: var(--color-trace); color: var(--color-ink); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.5; caret-color: var(--color-oxide); -webkit-tap-highlight-color: transparent; }
   h1, h2, h3, h4 { font-family: var(--font-head); font-weight: 600; line-height: 1.12; text-wrap: balance; }
   p { text-wrap: pretty; }

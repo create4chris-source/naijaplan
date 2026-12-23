@@ -1,0 +1,168 @@
+import { readFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+
+const CODE = "1_60x120ft_b_0_lagos_d4_3_2_5";
+let errors: string[] = [];
+test.beforeEach(({ page }) => { errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); }); });
+test.afterEach(async ({ page }) => {
+  expect(errors).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "no sideways scroll").toBeLessThanOrEqual(0);
+});
+const disclaimer = (p: Page) => p.getByText("Concept design only. Not for construction or approval. Must be reviewed and prepared by a registered architect and structural engineer.").first();
+const openPlan = async (page: Page, n = 1) => { await page.goto(`/design/#plan=${CODE}`); await page.getByRole("link", { name: `Open plan ${n}` }).click(); await expect(page.getByRole("tab", { name: "Plan", exact: true })).toBeVisible(); };
+
+test("from the landing page to a plan, a PDF and back", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Draw the house your plot can take");
+  await page.getByRole("link", { name: /60 x 120 ft/ }).click();
+  await expect(page.getByRole("radio", { name: /60 x 120 ft/ })).toBeChecked();
+  await expect(page.getByText("12.29 x 27.58 m").filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("checkbox", { name: /checked this against my survey plan/ }).check({ force: true });
+  await page.getByLabel("Where does the north arrow point?").selectOption("0");
+  await expect(page.getByText("The front of the house will face south.")).toBeVisible();
+  await page.getByRole("button", { name: "Next: your house" }).click();
+  await page.getByRole("radio", { name: /Duplex/ }).check({ force: true });
+  await page.getByRole("group", { name: /^Bedrooms/ }).getByRole("radio", { name: "4" }).check({ force: true });
+  await page.getByRole("button", { name: "Next: extras" }).click();
+  await page.getByText("Boys' quarters (BQ)").click();
+  await expect(page.getByRole("checkbox", { name: /Boys' quarters/ })).toBeChecked();
+  const t = Date.now();
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await expect(page.getByRole("heading", { name: "Three plans that fit your land" })).toBeVisible();
+  expect(Date.now() - t, "first plans within 5 seconds").toBeLessThan(5000);
+  await expect(page.getByRole("link", { name: /Open plan/ })).toHaveCount(3);
+  await expect(disclaimer(page)).toBeVisible();
+
+  await page.getByRole("link", { name: "Open plan 2" }).click();
+  await expect(disclaimer(page)).toBeVisible();
+  for (const f of ["First floor", "BQ", "Site", "Ground floor"]) { await page.getByRole("button", { name: f, exact: true }).click(); await expect(page.getByRole("button", { name: f, exact: true })).toHaveAttribute("aria-pressed", "true"); }
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByRole("heading", { name: "Front setback" })).toBeVisible();
+  await page.getByRole("tab", { name: "Rooms" }).click();
+  await expect(page.getByRole("rowheader", { name: "Master bedroom", exact: true })).toBeVisible();
+
+  await page.getByLabel("Project name").fill("Mama Ngozi's house");
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(pdf.suggestedFilename()).toBe("mama-ngozi-s-house.pdf");
+  const bytes = readFileSync(await pdf.path());
+  expect(bytes.subarray(0, 5).toString()).toBe("%PDF-");
+  expect(bytes.length).toBeGreaterThan(10_000);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Three plans that fit your land" })).toBeVisible();
+});
+
+test("the project file and saved plans reopen", async ({ page }) => {
+  await openPlan(page);
+  await page.getByLabel("Project name").fill("Plot 7");
+  const name = await page.getByRole("heading", { level: 1 }).innerText();
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Project file" }).click()]);
+  expect(file.suggestedFilename()).toBe("plot-7.naijaplan.json");
+  const path = await file.path();
+  await page.getByRole("button", { name: "Save here" }).click();
+  await expect(page.getByText("Saved on this device.")).toBeVisible();
+  await page.getByRole("link", { name: "Saved", exact: true }).click();
+  await page.getByRole("link", { name: /Plot 7/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await page.getByRole("link", { name: "Saved", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Plot 7" }).click();
+  await expect(page.getByText("Nothing saved yet")).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByRole("link", { name: /Plot 7/ })).toBeVisible();
+  await page.getByRole("button", { name: "Delete Plot 7" }).click();
+  await page.getByLabel("Project file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: readFileSync(path) });
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+  await expect(page.getByLabel("Project name")).toHaveValue("Plot 7");
+  await page.getByRole("link", { name: "Saved", exact: true }).click();
+  await page.getByLabel("Project file").setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{\"hello\":1}") });
+  await expect(page.getByText("We could not open that file")).toBeVisible();
+});
+
+test("a copied link and a WhatsApp message rebuild the same plan", async ({ page, context }) => {
+  await openPlan(page, 3);
+  const name = await page.getByRole("heading", { level: 1 }).innerText();
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const url = await page.evaluate(() => navigator.clipboard.readText());
+  await context.route(/wa\.me|whatsapp/, (r) => r.fulfill({ body: "ok" }));
+  const [wa] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "Share on WhatsApp" }).click()]);
+  expect(decodeURIComponent(wa.url())).toContain(url);
+  expect(decodeURIComponent(wa.url())).toContain("Not for construction or approval");
+  const other = await context.newPage();
+  await other.goto(url);
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText(name);
+  const drawing = (p: Page) => p.locator("#panel svg").first().evaluate((e) => e.innerHTML);
+  expect(await drawing(other)).toBe(await drawing(page));
+});
+
+test("the 3D view opens, hides the roof and shows one floor", async ({ page }) => {
+  await openPlan(page);
+  await page.getByRole("tab", { name: "3D" }).click();
+  const canvas = page.locator("[data-testid=viewer3d] canvas");
+  await expect(canvas).toBeVisible();
+  const shot = async () => { await page.waitForTimeout(900); return canvas.screenshot(); };
+  const roof = await shot();
+  await page.getByRole("button", { name: "Roof off" }).click();
+  const open = await shot();
+  await page.getByRole("button", { name: "Ground floor" }).click();
+  const ground = await shot();
+  expect(roof.equals(open)).toBe(false);
+  expect(open.equals(ground)).toBe(false);
+  await expect(disclaimer(page)).toBeVisible();
+});
+
+test("without WebGL the 3D tab falls back to the 2D plan", async ({ page }) => {
+  await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, t: string, ...a: unknown[]) { return t.startsWith("webgl") ? null : (g as (...x: unknown[]) => unknown).call(this, t, ...a); } as typeof g; });
+  await openPlan(page);
+  await page.getByRole("tab", { name: "3D" }).click();
+  await expect(page.getByText("3D does not work on this device")).toBeVisible();
+  await expect(page.getByRole("group", { name: /Ground floor: / })).toBeVisible();
+});
+
+test("zoom works by button, keyboard and double tap", async ({ page, hasTouch }) => {
+  await openPlan(page);
+  const view = page.getByRole("group", { name: /Ground floor: / }), zoom = async () => Number(await view.getAttribute("data-zoom"));
+  expect(await zoom()).toBeCloseTo(1, 1);
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  expect(await zoom()).toBeCloseTo(1.6, 1);
+  await page.getByRole("button", { name: "Fit the whole drawing" }).click();
+  expect(await zoom()).toBeCloseTo(1, 1);
+  await view.focus(); await page.keyboard.press("+"); await page.keyboard.press("ArrowRight");
+  expect(await zoom()).toBeCloseTo(1.4, 1);
+  await page.keyboard.press("0");
+  if (hasTouch) { await view.tap(); await view.tap(); } else await view.dblclick();
+  await expect.poll(zoom).toBeGreaterThan(2);
+});
+
+test("a half plot is refused with reasons, and a tight plot offers something that fits", async ({ page }) => {
+  await page.goto("/design/#plan=1_30x120ft_b_n_lagos_b3_1_2_5");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too narrow for a detached house");
+  await expect(page.getByText(/3\.14 m/).first()).toBeVisible();
+  await page.goto("/design/#plan=1_40x80ft_b_n_lagos_b3_1_2_5");
+  await expect(page.getByRole("heading", { name: "What would fit" })).toBeVisible();
+  await page.getByRole("button", { name: /^Draw this/ }).first().click();
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+});
+
+test("custom sizes, bad numbers, edited rules, refresh and broken links", async ({ page }) => {
+  await page.goto("/design/");
+  await page.getByRole("radio", { name: /Another size/ }).check({ force: true });
+  await page.getByLabel("Along the road").fill("");
+  await expect(page.getByText("Enter a number from 14 to 650.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Next: your house" })).toBeDisabled();
+  await page.getByLabel("Along the road").fill("62.5");
+  await expect(page.locator("#plot-w-note")).toHaveText("19.05 m");
+  await page.getByRole("radio", { name: "Metres", exact: true }).check({ force: true });
+  await expect(page.getByLabel("Along the road")).toHaveValue("19.05");
+  await page.getByLabel("Where is the land?").selectOption("other:Ogun");
+  await expect(page.getByText(/^Unverified:/)).toBeVisible();
+  await page.getByText("Change these figures").click();
+  await page.getByLabel("Front", { exact: true }).fill("5");
+  await expect(page.getByText("Using the figures you typed")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Along the road")).toHaveValue("19.05");
+  await expect(page.getByText("Setbacks: 5 m front")).toBeVisible();
+  await page.goto("/design/#plan=nonsense");
+  await expect(page.getByText("This link is broken")).toBeVisible();
+  await page.goto("/rules/");
+  await expect(page.getByRole("heading", { name: "Planning rules we use" })).toBeVisible();
+});

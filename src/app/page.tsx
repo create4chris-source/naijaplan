@@ -40,7 +40,7 @@ export default function Home() {
             </ul>
           </section>
           <figure className="min-w-0 border-[1.5px] border-ink bg-sheet shadow-sheet">
-            <Link href={`/design/#plan=${code}&o=${plan.concept.key}`} className="block p-2 [&_svg]:mx-auto [&_svg]:max-h-[46rem] [&_svg]:w-full" aria-label="Open this example plan" dangerouslySetInnerHTML={svg(storeySheet(plan, main, main.storeys[0]!), `Ground floor of a ${houseText(sample)} drawn by NaijaPlan`)} />
+            <Link href={`/design/#plan=${code}&o=${plan.concept.key}`} className="block p-2 [&_svg]:mx-auto [&_svg]:max-h-[46rem] [&_svg]:w-full lg:[&_svg]:h-[35rem]" aria-label="Open this example plan" dangerouslySetInnerHTML={svg(storeySheet(plan, main, main.storeys[0]!), `Ground floor of a ${houseText(sample)} drawn by NaijaPlan`)} />
             <figcaption className="border-t-[1.5px] border-ink">
               <dl className="nums grid grid-cols-2 divide-rule text-[0.95rem] sm:grid-cols-4 sm:divide-x">{cells.map(([k, v]) => <div key={k} className="px-3 py-2"><dt className="text-sm text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}</dl>
               <p className="border-t border-rule px-3 py-2.5 text-[0.95rem]">A real result, not a mock-up. <Link className="font-semibold underline" href={`/design/#plan=${code}`}>See all {r.plans.length} plans for this plot</Link></p>
@@ -60,7 +60,7 @@ export default function Home() {
             </dl>
           </div>
           <figure className="mx-auto w-full max-w-sm self-start border-[1.5px] border-ink bg-sheet p-2 md:max-w-none">
-            <div className="drawing [&_svg]:mx-auto" dangerouslySetInnerHTML={svg(siteSheet(plan), "Site plan of the same house on its plot")} />
+            <div className="[&_svg]:mx-auto [&_svg]:h-[31rem] [&_svg]:w-full" dangerouslySetInnerHTML={svg(siteSheet(plan), "Site plan of the same house on its plot")} />
             <figcaption className="border-t border-rule px-1 pt-2 text-[0.95rem] text-soft">The same house on its plot. The dashed red line marks where you may build.</figcaption>
           </figure>
         </section>

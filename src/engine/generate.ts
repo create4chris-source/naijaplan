@@ -240,7 +240,7 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
   const m = (n: number) => `${n.toFixed(2)} m`;
   const kind = brief.houseType === "bungalow" ? "bungalow" : "duplex";
   const reasons: string[] = [];
-  const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${s.left} m and ${s.right} m at the sides) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}` : "nothing at all"}.`;
+  const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${s.left === s.right ? `${s.left} m each side` : `${s.left} m and ${s.right} m at the sides`}) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}` : "nothing at all"}.`;
   reasons.push(left);
   const narrowest = 5.33;
   let title = `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;

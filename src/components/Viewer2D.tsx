@@ -13,7 +13,8 @@ export function Viewer2D({ drawing }: { drawing: Drawing }) {
   const W = drawing.x1 - drawing.x0, H = drawing.y1 - drawing.y0;
   const html = useMemo(() => ({ __html: toSvg(drawing, { font: FONT }) }), [drawing]);
 
-  const size = useCallback(() => { const r = box.current!.getBoundingClientRect(); return { w: r.width || 1, h: r.height || 1, left: r.left, top: r.top }; }, []);
+  // Late touch or resize events can arrive while the page is closing, when the box is already gone.
+  const size = useCallback(() => { const r = box.current?.getBoundingClientRect() ?? { width: 1, height: 1, left: 0, top: 0 }; return { w: r.width || 1, h: r.height || 1, left: r.left, top: r.top }; }, []);
   const fitW = useCallback(() => { const s = size(); return Math.max(W, (H * s.w) / s.h); }, [W, H, size]);
   const apply = useCallback(() => {
     const el = box.current?.querySelector("svg"); if (!el) return;
@@ -81,14 +82,15 @@ export function Viewer2D({ drawing }: { drawing: Drawing }) {
     };
     if (go[e.key]) { e.preventDefault(); go[e.key]!(); }
   };
-  const btn = "press grid size-12 place-items-center border-ink bg-sheet hover:bg-trace-deep disabled:text-rule";
+  const btn = "press grid min-h-12 w-14 place-items-center border-l border-rule hover:bg-trace-deep focus-visible:-outline-offset-4 disabled:text-rule";
   return (
-    <div className="relative h-full">
+    <div className="flex h-full flex-col">
       <div ref={box} tabIndex={0} role="group" aria-label={`${drawing.label}. Use plus and minus to zoom, arrow keys to move, 0 to fit.`} onKeyDown={key} data-zoom={zoom}
-        className="h-full w-full cursor-grab overflow-hidden bg-sheet select-none active:cursor-grabbing" style={{ touchAction: zoom > 1.02 ? "none" : "pan-y" }} dangerouslySetInnerHTML={html} />
-      <div className="absolute bottom-3 right-3 flex flex-col divide-y-[1.5px] divide-ink rounded-sm border-[1.5px] border-ink">
-        <button type="button" className={btn} aria-label="Zoom in" disabled={zoom >= 9.9} onClick={() => zoomAt(1.6)}><Icon name="plus" /></button>
+        className="min-h-0 flex-1 cursor-grab overflow-hidden bg-sheet select-none focus-visible:-outline-offset-4 active:cursor-grabbing" style={{ touchAction: zoom > 1.02 ? "none" : "pan-y" }} dangerouslySetInnerHTML={html} />
+      <div className="flex items-stretch border-t border-rule">
+        <p className="flex-1 self-center px-3 py-1.5 text-[0.95rem] leading-snug text-soft">Pinch, scroll or double-tap to zoom. Sizes in metres.</p>
         <button type="button" className={btn} aria-label="Zoom out" disabled={zoom <= 1.01} onClick={() => zoomAt(1 / 1.6)}><Icon name="minus" /></button>
+        <button type="button" className={btn} aria-label="Zoom in" disabled={zoom >= 9.9} onClick={() => zoomAt(1.6)}><Icon name="plus" /></button>
         <button type="button" className={btn} aria-label="Fit the whole drawing" disabled={zoom <= 1.01} onClick={fit}><Icon name="fit" /></button>
       </div>
     </div>

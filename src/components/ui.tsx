@@ -16,7 +16,7 @@ export function Choice<T extends string | number>({ legend, name, value, options
       {hint && <p className="-mt-1 mb-2 text-[0.95rem] text-soft">{hint}</p>}
       <div className={`grid gap-2 ${cols ?? ""}`} style={cols ? undefined : { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
-          <label key={o.value} className={`press relative flex min-h-12 flex-col justify-center rounded-sm border-[1.5px] px-3 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-roof ${o.value === value ? "border-ink bg-ink text-white" : "border-rule bg-sheet hover:border-ink"}`}>
+          <label key={o.value} className={`press relative flex min-h-12 flex-col justify-center rounded-sm border-[1.5px] px-1.5 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-roof ${o.value === value ? "border-ink bg-ink text-white" : "border-rule bg-sheet hover:border-ink"}`}>
             <input type="radio" className="absolute inset-0 cursor-pointer opacity-0" name={name} value={String(o.value)} checked={o.value === value} onChange={() => onChange(o.value)} />
             <span className="font-semibold leading-tight">{o.label}</span>
             {o.sub && <span className={`nums mt-0.5 text-sm leading-tight ${o.value === value ? "text-trace" : "text-soft"}`}>{o.sub}</span>}
@@ -29,7 +29,7 @@ export function Choice<T extends string | number>({ legend, name, value, options
 
 export function Tick({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode }) {
   return (
-    <label className="flex min-h-12 items-start gap-3 py-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-roof">
+    <label className="relative flex min-h-12 items-start gap-3 py-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-roof">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden="true" className={`press mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm border-[1.5px] ${checked ? "border-ink bg-ink text-white" : "border-soft bg-sheet"}`}>
         {checked && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2"><path d="M4 12.5l5 5L20 6.5" /></svg>}

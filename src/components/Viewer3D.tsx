@@ -59,9 +59,9 @@ function Orbit({ target, distance, top }: { target: [number, number, number]; di
   const { camera, gl, invalidate } = useThree();
   useEffect(() => {
     const c = new OrbitControls(camera, gl.domElement), cam = camera as PerspectiveCamera;
-    const t = new Vector3(...target), wide = Math.min(1, cam.aspect);
-    cam.position.copy(t).add(new Vector3(top ? 0.12 : 0.62, top ? 1.25 : 0.62, top ? 0.55 : 0.95).normalize().multiplyScalar((distance / wide) * (top ? 0.95 : 1)));
-    c.target.copy(t); c.maxPolarAngle = Math.PI / 2 - 0.04; c.minDistance = 4; c.maxDistance = distance * 4; c.enableDamping = false;
+    const t = new Vector3(...target), half = (cam.fov * Math.PI) / 360, sees = Math.sin(Math.min(half, Math.atan(Math.tan(half) * cam.aspect)));
+    cam.position.copy(t).add(new Vector3(top ? 0.12 : 0.62, top ? 1.25 : 0.62, top ? 0.55 : 0.95).normalize().multiplyScalar((distance / sees) * (top ? 0.95 : 1)));
+    c.target.copy(t); c.maxPolarAngle = Math.PI / 2 - 0.04; c.minDistance = 4; c.maxDistance = (distance / sees) * 3; c.enableDamping = false;
     const f = () => invalidate();
     c.addEventListener("change", f);
     c.listenToKeyEvents(gl.domElement); c.keyPanSpeed = 24;
@@ -88,11 +88,11 @@ export default function Viewer3D({ plan, roof, level, onFail }: { plan: Plan; ro
   const show = (l: Layer) => l.kind === "site" || (l.kind === "roof" ? roof : roof || l.level <= level);
   const size = useMemo<{ target: [number, number, number]; distance: number }>(() => {
     const xs = plan.buildings[0]!.storeys[0]!.rooms.map((r) => r.shape), x0 = Math.min(...xs.map((r) => r.x)), x1 = Math.max(...xs.map((r) => r.x + r.w)), y0 = Math.min(...xs.map((r) => r.y)), y1 = Math.max(...xs.map((r) => r.y + r.h));
-    return { target: [(x0 + x1) / 2, 1.2, -(y0 + y1) / 2], distance: Math.hypot(x1 - x0, y1 - y0) * 1.45 };
+    return { target: [(x0 + x1) / 2, 1.2, -(y0 + y1) / 2], distance: (Math.hypot(x1 - x0 + 1.2, y1 - y0 + 1.2, 6) / 2) * 1.06 };
   }, [plan]);
   const [W, D] = [plan.plot.width, plan.plot.depth], r = model.radius;
   return (
-    <Canvas shadows frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 38, near: 0.5, far: r * 14 }} gl={{ antialias: true, powerPreference: "low-power" }}
+    <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 38, near: 0.5, far: r * 14 }} gl={{ antialias: true, powerPreference: "low-power" }}
       onCreated={({ gl }) => { gl.domElement.tabIndex = 0; gl.domElement.setAttribute("role", "img"); gl.domElement.setAttribute("aria-label", "3D model of the house. Drag to turn it, pinch or scroll to zoom."); gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onFail(); }); }}>
       <color attach="background" args={["#d6e0e0"]} />
       <hemisphereLight args={["#ffffff", "#b9b39f", 1.9]} />
