@@ -74,13 +74,14 @@ describe("drawings", () => {
 
 describe("PDF", () => {
   it("has a sheet for the site and every floor, with the warning on each page", async () => {
-    const p = duplex[0]!, raw = Buffer.from(await planPdf(p, { name: "Test (house) \\ é ₦", origin: "https://example.com", date: new Date("2026-01-02") }));
+    const p = duplex[0]!, raw = Buffer.from(await planPdf(p, { name: "Adébọ́lá (house) \\ ₦", origin: "https://example.com", date: new Date("2026-01-02") }));
     expect(raw.subarray(0, 5).toString()).toBe("%PDF-");
     const text = raw.toString("latin1"), pages = text.match(/\/Type\s*\/Page\b/g)!.length;
     expect(pages).toBeGreaterThanOrEqual(6);
     let all = "", warned = 0;
     for (const m of text.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)) { let s = m[1]!; try { s = inflateSync(Buffer.from(s, "latin1")).toString("latin1"); } catch { /* plain stream */ } all += s; if (s.includes("Concept design only")) warned++; }
     expect(warned).toBe(pages);
+    expect(all).toMatch(/Ad.{1,4}bol.{1,4} \\\(house\\\)/);
     expect(all).not.toMatch(/NaN|undefined|Infinity/);
     // The drawings must never suggest structural work.
     expect(all.replace(/structural engineer/g, "")).not.toMatch(/foundation|reinforce|rebar|beam|column|slab/i);

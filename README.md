@@ -1,0 +1,67 @@
+# NaijaPlan
+
+Draw the house your plot can take. Enter the size of your land and the rooms you want, and get up to three floor plans that fit, with setbacks and coverage checked. Free, no account, works on a phone.
+
+![Three floor plans for a 60 x 120 ft plot in Lagos](docs/images/options.png)
+
+> **Concept design only. Not for construction or approval. Must be reviewed and prepared by a registered architect and structural engineer.**
+
+**Live demo:** coming with the first deployment.
+
+## What it does
+
+| On the phone | |
+|---|---|
+| <img src="docs/images/phone-plan.png" width="260" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-3d.png" width="260" alt="The same house in 3D"> |
+
+- Fits bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bedrooms) on any rectangular plot, in feet or metres.
+- Gives options that differ in idea, such as compact, garden court, or long and narrow. Each one states its best feature and its main compromise.
+- Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
+- Shows every check as Pass, Warning or Fail, with the source of the figure.
+- Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
+- Says why when the rooms do not fit, and offers the closest brief that does.
+
+## Quick start
+
+You need Node 20.9 or newer.
+
+```bash
+git clone https://github.com/create4chris-source/naijaplan.git
+cd naijaplan
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. There are no keys or settings. `npm run build` writes a static site to `out/`, which any web host can serve.
+
+## How the engine works
+
+1. The setbacks come off the plot. What is left is the area the house may use.
+2. Written templates arrange the rooms in rows: living rooms, hall, bedrooms, wet rooms. The code tries hundreds of row orders and widths.
+3. The best candidates get walls, doors, windows and stairs.
+4. Each plan has to pass every hard rule: no overlaps, nothing over the setbacks, every room reachable, a window for every bedroom, living room and kitchen, no bedroom reached through another, and room for each door to swing.
+5. Plans that pass are scored on air flow, west sun, hall length, wet rooms sharing walls, and the distance from the generator to bedrooms.
+6. The best plan from each idea goes forward, and the top three are shown.
+
+It is plain TypeScript in [`src/engine`](src/engine). No AI model makes any dimension, and the same brief always gives the same plans. The 2D drawing, 3D view, areas and PDF are all worked out from one plan object in metres.
+
+## Tests
+
+`npm test` runs the unit tests and 520 random briefs. Every plan that comes back must pass every hard rule, and every rejection must give reasons. `npm run test:e2e` runs the full journey at 360 px, 390 px and desktop width.
+
+## Limits
+
+- Lagos figures come from quoted extracts of the 2019 state regulations. We have not read the full PDF. Confirm them with your LASPPPA district office.
+- Every other state starts from unverified assumptions, which you can edit in the form.
+- Only rectangular plots and detached houses.
+- No structure, drainage design, cost or soil advice.
+
+The full list is in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md), and the sources are in [docs/RESEARCH.md](docs/RESEARCH.md).
+
+## Help us
+
+Architects and planners can correct a rule or add a state from the GitHub website without writing code. Start with [CONTRIBUTING.md](CONTRIBUTING.md). What comes next is in [ROADMAP.md](ROADMAP.md).
+
+## Licence
+
+MIT, Copyright (c) 2026 Christian Ekong. The Barlow typeface is by Jeremy Tribby, under the [SIL Open Font Licence](src/app/fonts/OFL.txt).

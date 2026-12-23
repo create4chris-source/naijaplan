@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "render": "tsx scripts/render-plans.ts"
+    "render": "tsx scripts/render-plans.ts",
+    "pictures": "node scripts/pictures.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

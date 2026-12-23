@@ -1,0 +1,68 @@
+# Research
+
+All searches were done on 23 December 2026. The Lagos state PDF would not open from the build machine, so the Lagos figures come from quoted extracts of the regulation, not from reading the whole document. Someone with the PDF should check them line by line. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 1. Planning rules
+
+### Lagos
+
+Main source: Lagos State Physical Planning Permit Regulations 2019, [official PDF](https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf). Copies are also on Scribd (documents 1105280730 and 629172361).
+
+| Subject | What the extracts say | Used as |
+|---|---|---|
+| Front setback, homes | At least 6 m, with 900 mm of soft landscaping | 6 m, verified |
+| Front setback, Victoria Island, Ikoyi, Lekki | At least 9 m | 9 m, verified |
+| Side and rear | At least 3 m | 3 m, verified (unverified for Victoria Island, Ikoyi and Lekki, where the scheme's Approval Order decides) |
+| Coverage | 60% where there is no Operative Development Plan | 60%, verified |
+| Coverage, Victoria Island, Ikoyi, Lekki | 50% in the older 2005 regulation | 50%, unverified |
+| Parking | 2 spaces per home, 2.5 x 5 m each, allowed inside the setbacks | verified |
+| Main rooms | At least 10.8 m², shortest side 2.7 m. Staff rooms 8 m² and 2 m | verified |
+| Kitchen | 1.8 x 3 m, which is 5.4 m² | verified |
+| Toilet and bathroom | WC 0.9 x 1.8 m, combined bathroom 1.5 x 2 m | used for the smallest sizes in the engine |
+| Ceiling | At least 2.7 m | verified. We draw 3 m |
+| Soft landscaping | At least 10% of the plot | verified |
+| Utility buildings | 3 m from the main building, not attached to side or rear fences | verified |
+
+The traditional core areas of Lagos have their own rules. The app does not cover them.
+
+Also found but not opened: [National Building Code 2006](http://www.epp.lagosstate.gov.ng/regulations/National_Building_Code_of_Nigeria_2006.pdf).
+
+### Other states
+
+We found no figures we could quote for the FCT, and heard of regulations for Ekiti (2017), Niger (2023) and Anambra (2015) without seeing the numbers. A Federal Housing Authority table gives 30 to 35%, 40% and 45% coverage for low, medium and high density, but it covers FHA estates only. So every state outside Lagos starts from the Lagos numbers, marked "unverified", and users can type the right ones.
+
+### Borehole, septic tank and soakaway
+
+We found no Nigerian rule we could quote. These sources disagree, which is why the app shows a warning and never a pass:
+
+- [WEDC guide G023](https://wedc-knowledge.lboro.ac.uk/resources/booklets/G023-Latrine-pit-design-online.pdf), Loughborough University: 30 m between a pit and a water source as a general guide.
+- The Sphere handbook also uses 30 m. UNHCR guidance changes the distance with the soil.
+- A BusinessDay article reports a 10 m NAFDAC figure for water factories.
+
+A 50 x 100 ft plot is only 30.48 m long, so 30 m is often impossible. A hydrogeologist has to decide.
+
+## 2. Other tools
+
+| Tool | Good at | Weak at, for our users |
+|---|---|---|
+| [Pascal Editor](https://github.com/pascalorg/editor) (MIT) | Capable 3D building editor in the browser, keeps work on the device | You draw everything yourself. Needs a strong phone or laptop. Knows no Nigerian rules |
+| [floorplan-3d](https://github.com/wy51ai/floorplan-3d) (MIT) | One small page that shows a plan in 2D and 3D with furniture | Works from a fixed plan. No plot, no rules |
+| HomePlan | We could not tell which project is meant. Several small GitHub projects use the name, for example [bingchenlll/HomePlan](https://github.com/bingchenlll/HomePlan) and [CodeByLudwig/HomePlan-3D](https://github.com/CodeByLudwig/HomePlan-3D) (GPL-3.0) | None is an established tool, so there was little to compare |
+| [Maket.ai](https://www.maket.ai/pricing) | Generates many layouts from a room list | About $20 a month. Layouts need checking by hand. No Nigerian setbacks |
+| [Planner 5D](https://planner5d.com) | Easy to use, large furniture library | Many features cost money. You draw the plan yourself |
+
+What we took from this: nobody starts from a Nigerian plot and its setbacks, so that is where NaijaPlan starts. No code was copied from any of these projects.
+
+## 3. How Nigerian homes are used
+
+- Visitors are received at the front. A visitors' toilet and a clear line between visitor and family areas matter. Families often want a second lounge.
+- Homes in Abuja studied by researchers commonly have a dining room, en-suite bedrooms, stores and visitors' toilets.
+- Heavy cooking happens outside or near a back door, so the kitchen has one. A kitchen store is normal.
+- Boys' quarters, generator space, borehole, overhead tank, septic tank and soakaway take up real land and have to be on the site plan.
+- Courtyards have a long history in Hausa, Yoruba and Igbo homes, for privacy, family life and air. One of the layout ideas is built on this.
+
+## 4. Climate
+
+- The common wind in Lagos is south-westerly. The harmattan blows from the north-east.
+- Studies of Lagos and other warm, humid Nigerian cities agree on cross-ventilation, shade, wide eaves and high ceilings. Among those read in summary: Oluyemi (Virginia Tech thesis), an [IRE Journals](https://www.irejournals.com) paper numbered 1718643, and Okay-Ikenegbu in Down To Earth.
+- West walls take the worst sun. The engine marks down bedrooms with only west windows, and says so when one slips through.

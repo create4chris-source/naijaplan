@@ -10,14 +10,17 @@ const W_BOLD = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,
 /** Characters outside ASCII that we use, with their WinAnsi code and width. */
 const EXTRA: Record<string, [number, number]> = { "²": [0xb2, 333], "×": [0xd7, 584], "°": [0xb0, 400], "–": [0x96, 556], "’": [0x92, 250], "·": [0xb7, 278] };
 
+/** The built-in font has no dotted letters, so "ọ" is written as "o" rather than "?". */
+const plain = (s: string) => [...s.normalize("NFC")].map((c) => (EXTRA[c] || c.charCodeAt(0) < 256 ? c : c === "₦" ? "N" : c.normalize("NFD").replace(/[\u0300-\u036f]/g, ""))).join("");
+
 export const helveticaWidth = (s: string, size: number, bold = false) => {
   let w = 0;
-  for (const c of s) { const k = c.charCodeAt(0); w += EXTRA[c]?.[1] ?? (bold ? W_BOLD : W_REG)[k - 32] ?? 556; }
+  for (const c of plain(s)) { const k = c.charCodeAt(0); w += EXTRA[c]?.[1] ?? (bold ? W_BOLD : W_REG)[k - 32] ?? 556; }
   return (w * size) / 1000;
 };
 const f = (n: number) => { const r = Math.round(n * 1000) / 1000; return Object.is(r, -0) ? "0" : String(r); };
 const rgb = (hex: string) => [1, 3, 5].map((i) => f(parseInt(hex.slice(i, i + 2), 16) / 255)).join(" ");
-const str = (s: string) => { let o = ""; for (const c of s) { const k = EXTRA[c]?.[0] ?? c.charCodeAt(0); o += c === "(" || c === ")" || c === "\\" ? `\\${c}` : k > 126 ? (k < 256 ? `\\${k.toString(8).padStart(3, "0")}` : "?") : k < 32 ? " " : c; } return o; };
+const str = (s: string) => { let o = ""; for (const c of plain(s)) { const k = EXTRA[c]?.[0] ?? c.charCodeAt(0); o += c === "(" || c === ")" || c === "\\" ? `\\${c}` : k > 126 ? (k < 256 ? `\\${k.toString(8).padStart(3, "0")}` : "?") : k < 32 ? " " : c; } return o; };
 
 export class Page {
   ops: string[] = [];

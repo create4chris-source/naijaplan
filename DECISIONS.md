@@ -1,0 +1,22 @@
+# Decisions
+
+Choices made while building v0.1, with the reason for each.
+
+| Decision | Why |
+|---|---|
+| Static site, no server | Costs nothing to run, works on any host, and the plot details never leave the phone unless the user shares them |
+| Layouts come from written templates (rows of rooms) that the code stretches and scores | Predictable and testable. Free-form generation gives strange rooms |
+| Room sizes are measured inside the walls | That is the size people can use. Outside walls are drawn 225 mm, inside walls 150 mm |
+| Up to three options, sometimes one or two | On tight plots we would rather show one good plan and say so than pad with a mirrored copy |
+| Unverified figures give a Warning, never Pass or Fail | We should not tell someone they pass a rule we have not confirmed |
+| "Verified" for Lagos means we found the figure quoted from the 2019 regulation | The full PDF was blocked. The app and the docs both say this |
+| The house keeps to the setbacks. Parking, generator, tanks and soakaway may sit inside them | The Lagos extracts allow parking there. Users should still confirm the others |
+| Septic tank and soakaway are ticked at the start | Most streets have no public sewer, and leaving them out makes a site plan look roomier than it is |
+| North can be left as "not sure" | Many people will not know. The drawing then says "North not set" and sun is not judged |
+| The share link holds the brief, not the plan | Short enough for WhatsApp. The engine always redraws the same plans. A version number warns when the engine has changed |
+| The project file and saved plans hold the whole plan | They must not change when the engine does |
+| Our own small PDF writer | Vector drawings to scale in about 30 KB. PDF libraries weigh hundreds of KB |
+| Porch supports are missing in 3D, and the outdoor kitchen has no cover | Where supports go is the engineer's decision |
+| Barlow typeface, served from our own files | Looks like drawing lettering, stays clear at small sizes, and needs no outside request. SIL Open Font Licence |
+| Playwright pinned to 1.63.0 | Matches the browser on the build machine |
+| No analytics | Not asked for, and it would add weight and a privacy question |

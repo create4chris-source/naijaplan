@@ -133,7 +133,10 @@ export function buildModel(p: Plan): Model {
         const open = OPEN_AIR.has(r.type);
         // The hole for the stair goes through the upper floor.
         if (r.type === "stair" && s.level > 0) continue;
-        L.boxes.push(box(open ? "paving" : r.type === "bath" || r.type === "wc" ? "wet" : "floor", open ? r.shape : grow(r.shape, EXT / 2 - 0.005), z - (s.level ? 0.15 : 0.12), z - (open ? 0.04 : 0)));
+        const finish = open ? "paving" : r.type === "bath" || r.type === "wc" ? "wet" : "floor";
+        // Upstairs, the floor edge shows on the outside, so it takes the wall colour with the finish on top.
+        if (s.level && !open) L.boxes.push(box("wall", grow(r.shape, EXT / 2 - 0.001), z - 0.15, z - 0.012), box(finish, r.shape, z - 0.012, z));
+        else L.boxes.push(box(finish, open ? r.shape : grow(r.shape, EXT / 2 - 0.005), z - (s.level ? 0.15 : 0.12), z - (open ? 0.04 : 0)));
         if (r.type !== "wardrobe" && r.type !== "store") L.labels.push({ text: r.name, x: r.shape.x + r.shape.w / 2, y: z + 0.9, z: -(r.shape.y + r.shape.h / 2) });
       }
       for (const w of s.walls) L.boxes.push(...wallBoxes(w, s, z));
