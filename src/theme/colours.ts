@@ -1,7 +1,7 @@
 /** Every colour in the app comes from tokens.json. `npm run tokens` writes the same names into tokens.css for the screens. */
 import tokens from "./tokens.json";
 
-export const { dark, light, status, drawing, model, night } = tokens;
+export const { dark, light, status, drawing, model, night, hero } = tokens;
 
 /** The pale drawing on midnight, for the landing page. Same lines and labels, other colours. */
 export const NIGHT: Record<string, string> = {

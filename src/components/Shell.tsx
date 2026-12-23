@@ -37,7 +37,7 @@ export function Footer({ notice = true }: { notice?: boolean }) {
     <footer className="mt-20">
       <div className="mx-auto grid max-w-6xl gap-5 border-t border-hairline px-4 py-8 text-[0.95rem] text-muted md:grid-cols-[2fr_1fr]">
         {notice && <p className="max-w-prose">{DISCLAIMER}</p>}
-        <p className="flex flex-wrap items-center gap-x-5 md:justify-end"><Link className="inline-flex min-h-11 items-center underline" href="/prices/">Building prices</Link><a className="inline-flex min-h-11 items-center underline" href={REPO}>Open source on GitHub</a></p>
+        <p className={`flex flex-wrap items-center gap-x-5 ${notice ? "md:justify-end" : ""}`}><Link className="inline-flex min-h-11 items-center underline" href="/prices/">Building prices</Link><a className="inline-flex min-h-11 items-center underline" href={REPO}>Open source on GitHub</a></p>
       </div>
     </footer>
   );
