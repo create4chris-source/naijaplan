@@ -15,13 +15,15 @@ Vercel is not used. `vercel.json` only switches off builds from an unused Vercel
 | Random briefs | 520, no hard-rule failures, every rejection gives reasons |
 | Browser journeys at 360, 390 and 1280 px | 27 of 27 (9 journeys at each size) |
 | Lighthouse, mobile, local server | Performance 93 to 100, accessibility 100 |
+| Live site, 27 journeys | 27 of 27 |
+| Lighthouse, mobile, live site | Performance 95 to 98, accessibility 100 |
 | axe accessibility scan | No findings on the home, form, options, plan, checks, rooms, saved and rules screens |
 | First plans | 0.25 to 0.5 s here, 1.1 to 2.2 s with the processor slowed 6 times |
 
 ## Left to do
 
 1. Set the repository description and topics (text below). This needs the owner's login.
-2. Run one full journey on the live link from a real phone.
+2. Open the live link on a real Android phone and an iPhone. So far only Chromium has been tested.
 3. Work through the GitHub Issues, starting with the Lagos rules.
 
 Suggested description: "Free house concept design tool for Nigerian plots. Enter your land and rooms, get floor plans that fit."
