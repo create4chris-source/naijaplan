@@ -6,6 +6,7 @@ import { storeySheet } from "@/draw/storey";
 import { siteSheet } from "@/draw/site";
 import { facts, schedule } from "@/lib/schedule";
 import { newId, saveProject, toFile } from "@/lib/projects";
+import { useChoices } from "@/lib/costChoices";
 import { check3d, checkForUpdate } from "@/lib/offline";
 import { shareUrl } from "@/lib/share";
 import { DISCLAIMER, houseText, nb, plotOther, plotText, sqft, sqm, stateText } from "@/lib/words";
@@ -13,6 +14,7 @@ import { Button, Notice } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
 import { Viewer2D } from "./Viewer2D";
+import { Cost, costText } from "./Cost";
 
 const origin = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
 const fileName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "naijaplan";
@@ -45,8 +47,8 @@ function Lazy3D(props: View3DProps) {
     : <div role="status" className="grid h-full place-items-center p-6 text-center font-semibold">Loading the 3D view. It is a bigger download, so we only fetch it when you ask.</div>;
 }
 
-type Tab = "plan" | "3d" | "checks" | "rooms";
-const TABS: { id: Tab; label: string }[] = [{ id: "plan", label: "Plan" }, { id: "3d", label: "3D" }, { id: "checks", label: "Checks" }, { id: "rooms", label: "Rooms" }];
+type Tab = "plan" | "3d" | "checks" | "rooms" | "cost";
+const TABS: { id: Tab; label: string }[] = [{ id: "plan", label: "Plan" }, { id: "3d", label: "3D" }, { id: "checks", label: "Checks" }, { id: "rooms", label: "Rooms" }, { id: "cost", label: "Cost" }];
 
 /** A row of small buttons where one is on. */
 function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
@@ -119,6 +121,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
   ], [plan, main, bq]);
   const [sheet, setSheet] = useState(sheets[0]!.id), [level, setLevel] = useState(main.storeys.length - 1);
   const drawing = useMemo(() => (sheets.find((s) => s.id === sheet) ?? sheets[0]!).draw(), [sheets, sheet]);
+  const choices = useChoices(), cost = costText(plan, choices);
   const brief = plan.brief, f = facts(plan), title = name.trim() || "My house";
 
   useEffect(() => { if (!msg || msg.bad) return; const t = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(t); }, [msg]);
@@ -128,7 +131,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
     try { const text = await fn(); if (text) setMsg({ text }); } catch { setMsg({ bad: true, text: `We could not make the ${what}. Check your data connection and try again.` }); }
     setBusy(null);
   };
-  const pdf = () => act("PDF", async () => { const { planPdf } = await import("@/export/document"); download(new Blob([await planPdf(plan, { name: title, origin: origin(), date: new Date() })], { type: "application/pdf" }), `${fileName(title)}.pdf`); return "PDF saved to your downloads."; });
+  const pdf = () => act("PDF", async () => { const { planPdf } = await import("@/export/document"); download(new Blob([await planPdf(plan, { name: title, origin: origin(), date: new Date(), cost: choices })], { type: "application/pdf" }), `${fileName(title)}.pdf`); return "PDF saved to your downloads."; });
   const png = () => act("image", async () => { const { planPng } = await import("@/export/png"); const s = sheets.find((x) => x.id === sheet)!; download(await planPng(drawing, { name: title, line: `${s.label === "Site" ? "Site plan" : s.label}: ${houseText(brief)} on ${plotText(brief)}` }), `${fileName(title)}-${fileName(s.label)}.png`); return `Image of the ${s.label === "Site" ? "site plan" : s.label === "BQ" ? "BQ" : s.label.toLowerCase()} saved to your downloads.`; });
   const file = () => act("project file", async () => { download(new Blob([JSON.stringify(toFile(title, plan))], { type: "application/json" }), `${fileName(title)}.naijaplan.json`); return "Project file saved. Open it again from the Saved page, on any device."; });
   const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is full or not letting us save. Download the project file instead." }); };
@@ -148,7 +151,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
       {olderEngine && <div className="mb-4"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
 
       <div className="border-[1.5px] border-ink bg-sheet shadow-sheet">
-        <div role="tablist" aria-label="Views of this plan" className="grid grid-cols-4 border-b-[1.5px] border-ink" onKeyDown={(e) => { const i = TABS.findIndex((t) => t.id === tab), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -9; if (n === -9) return; const t = TABS[(n + 4) % 4]!; if (t.id === "3d") open3d(); else setTab(t.id); document.getElementById(`tab-${t.id}`)?.focus(); }}>
+        <div role="tablist" aria-label="Views of this plan" className="grid grid-cols-5 border-b-[1.5px] border-ink" onKeyDown={(e) => { const i = TABS.findIndex((t) => t.id === tab), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -9; if (n === -9) return; const t = TABS[(n + TABS.length) % TABS.length]!; if (t.id === "3d") open3d(); else setTab(t.id); document.getElementById(`tab-${t.id}`)?.focus(); }}>
           {TABS.map((t) => <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => (t.id === "3d" ? open3d() : setTab(t.id))} className={`press min-h-12 border-l-[1.5px] border-ink font-semibold first:border-l-0 focus-visible:-outline-offset-4 ${tab === t.id ? "bg-ink text-white" : "hover:bg-trace-deep"}`}>{t.label}</button>)}
         </div>
         <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
@@ -169,6 +172,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
           ))}
           {tab === "checks" && <div className="p-4 md:p-6"><Checks plan={plan} /></div>}
           {tab === "rooms" && <div className="p-4 md:p-6"><Rooms plan={plan} /></div>}
+          {tab === "cost" && <div className="p-4 md:p-6"><Cost plan={plan} /></div>}
         </div>
         <p className="border-t-[1.5px] border-ink bg-oxide-tint px-4 py-3 font-semibold leading-snug text-oxide-deep">{DISCLAIMER}</p>
       </div>
@@ -178,7 +182,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
           <h2 id="about" className="text-2xl">About this plan</h2>
           <p className="mt-2">{plan.concept.idea}</p>
           <dl className="nums mt-3 divide-y divide-rule border-y-[1.5px] border-ink">
-            {[["Best feature", nb(plan.bestFeature)], ["Main compromise", nb(plan.compromise)], ["Total built-up area", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`]].map(([k, v]) => <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5"><dt className="text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}
+            {[["Best feature", nb(plan.bestFeature)], ["Main compromise", nb(plan.compromise)], ["Total built-up area", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`], ["Rough building cost", `${cost.range}. ${cost.basis}`]].map(([k, v]) => <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5"><dt className="text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}
           </dl>
           {plan.notes.map((n) => <p key={n} className="mt-2 text-soft">{n}</p>)}
         </section>

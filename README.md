@@ -18,6 +18,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Gives options that differ in idea, such as compact, garden court, or long and narrow. Each one states its best feature and its main compromise.
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
+- Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
 - Works with no network after the first visit, and installs on the home screen.
 - Says why when the rooms do not fit, and offers the closest brief that does.
@@ -46,9 +47,13 @@ Open http://localhost:3000. There are no keys or settings. `npm run build` write
 
 It is plain TypeScript in [`src/engine`](src/engine). No AI model makes any dimension, and the same brief always gives the same plans. The 2D drawing, 3D view, areas and PDF are all worked out from one plan object in metres.
 
+## How the rough cost works
+
+The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and multiplies by the prices in [`src/cost/prices`](src/cost/prices). It then adds a builder's profit and 15% for surprises. The answer is always a range, with the month of the prices beside it. You can change the finish, the kind of land, who runs the work, and raise or lower every price. It is not a quotation.
+
 ## How offline use works
 
-`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 450 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 500 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 
@@ -59,7 +64,8 @@ It is plain TypeScript in [`src/engine`](src/engine). No AI model makes any dime
 - Lagos figures come from quoted extracts of the 2019 state regulations. We have not read the full PDF. Confirm them with your LASPPPA district office.
 - Every other state starts from unverified assumptions, which you can edit in the form.
 - Only rectangular plots and detached houses.
-- No structure, drainage design, cost or soil advice.
+- The cost is a rough range from prices published online, some of them unverified. A quantity surveyor has not checked them.
+- No structure, drainage design or soil advice.
 
 The full list is in [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md), and the sources are in [docs/RESEARCH.md](docs/RESEARCH.md).
 

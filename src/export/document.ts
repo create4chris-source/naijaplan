@@ -1,4 +1,4 @@
-/** The PDF pack: site plan, floor plans, room schedule, checks and assumptions, on A4. */
+/** The PDF pack: site plan, floor plans, room schedule, rough cost, checks and assumptions, on A4. */
 import type { Plan } from "@/engine/model";
 import { checkPlan } from "@/engine/checks";
 import { STAIR } from "@/engine/rooms";
@@ -6,6 +6,8 @@ import { siteSheet } from "@/draw/site";
 import { storeySheet } from "@/draw/storey";
 import type { Drawing } from "@/draw/list";
 import { effectiveRules } from "@/rules";
+import { DEFAULTS, estimate, NOT_A_QUOTE, notCounted, quantity, range, type Choices } from "@/cost/estimate";
+import { FINISH_INFO } from "@/cost/prices";
 import { schedule, facts } from "@/lib/schedule";
 import { compass, DISCLAIMER, FEATURE_INFO, houseText, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
 import { shareUrl } from "@/lib/share";
@@ -17,7 +19,7 @@ const PT = 72 / 0.0254; // points in a real metre
 const SCALES = [50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000];
 const TINT = { pass: "#1d5b43", warning: "#8a5a00", fail: "#a5341d" };
 
-export interface PackOptions { name: string; origin: string; date: Date }
+export interface PackOptions { name: string; origin: string; date: Date; cost?: Choices }
 
 export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<ArrayBuffer>> {
   const pages: { page: Page; title: string; scale: string }[] = [];
@@ -79,6 +81,30 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     }
     g.text(xs[0]!, y, "Total built-up area, porches included", 9.5, { bold: true });
     g.text(xs[3]!, y, `${sqm(fact.builtUp)} (${sqft(fact.builtUp)})`, 9.5, { bold: true, anchor: "end" });
+  }
+
+  // Rough cost, on one sheet. The groundwork and frame are money only, by floor area.
+  {
+    let g = sheet("Rough cost"), y = top - 8;
+    const e = estimate(p, o.cost ?? DEFAULTS), c = e.choices, xs = [M + 12, M + 330, W - M - 12];
+    const need = (h: number) => { if (y - h < M + FOOT + 6) { g = sheet("Rough cost"); y = top - 8; } };
+    g.text(xs[0]!, y, `Rough building cost: ${range(e.total)}`, 14, { bold: true });
+    y = g.para(xs[0]!, y - 15, W - 2 * M - 24, `${NOT_A_QUOTE}. ${FINISH_INFO[c.finish].name} finish, ${e.place}, at ${e.priced} prices${c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. ${e.ground === "wet" ? "Wet or sand-filled land" : "Firm, dry land"}. ${c.run === "builder" ? "Run by a builder" : "Workers hired by the family"}. The buildings come to about ${range(e.perM2)} for each m² of floor. Published prices disagree widely, so ask a quantity surveyor to price the real job.`, 8.6, { fill: SOFT }) - 6;
+    const row = (a: string, b: string, v: string, bold = false) => { need(13); g.text(xs[0]!, y, a, 8.6, { bold }); if (b) g.text(xs[1]!, y, b, 8.6, { anchor: "end", fill: SOFT }); g.text(xs[2]!, y, v, 8.6, { anchor: "end", bold }); g.line(M + 8, y - 3.6, W - M - 8, y - 3.6, RULE, 0.35); y -= 12; };
+    for (const s of e.stages) {
+      need(30);
+      g.rect(M + 8, y - 4, W - 2 * M - 16, 14, { fill: "#e7ebe6" });
+      g.text(xs[0]!, y, s.name, 9, { bold: true }); g.text(xs[2]!, y, range(s), 9, { bold: true, anchor: "end" });
+      y -= 14;
+      for (const l of s.lines) row(`${l.label}${l.status === "unverified" ? " *" : ""}`, quantity(l), range(l));
+      y -= 3;
+    }
+    row(c.run === "builder" ? "Builder's costs, profit and VAT" : "Running the site yourselves", "", range(e.running));
+    row("Kept aside for surprises, 15%", "", range(e.contingency));
+    row("Total", "", range(e.total), true);
+    y -= 4;
+    const left = notCounted(e).map((x) => x.charAt(0).toLowerCase() + x.slice(1)).join("; ");
+    for (const t of [`Not counted: ${left}.`, `* Unverified: worked out from other figures, or our own allowance. Every price and its source: ${o.origin}/prices/`]) { need(wrap(t, W - 2 * M - 24, 8).length * 10 + 4); y = g.para(xs[0]!, y, W - 2 * M - 24, t, 8, { fill: SOFT }) - 3; }
   }
 
   // Checks.

@@ -56,7 +56,7 @@ test("after one visit the whole app works with the server gone", async ({ page, 
   await page.getByRole("link", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Saved plans" })).toBeVisible();
   await expect(page.getByText("4-bedroom duplex on").first()).toBeVisible();
-  for (const [path, title] of [["/rules/", /rules/i], ["/", /Draw the house/], ["/saved/", /Saved plans/], ["/saved", /Saved plans/], ["/no-such-page/", /There is no page here/]] as const) {
+  for (const [path, title] of [["/rules/", /rules/i], ["/prices/", /Building prices/], ["/", /Draw the house/], ["/saved/", /Saved plans/], ["/saved", /Saved plans/], ["/no-such-page/", /There is no page here/]] as const) {
     await page.goto(site.url + path);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }

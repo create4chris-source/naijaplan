@@ -1,0 +1,1230 @@
+{
+  "id": "2026-11",
+  "label": "November 2026",
+  "base": "Lagos mainland",
+  "checked": "2026-12-23",
+  "sources": {
+    "planlab": {
+      "name": "PlanLab price list",
+      "url": "https://www.planlab.com.ng/ai-pro/prices",
+      "date": "2026-11-17"
+    },
+    "buildocrat": {
+      "name": "Buildocrat Nigeria construction rate book",
+      "url": "https://rates.buildocrat.store/",
+      "date": "2026-11-25"
+    },
+    "buildocratWindows": {
+      "name": "Buildocrat, doors and windows",
+      "url": "https://rates.buildocrat.store/prices/doors-windows/",
+      "date": "2026-11-07"
+    },
+    "buildocratOsogbo": {
+      "name": "Buildocrat, Osogbo rates",
+      "url": "https://rates.buildocrat.store/locations/osogbo-osun/",
+      "date": "2026-11"
+    },
+    "boqBungalow": {
+      "name": "NigeriaBuildingCost, 3-bedroom bungalow bill of quantities",
+      "url": "https://nigeriabuildingcost.ng/blog/bill-of-quantities-3-bedroom-bungalow-nigeria",
+      "date": "2026"
+    },
+    "boqDuplex": {
+      "name": "NigeriaBuildingCost, duplex bill of quantities",
+      "url": "https://nigeriabuildingcost.ng/blog/bill-of-quantities-duplex-nigeria",
+      "date": "2026"
+    },
+    "nbcTiles": {
+      "name": "NigeriaBuildingCost, tiling guide",
+      "url": "https://nigeriabuildingcost.ng/blog/cost-of-tiling-a-house-in-nigeria",
+      "date": "2026"
+    },
+    "nbcIndex": {
+      "name": "NigeriaBuildingCost, material prices",
+      "url": "https://nigeriabuildingcost.ng/material-prices",
+      "date": "2026-11-28"
+    },
+    "zuralink": {
+      "name": "Zuralink, 4-bedroom duplex in Abuja",
+      "url": "https://zuralink.ng/building/cost-of-building-a-4-bedroom-duplex-in-abuja/",
+      "date": "2026-11-16"
+    },
+    "landsRoof": {
+      "name": "Lands of Nigeria, roofing costs",
+      "url": "https://landsofnigeria.com/cost-of-roofing-a-house-nigeria-2026/",
+      "date": "2026-07"
+    },
+    "landsFence": {
+      "name": "Lands of Nigeria, fencing a plot",
+      "url": "https://landsofnigeria.com/how-much-does-it-cost-to-fence-a-plot-in-nigeria-based-on-current-market-price-in-2025/",
+      "date": "2026-09"
+    },
+    "landsBorehole": {
+      "name": "Lands of Nigeria, borehole costs",
+      "url": "https://landsofnigeria.com/cost-to-drill-borehole-nigeria-2026/",
+      "date": "2026-07"
+    },
+    "skillnaijaSeptic": {
+      "name": "SkillNaija, soakaway guide",
+      "url": "https://www.skillnaija.org/blog/cost-of-building-soakaway-in-nigeria",
+      "date": "2026"
+    },
+    "nbcPlumbing": {
+      "name": "NigeriaBuildingCost, plumbing guide",
+      "url": "https://nigeriabuildingcost.ng/blog/plumbing-cost-nigeria-residential-buildings",
+      "date": "2026"
+    },
+    "skillnaijaTank": {
+      "name": "SkillNaija, borehole and tank guide",
+      "url": "https://www.skillnaija.org/blog/borehole-tank-and-pump-installation-cost-in-nigeria",
+      "date": "2026"
+    },
+    "prioniPaving": {
+      "name": "Prioni, interlocking guide",
+      "url": "https://www.prioni.com.ng/cost-of-interlocking-in-nigeria/",
+      "date": "2026"
+    },
+    "prioniFence": {
+      "name": "Prioni, fencing guide",
+      "url": "https://www.prioni.com.ng/cost-to-fence-a-plot-of-land-in-nigeria/",
+      "date": "2026"
+    },
+    "skilllandKitchen": {
+      "name": "Skillland, kitchen cabinet guide",
+      "url": "https://www.skillland.ng/cost-guides/cost-of-kitchen-cabinet-installation-in-nigeria-2026",
+      "date": "2026"
+    },
+    "vento": {
+      "name": "Vento Furniture, kitchen cabinet guide",
+      "url": "https://ventofurniture.com/kitchen-cabinet-buying-guide-nigeria/",
+      "date": "2026"
+    },
+    "pricerobin": {
+      "name": "PriceRobin, kitchen cabinets",
+      "url": "https://www.pricerobin.com.ng/price/service/kitchen-cabinet-installation",
+      "date": "2026"
+    },
+    "nbcFees": {
+      "name": "NigeriaBuildingCost, professional fees",
+      "url": "https://nigeriabuildingcost.ng/professional-fees-calculator",
+      "date": "2026"
+    }
+  },
+  "items": {
+    "ground": {
+      "label": "Groundwork, up to floor level",
+      "stage": "ground",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          60000,
+          110000
+        ],
+        "standard": [
+          60000,
+          110000
+        ],
+        "high": [
+          60000,
+          110000
+        ]
+      },
+      "status": "unverified",
+      "note": "Published figures run from about ₦45,000 to ₦245,000 for each m² of ground floor. We use the lower middle of that. Only a soil test and an engineer can settle it.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦4,969,000 for one 3-bedroom bungalow on good Lagos soil"
+        },
+        {
+          "id": "zuralink",
+          "says": "₦28.6m to ₦33.4m for a 135 m² ground floor in Abuja, or ₦51.5m to ₦60.1m on wet land"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "wallOuter": {
+      "label": "Outside walls, 9-inch block",
+      "stage": "walls",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          13000,
+          14500
+        ],
+        "standard": [
+          13000,
+          14500
+        ],
+        "high": [
+          13000,
+          14500
+        ]
+      },
+      "status": "sourced",
+      "note": "Blocks, mortar and laying, with doors and windows taken out.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦13,450 per m² in Lagos"
+        },
+        {
+          "id": "buildocrat",
+          "says": "₦13,061 per m² in Abuja"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "wallInner": {
+      "label": "Inside walls, 6-inch block",
+      "stage": "walls",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          11000,
+          12500
+        ],
+        "standard": [
+          11000,
+          12500
+        ],
+        "high": [
+          11000,
+          12500
+        ]
+      },
+      "status": "sourced",
+      "note": "Blocks, mortar and laying, with doors taken out.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦12,300 per m² in Lagos"
+        },
+        {
+          "id": "buildocrat",
+          "says": "₦10,982 per m² in Abuja"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "frame1": {
+      "label": "Frame, one-floor building",
+      "stage": "walls",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          20000,
+          40000
+        ],
+        "standard": [
+          20000,
+          40000
+        ],
+        "high": [
+          20000,
+          40000
+        ]
+      },
+      "status": "unverified",
+      "note": "A money allowance for each m² of floor. An engineer decides what the frame is. We took the block price out of a published walling total to get near it.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦6,645,000 for all walling and frame in a 3-bedroom bungalow"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "frame2": {
+      "label": "Frame, two-floor building",
+      "stage": "walls",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          30000,
+          60000
+        ],
+        "standard": [
+          30000,
+          60000
+        ],
+        "high": [
+          30000,
+          60000
+        ]
+      },
+      "status": "unverified",
+      "note": "A money allowance for each m² of floor. An engineer decides what the frame is.",
+      "sources": [
+        {
+          "id": "zuralink",
+          "says": "₦48.1m to ₦56.1m for walls, frame, upper floor and stairs in a 270 m² duplex"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "upperFloor": {
+      "label": "Upper floor (decking)",
+      "stage": "walls",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          35000,
+          75000
+        ],
+        "standard": [
+          35000,
+          75000
+        ],
+        "high": [
+          35000,
+          75000
+        ]
+      },
+      "status": "sourced",
+      "note": "A money allowance for each m² of upper floor, with labour. An engineer decides how it is built.",
+      "sources": [
+        {
+          "id": "boqDuplex",
+          "says": "₦35,000 to ₦75,000 per m², all in"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "stair": {
+      "label": "Staircase",
+      "stage": "walls",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          600000,
+          2000000
+        ],
+        "standard": [
+          600000,
+          2000000
+        ],
+        "high": [
+          600000,
+          2000000
+        ]
+      },
+      "status": "sourced",
+      "note": "Rails are extra.",
+      "sources": [
+        {
+          "id": "boqDuplex",
+          "says": "₦600,000 to ₦2,000,000 in a 4-bedroom duplex"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "roofTimber": {
+      "label": "Roof timber",
+      "stage": "roof",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          7000,
+          9500
+        ],
+        "standard": [
+          7000,
+          9500
+        ],
+        "high": [
+          7000,
+          9500
+        ]
+      },
+      "status": "sourced",
+      "note": "Treated wood and labour, for each m² of sloping roof.",
+      "sources": [
+        {
+          "id": "buildocrat",
+          "says": "₦7,175 per m² in Abuja"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦8,500 per m²"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "roofCover": {
+      "label": "Roof covering",
+      "stage": "roof",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          5800,
+          9200
+        ],
+        "standard": [
+          9200,
+          10500
+        ],
+        "high": [
+          15700,
+          26400
+        ]
+      },
+      "status": "sourced",
+      "note": "Basic and standard are long-span aluminium. High is stone-coated steel.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦5,800 per m² for 0.55 mm aluminium sheet"
+        },
+        {
+          "id": "planlab",
+          "says": "₦9,200 fixed in Lagos for 0.55 mm aluminium, ₦26,400 for stone-coated"
+        },
+        {
+          "id": "buildocrat",
+          "says": "₦9,934 for 0.55 mm aluminium in Abuja, ₦15,709 for stone-coated"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "roofEdges": {
+      "label": "Fascia, ridges and fixings",
+      "stage": "roof",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          2000,
+          3000
+        ],
+        "standard": [
+          2000,
+          3000
+        ],
+        "high": [
+          2000,
+          3000
+        ]
+      },
+      "status": "sourced",
+      "note": "Spread over the roof area.",
+      "sources": [
+        {
+          "id": "landsRoof",
+          "says": "₦0.4m to ₦0.6m for a roof of about 200 m²"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "windows": {
+      "label": "Windows and sliding doors",
+      "stage": "openings",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          34000,
+          66000
+        ],
+        "standard": [
+          75000,
+          120000
+        ],
+        "high": [
+          95000,
+          120000
+        ]
+      },
+      "status": "sourced",
+      "note": "Aluminium and glass, for each m² of opening.",
+      "sources": [
+        {
+          "id": "nbcIndex",
+          "says": "₦50,000 for a 4 x 4 ft aluminium window"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦95,000 for a 1.2 x 1.2 m sliding window"
+        },
+        {
+          "id": "buildocratWindows",
+          "says": "₦100,700 per m² in Lagos, from a range of ₦75,000 to ₦120,000"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "windowBars": {
+      "label": "Burglary bars",
+      "stage": "openings",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          36000,
+          45000
+        ],
+        "standard": [
+          36000,
+          45000
+        ],
+        "high": [
+          36000,
+          45000
+        ]
+      },
+      "status": "sourced",
+      "note": "One for each window.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦45,000 in Lagos, ₦35,650 in Kano"
+        }
+      ],
+      "checked": "2026-12-23",
+      "counted": "windows"
+    },
+    "doorsInner": {
+      "label": "Inside doors",
+      "stage": "openings",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          75000,
+          83000
+        ],
+        "standard": [
+          75000,
+          83000
+        ],
+        "high": [
+          150000,
+          250000
+        ]
+      },
+      "status": "sourced",
+      "note": "With paint. The figure for a high finish is our allowance, up to the price of a solid hardwood door.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦75,000 for a flush door, ₦8,000 to paint it"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "doorsOuter": {
+      "label": "Outside doors",
+      "stage": "openings",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          150000,
+          250000
+        ],
+        "standard": [
+          200000,
+          300000
+        ],
+        "high": [
+          250000,
+          500000
+        ]
+      },
+      "status": "unverified",
+      "note": "We found one price, for a hardwood front door. The spread around it is ours.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦250,000 for a solid hardwood entrance door"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "plumbing": {
+      "label": "Pipes and fittings",
+      "stage": "services",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          375000,
+          750000
+        ],
+        "standard": [
+          625000,
+          1100000
+        ],
+        "high": [
+          1100000,
+          2200000
+        ]
+      },
+      "status": "unverified",
+      "note": "For each bathroom or kitchen. A small toilet or a laundry counts as half. We divided published whole-house figures by the number of wet rooms. The figure for a high finish is our allowance.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦1.5m to ₦3.0m for a 3-bedroom bungalow"
+        },
+        {
+          "id": "boqDuplex",
+          "says": "₦2.5m to ₦5.5m for three bathrooms, a kitchen and a tank"
+        }
+      ],
+      "checked": "2026-12-23",
+      "counted": "wet rooms"
+    },
+    "electrical": {
+      "label": "Wiring, sockets and lights",
+      "stage": "services",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          8000,
+          13000
+        ],
+        "standard": [
+          11000,
+          17000
+        ],
+        "high": [
+          16000,
+          30000
+        ]
+      },
+      "status": "unverified",
+      "note": "We divided published whole-house figures by the floor area. The figure for a high finish is our allowance.",
+      "sources": [
+        {
+          "id": "boqBungalow",
+          "says": "₦1.0m to ₦2.2m for a 3-bedroom bungalow"
+        },
+        {
+          "id": "boqDuplex",
+          "says": "₦2.2m to ₦4.5m for a 4-bedroom duplex"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "plaster": {
+      "label": "Plaster, inside and outside",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          3400,
+          4500
+        ],
+        "standard": [
+          3400,
+          4500
+        ],
+        "high": [
+          3400,
+          4500
+        ]
+      },
+      "status": "sourced",
+      "note": "Cement and sand, 15 mm.",
+      "sources": [
+        {
+          "id": "buildocrat",
+          "says": "₦3,383 per m² in Abuja"
+        },
+        {
+          "id": "planlab",
+          "says": "₦4,500 per m² in Lagos"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "screed": {
+      "label": "Floor screed",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          4000,
+          4500
+        ],
+        "standard": [
+          4000,
+          4500
+        ],
+        "high": [
+          4000,
+          4500
+        ]
+      },
+      "status": "sourced",
+      "note": "Under the tiles.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦4,200 per m² in Lagos"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦4,200 per m²"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "floorTiles": {
+      "label": "Floor tiles",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          7000,
+          12500
+        ],
+        "standard": [
+          12500,
+          21500
+        ],
+        "high": [
+          21500,
+          38500
+        ]
+      },
+      "status": "sourced",
+      "note": "Basic is local ceramic, standard is porcelain, high is large marble-look tile. With laying.",
+      "sources": [
+        {
+          "id": "nbcTiles",
+          "says": "₦5,000 to ₦18,000 for tiles, ₦18,000 to ₦35,000 for marble-look, and ₦2,000 to ₦3,500 for laying"
+        },
+        {
+          "id": "buildocrat",
+          "says": "₦13,067 laid in Abuja, 600 x 600 mm ceramic"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦12,500 per m²"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "wallTiles": {
+      "label": "Wall tiles in wet rooms",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          10600,
+          11500
+        ],
+        "standard": [
+          10600,
+          11500
+        ],
+        "high": [
+          20000,
+          38000
+        ]
+      },
+      "status": "sourced",
+      "note": "To 2.1 m high in bathrooms, and a 0.6 m band in the kitchen.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦10,950 fixed in Lagos"
+        },
+        {
+          "id": "buildocrat",
+          "says": "₦10,617 in Abuja"
+        },
+        {
+          "id": "nbcTiles",
+          "says": "₦18,000 to ₦35,000 for marble-look tiles, before laying"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "ceilings": {
+      "label": "Ceilings",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          4800,
+          5500
+        ],
+        "standard": [
+          7500,
+          8500
+        ],
+        "high": [
+          8500,
+          14000
+        ]
+      },
+      "status": "sourced",
+      "note": "Basic is PVC, standard is POP. The figure for a high finish is our allowance for designed POP.",
+      "sources": [
+        {
+          "id": "planlab",
+          "says": "₦4,800 per m² for PVC in Lagos"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦7,500 per m² for POP"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "paintInner": {
+      "label": "Inside paint",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          3200,
+          3400
+        ],
+        "standard": [
+          3200,
+          5500
+        ],
+        "high": [
+          5000,
+          7500
+        ]
+      },
+      "status": "sourced",
+      "note": "Emulsion on plaster.",
+      "sources": [
+        {
+          "id": "buildocrat",
+          "says": "₦3,215 per m² in Abuja, with skim coat"
+        },
+        {
+          "id": "boqBungalow",
+          "says": "₦3,400 per m², two coats"
+        },
+        {
+          "id": "planlab",
+          "says": "₦7,500 per m² in Lagos"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "paintOuter": {
+      "label": "Outside paint",
+      "stage": "finishes",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          1600,
+          3400
+        ],
+        "standard": [
+          1600,
+          5500
+        ],
+        "high": [
+          3400,
+          7500
+        ]
+      },
+      "status": "sourced",
+      "note": "Weather-proof paint on render.",
+      "sources": [
+        {
+          "id": "buildocrat",
+          "says": "₦1,612 per m² in Abuja"
+        },
+        {
+          "id": "planlab",
+          "says": "₦7,500 per m² for emulsion in Lagos"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "kitchen": {
+      "label": "Kitchen cabinets",
+      "stage": "fitted",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          500000,
+          800000
+        ],
+        "standard": [
+          1400000,
+          2400000
+        ],
+        "high": [
+          2000000,
+          5000000
+        ]
+      },
+      "status": "sourced",
+      "note": "Cabinets and worktop, with fitting. Cookers and fridges are extra.",
+      "sources": [
+        {
+          "id": "pricerobin",
+          "says": "₦500,000 to ₦700,000 for MDF, ₦1.9m to ₦5m for high gloss"
+        },
+        {
+          "id": "skilllandKitchen",
+          "says": "₦800,000 basic, ₦2m or more at the top"
+        },
+        {
+          "id": "vento",
+          "says": "₦1.4m to ₦2.4m for a 4 x 3 m kitchen"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "wardrobes": {
+      "label": "Built-in wardrobes",
+      "stage": "fitted",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          0,
+          0
+        ],
+        "standard": [
+          250000,
+          600000
+        ],
+        "high": [
+          600000,
+          1500000
+        ]
+      },
+      "status": "unverified",
+      "note": "One for each bedroom. We found no published price, so this is our allowance. Basic leaves them out.",
+      "sources": [],
+      "checked": "2026-12-23",
+      "counted": "bedrooms"
+    },
+    "septic": {
+      "label": "Septic tank and soakaway",
+      "stage": "site",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          450000,
+          1850000
+        ],
+        "standard": [
+          450000,
+          1850000
+        ],
+        "high": [
+          450000,
+          1850000
+        ]
+      },
+      "status": "sourced",
+      "note": "Depends on size and on how wet the ground is.",
+      "sources": [
+        {
+          "id": "skillnaijaSeptic",
+          "says": "₦850,000 to ₦1,850,000 for a 3-bedroom flat or 4-bedroom duplex"
+        },
+        {
+          "id": "nbcPlumbing",
+          "says": "₦300,000 to ₦700,000 for a 3-bedroom bungalow"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "borehole": {
+      "label": "Borehole and pump",
+      "stage": "site",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          900000,
+          2500000
+        ],
+        "standard": [
+          900000,
+          2500000
+        ],
+        "high": [
+          900000,
+          2500000
+        ]
+      },
+      "status": "sourced",
+      "note": "Hard rock and deep water cost more.",
+      "sources": [
+        {
+          "id": "landsBorehole",
+          "says": "₦900,000 to ₦2.5m for a full system"
+        },
+        {
+          "id": "zuralink",
+          "says": "₦1.8m to ₦2.5m"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "tank": {
+      "label": "Water tank and stand",
+      "stage": "site",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          480000,
+          1150000
+        ],
+        "standard": [
+          480000,
+          1150000
+        ],
+        "high": [
+          480000,
+          1150000
+        ]
+      },
+      "status": "sourced",
+      "note": "A 5,000 litre plastic tank on a steel stand.",
+      "sources": [
+        {
+          "id": "skillnaijaTank",
+          "says": "₦330,000 to ₦550,000 for the tank, ₦150,000 to ₦600,000 for the stand"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "paving": {
+      "label": "Paving for cars and paths",
+      "stage": "site",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          6000,
+          13500
+        ],
+        "standard": [
+          6000,
+          13500
+        ],
+        "high": [
+          6000,
+          13500
+        ]
+      },
+      "status": "sourced",
+      "note": "Interlocking stones, laid. Only the parking and paths on the site plan are counted.",
+      "sources": [
+        {
+          "id": "prioniPaving",
+          "says": "₦6,000 to ₦13,500 per m² with labour"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "fence": {
+      "label": "Block fence",
+      "stage": "site",
+      "unit": "m",
+      "rate": {
+        "basic": [
+          38000,
+          72000
+        ],
+        "standard": [
+          38000,
+          72000
+        ],
+        "high": [
+          38000,
+          72000
+        ]
+      },
+      "status": "unverified",
+      "note": "For each metre around the plot. Published totals for one plot run from ₦1.9m to almost ₦20m.",
+      "sources": [
+        {
+          "id": "landsFence",
+          "says": "₦1.9m to ₦4.2m for a standard plot"
+        },
+        {
+          "id": "prioniFence",
+          "says": "₦5m to ₦8m with a gate"
+        },
+        {
+          "id": "zuralink",
+          "says": "₦12.3m to ₦19.7m with a gate"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "gate": {
+      "label": "Main gate",
+      "stage": "site",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          300000,
+          1500000
+        ],
+        "standard": [
+          300000,
+          1500000
+        ],
+        "high": [
+          300000,
+          1500000
+        ]
+      },
+      "status": "sourced",
+      "note": "Steel, for cars.",
+      "sources": [
+        {
+          "id": "landsFence",
+          "says": "₦300,000 to ₦1.5m"
+        }
+      ],
+      "checked": "2026-12-23"
+    },
+    "gatehouse": {
+      "label": "Gatehouse",
+      "stage": "site",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          200000,
+          350000
+        ],
+        "standard": [
+          200000,
+          350000
+        ],
+        "high": [
+          200000,
+          350000
+        ]
+      },
+      "status": "unverified",
+      "note": "We found no published price. This is our allowance for a very small building.",
+      "sources": [],
+      "checked": "2026-12-23"
+    },
+    "outdoorKitchen": {
+      "label": "Outdoor kitchen",
+      "stage": "site",
+      "unit": "m2",
+      "rate": {
+        "basic": [
+          80000,
+          160000
+        ],
+        "standard": [
+          80000,
+          160000
+        ],
+        "high": [
+          80000,
+          160000
+        ]
+      },
+      "status": "unverified",
+      "note": "We found no published price. This is our allowance for a floor, a worktop and a light roof.",
+      "sources": [],
+      "checked": "2026-12-23"
+    }
+  },
+  "wetGround": {
+    "low": 1.8,
+    "high": 1.8,
+    "status": "sourced",
+    "note": "Groundwork on wet or sand-filled land, against dry land.",
+    "sources": [
+      {
+        "id": "zuralink",
+        "says": "₦28.6m to ₦33.4m on dry land, ₦51.5m to ₦60.1m on wet land"
+      }
+    ],
+    "checked": "2026-12-23"
+  },
+  "builder": {
+    "low": 0.2,
+    "high": 0.33,
+    "status": "unverified",
+    "note": "Added for the builder's own costs, profit and VAT. The top figure is published. The lower one is ours, because some prices above may already hold a little profit.",
+    "sources": [
+      {
+        "id": "buildocratOsogbo",
+        "says": "₦12,188 before and ₦16,268 after overheads, profit and VAT, for the same wall"
+      }
+    ],
+    "checked": "2026-12-23"
+  },
+  "own": {
+    "low": 0.05,
+    "high": 0.12,
+    "status": "unverified",
+    "note": "Added when the family hires the workers: site foreman, water, security and tools. This is our allowance.",
+    "sources": [],
+    "checked": "2026-12-23"
+  },
+  "contingency": {
+    "low": 0.15,
+    "high": 0.15,
+    "status": "sourced",
+    "note": "Kept aside for surprises.",
+    "sources": [
+      {
+        "id": "boqBungalow",
+        "says": "add 15 percent to the total"
+      }
+    ],
+    "checked": "2026-12-23"
+  },
+  "fees": {
+    "low": 0.05,
+    "high": 0.12,
+    "status": "sourced",
+    "note": "Architect, engineer and quantity surveyor.",
+    "sources": [
+      {
+        "id": "nbcFees",
+        "says": "5% for the architect, 2.5% each for the engineer and the quantity surveyor"
+      },
+      {
+        "id": "boqDuplex",
+        "says": "8 to 12 percent for a duplex"
+      }
+    ],
+    "checked": "2026-12-23"
+  },
+  "places": [
+    {
+      "id": "lagos",
+      "label": "Lagos mainland",
+      "factor": 1
+    },
+    {
+      "id": "island",
+      "label": "Victoria Island, Ikoyi and Lekki",
+      "factor": 1.12
+    },
+    {
+      "id": "abuja",
+      "label": "Abuja and Port Harcourt",
+      "factor": 0.92
+    },
+    {
+      "id": "other",
+      "label": "other cities",
+      "factor": 0.83
+    }
+  ],
+  "placesNote": {
+    "low": 0.83,
+    "high": 1.12,
+    "status": "sourced",
+    "note": "We compared one builder's price for the same duplex in each place.",
+    "sources": [
+      {
+        "id": "zuralink",
+        "says": "₦178m to ₦208m on the Lagos mainland, ₦200m to ₦234m on the Island side, ₦163m to ₦190m in Abuja and Port Harcourt, ₦148m to ₦173m in other cities"
+      }
+    ],
+    "checked": "2026-12-23"
+  }
+}

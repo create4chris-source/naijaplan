@@ -4,7 +4,7 @@ Version 0.1 covers detached bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bed
 
 | Version | Planned |
 |---|---|
-| 0.2 | Works offline and installs on the phone (done). Naira cost estimate, building budget split into phases, furnished interiors |
+| 0.2 | Works offline and installs on the phone (done). Naira cost estimate (done). Building budget split into phases, furnished interiors |
 | 0.3 | Editing by exact dimensions and by chat, saved comparisons |
 | 0.4 | Flats, terraces, semi-detached homes, self-contain, shop with residence, irregular plots |
 | 0.5 | Checked rules for more states, Pidgin, Yoruba, Hausa and Igbo |

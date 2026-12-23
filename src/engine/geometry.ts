@@ -17,6 +17,9 @@ export const bbox = (rs: Rect[]): Rect => {
   return { x, y, w: Math.max(...rs.map(right)) - x, h: Math.max(...rs.map(top)) - y };
 };
 
+/** Roof shape used by the 3D view and the cost estimate: pitch in degrees, eaves in metres. */
+export const ROOF = { pitch: 20, eaves: 0.6 };
+
 export const wallLength = (w: Wall) => Math.abs(w.b.x - w.a.x) + Math.abs(w.b.y - w.a.y);
 export const wallAxis = (w: Wall): "x" | "y" => (Math.abs(w.a.y - w.b.y) < EPS ? "x" : "y");
 

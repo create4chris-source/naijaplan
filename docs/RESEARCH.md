@@ -66,3 +66,20 @@ What we took from this: nobody starts from a Nigerian plot and its setbacks, so 
 - The common wind in Lagos is south-westerly. The harmattan blows from the north-east.
 - Studies of Lagos and other warm, humid Nigerian cities agree on cross-ventilation, shade, wide eaves and high ceilings. Among those read in summary: Oluyemi (Virginia Tech thesis), an [IRE Journals](https://www.irejournals.com) paper numbered 1718643, and Okay-Ikenegbu in Down To Earth.
 - West walls take the worst sun. The engine marks down bedrooms with only west windows, and says so when one slips through.
+
+## 5. What building costs
+
+Read on 23 December 2026, as search extracts. The pages themselves could not be opened from the build machine.
+
+Whole-house figures for a standard finish, per m² of floor:
+
+| Source | Figure |
+|---|---|
+| [NigeriaBuildingCost](https://nigeriabuildingcost.ng/blog/building-cost-per-square-metre-nigeria) | ₦150,000 to ₦230,000 in Lagos, ₦120,000 to ₦175,000 in Ibadan and Enugu |
+| [Lands of Nigeria](https://landsofnigeria.com/2025-nigerian-construction-cost-index-cement-labor-material-prices/), third quarter of 2026 | ₦215,000 to ₦310,000 in Lagos |
+| [Artemis Atelier](https://artemisatelierltd.com/guides/cost-of-building-a-house-in-nigeria) | ₦220,000 to ₦330,000 in Lagos |
+| [Zuralink](https://zuralink.ng/building/building-cost-per-square-metre-in-nigeria/), 16 November 2026 | ₦439,000 to ₦513,000 for a bungalow outside the big cities, up to ₦642,000 in Abuja |
+
+They cannot all be right. Prices for single pieces of work agree much better. A 9-inch block wall is ₦13,450 per m² in one list and ₦13,061 in another. So the app adds up the work. For a standard finish on the Lagos mainland that gives about ₦300,000 to ₦600,000 per m², with a builder's profit, VAT and 15% for surprises included.
+
+We found no price list from the Nigerian Institute of Quantity Surveyors or the National Bureau of Statistics. Every price used, with its source, is in `src/cost/prices` and on the Prices page of the app.

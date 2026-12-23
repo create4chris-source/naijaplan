@@ -19,6 +19,13 @@ Choices made while building v0.1, with the reason for each.
 | Porch supports are missing in 3D, and the outdoor kitchen has no cover | Where supports go is the engineer's decision |
 | Barlow typeface, served from our own files | Looks like drawing lettering, stays clear at small sizes, and needs no outside request. SIL Open Font Licence |
 | Playwright pinned to 1.63.0 | Matches the browser on the build machine |
+| The cost adds up the work in the plan, and does not use a price per m² | Published prices per m² for the same finish run from ₦120,000 to ₦640,000. Prices for a wall, a tile or a window agree far better |
+| The cost is always a range, with two figures | A single figure would claim more than these prices can support |
+| Groundwork, frame and upper floor are money per m² of floor | Their sizes are the engineer's decision, so the app never counts them |
+| A builder's profit and 15% for surprises are in the total | Leaving them out is how cheap-looking estimates happen |
+| Cost choices are kept on the phone, and left out of links and WhatsApp messages | A naira figure passed around without its warnings would be read as a quotation |
+| Saved plans do not store a cost | It is worked out again each time, so it follows the newest prices |
+| Prices say "Published", never "Verified" | They come from sellers' websites, read as search extracts. No official list was found |
 | No analytics | Not asked for, and it would add weight and a privacy question |
 | Hosted on Cloudflare Pages, built from GitHub | The owner asked for Cloudflare and GitHub, and not Vercel |
 | Our own offline worker, about 90 lines, and no library | The site is a fixed list of files, so a list and a cache are enough |

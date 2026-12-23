@@ -7,6 +7,8 @@ import { storeySheet } from "@/draw/storey";
 import { toSvg } from "@/draw/svg";
 import { facts } from "@/lib/schedule";
 import { DISCLAIMER, houseText, nb, plotText, plural, sqm, stateText } from "@/lib/words";
+import { useChoices } from "@/lib/costChoices";
+import { costText } from "./Cost";
 import { Button, Notice } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon } from "./icons";
@@ -18,7 +20,7 @@ export const CheckCount = ({ plan }: { plan: Plan }) => {
 
 function Option({ plan, n, href }: { plan: Plan; n: number; href: string }) {
   const svg = useMemo(() => toSvg(storeySheet(plan, plan.buildings[0]!, plan.buildings[0]!.storeys[0]!, true), { font: "var(--font-sans)", title: `Ground floor plan, ${plan.concept.name}` }), [plan]);
-  const f = facts(plan);
+  const f = facts(plan), choices = useChoices(), cost = costText(plan, choices);
   const cells: [string, React.ReactNode][] = [["Built-up area", sqm(f.builtUp)], ["Plot covered", `${(f.coverage * 100).toFixed(0)}%`], ["Checks", <CheckCount key="c" plan={plan} />]];
   return (
     <li className="flex min-w-0 flex-col border-[1.5px] border-ink bg-sheet shadow-sheet">
@@ -33,6 +35,7 @@ function Option({ plan, n, href }: { plan: Plan; n: number; href: string }) {
           </dl>
         </div>
         <dl className="nums grid grid-cols-[1fr_1fr_1.35fr] divide-x divide-rule border-t border-rule text-[0.95rem]">{cells.map(([k, v]) => <div key={k} className="min-w-0 px-3 py-2"><dt className="text-sm text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}</dl>
+        <dl className="nums border-t border-rule px-3 py-2 text-[0.95rem]"><dt className="text-sm text-soft">Rough building cost</dt><dd><span className="font-semibold">{cost.range}</span><span className="block text-sm text-soft">{cost.basis}</span></dd></dl>
         <a href={href} className={buttonClass("main", "m-3 mt-2")}>Open plan {n}<Icon name="next" /></a>
       </div>
     </li>

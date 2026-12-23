@@ -39,6 +39,28 @@ Prefer not to edit files? [Open an issue](https://github.com/create4chris-source
 
 If step 3 is new to you, stop after step 2 and say so in the pull request. We will do it.
 
+## Correct a price
+
+Quantity surveyors and builders: the prices are in [`src/cost/prices`](src/cost/prices), in a file named after its month. Edit it the same way as a rule.
+
+```json
+"screed": {
+  "label": "Floor screed",
+  "stage": "finishes",
+  "unit": "m2",
+  "rate": { "basic": [4000, 4500], "standard": [4000, 4500], "high": [4000, 4500] },
+  "status": "sourced",
+  "note": "Under the tiles.",
+  "sources": [{ "id": "planlab", "says": "₦4,200 per m² in Lagos" }],
+  "checked": "2026-12-23"
+}
+```
+
+- `rate` is the low and high price in naira for one unit, on the Lagos mainland, before the builder's profit.
+- `sourced` needs at least one source. Add new ones to the `sources` list at the top of the file, with a link and a date.
+- `unverified` is for anything worked out from other figures, or an allowance.
+- Prices for the groundwork, the frame and the upper floor stay as money for each m² of floor. Please do not add quantities for them.
+
 ## Change the code
 
 ```bash
@@ -56,6 +78,6 @@ Rules for the engine:
 - A plan that breaks a hard rule in `src/engine/validate.ts` is never shown.
 - After changing a layout, run `npm run render` and look at the pictures in `renders/`. Tests cannot see an awkward hall.
 - If a change alters existing plans, raise `ENGINE_VERSION` in `src/lib/share.ts` so old links can say so.
-- Never draw foundations, beams, columns, slabs or reinforcement.
+- Never draw or count foundations, beams, columns, slabs or reinforcement.
 
 By contributing you agree that your work is shared under the MIT licence.

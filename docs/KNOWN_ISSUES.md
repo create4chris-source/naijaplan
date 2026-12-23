@@ -1,4 +1,4 @@
-# Known issues in v0.1
+# Known issues
 
 Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 
@@ -11,11 +11,15 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 5. **Wide bungalows on 100 ft plots have a long hall,** up to 21 m. The compromise line says so.
 6. **On recessed long plans the visitors' toilet can be at the far end of the hall.**
 
+7. **Building prices need a quantity surveyor.** They were read as search extracts from sellers' and builders' websites in December 2026. Groundwork, the frame, pipes, wiring, outside doors, wardrobes, the fence, the gatehouse and the outdoor kitchen are our own workings or allowances, marked unverified.
+8. **Prices go out of date.** There is no automatic update. The date is shown beside every total, and people can raise or lower all prices.
+
 ## Low
 
-7. Kitchens in some cross-hall plans are about 9 m². That passes the rule but feels small.
-8. Septic tank sizes are a placeholder, not worked out from the number of people.
-9. Offline use is tested in Chromium only. On an iPhone, the installed app may not show plans saved in Safari.
-10. The plan tab, floor and zoom are not in the link, so a shared link always opens on the ground floor.
-11. Tested in Chromium only. Safari on iPhone and older Android browsers need a check on real phones.
-12. Letters such as ọ and ṣ in a project name lose their dots in the PDF, because it uses the built-in PDF font. They are correct on screen and in images.
+9. Kitchens in some cross-hall plans are about 9 m². That passes the rule but feels small.
+10. Septic tank sizes are a placeholder, not worked out from the number of people.
+11. Offline use is tested in Chromium only. On an iPhone, the installed app may not show plans saved in Safari.
+12. The plan tab, floor and zoom are not in the link, so a shared link always opens on the ground floor.
+13. Tested in Chromium only. Safari on iPhone and older Android browsers need a check on real phones.
+14. Letters such as ọ and ṣ in a project name lose their dots in the PDF, because it uses the built-in PDF font. They are correct on screen and in images.
+15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.

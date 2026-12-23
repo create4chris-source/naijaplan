@@ -181,3 +181,38 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
   await page.goto("/rules/");
   await expect(page.getByRole("heading", { name: "Planning rules we use" })).toBeVisible();
 });
+
+test("the rough cost follows the choices, and stays for the next plan", async ({ page }) => {
+  await page.goto(`/design/#plan=${CODE}`);
+  await expect(page.getByText("Rough building cost")).toHaveCount(3);
+  await expect(page.getByText(/^Standard finish, \w+ \d{4} prices$/).first()).toBeVisible();
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  await page.getByRole("tab", { name: "Cost" }).click();
+  const total = page.getByTestId("cost-total"), first = await total.innerText();
+  expect(first).toMatch(/^₦\d+m to ₦\d+m$/);
+  await expect(page.getByText("A rough guide, not a quotation")).toBeVisible();
+  await expect(disclaimer(page)).toBeVisible();
+
+  await page.getByRole("radio", { name: "High", exact: true }).check({ force: true });
+  await expect(total).not.toHaveText(first);
+  const high = await total.innerText();
+  await page.getByRole("button", { name: "Raise prices by 5%" }).click();
+  await page.getByRole("button", { name: "Raise prices by 5%" }).click();
+  await expect(page.getByText("+10%")).toBeVisible();
+  await expect(total).not.toHaveText(high);
+  await page.getByText("Walls and upper floor").or(page.getByText("Walls", { exact: true })).first().click();
+  await expect(page.getByText("Outside walls, 9-inch block")).toBeVisible();
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(readFileSync(await pdf.path()).length).toBeGreaterThan(10_000);
+
+  const kept = await total.innerText();
+  await page.reload();
+  await page.getByRole("tab", { name: "Cost" }).click();
+  await expect(total).toHaveText(kept);
+  await page.getByRole("button", { name: "Go back to our assumptions" }).click();
+  await expect(total).toHaveText(first);
+
+  await page.getByRole("link", { name: "See every price and its source" }).click();
+  await expect(page.getByRole("heading", { name: "Building prices we use" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

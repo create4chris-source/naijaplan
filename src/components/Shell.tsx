@@ -28,7 +28,7 @@ export function Footer() {
     <footer className="mt-16 border-t-[1.5px] border-ink">
       <div className="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-[0.95rem] text-soft md:grid-cols-[2fr_1fr]">
         <p className="max-w-prose"><strong className="font-semibold text-oxide-deep">{DISCLAIMER}</strong> NaijaPlan helps you have a better first talk with an architect. It does not replace one.</p>
-        <p className="md:text-right">Free and open source, MIT licence.<br /><a className="inline-block py-1 underline" href={REPO}>Code on GitHub</a></p>
+        <p className="md:text-right">Free and open source, MIT licence.<br /><Link className="mr-4 inline-block py-1 underline" href="/prices/">Building prices we use</Link><a className="inline-block py-1 underline" href={REPO}>Code on GitHub</a></p>
       </div>
     </footer>
   );

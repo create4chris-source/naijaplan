@@ -15,7 +15,7 @@
 ## Version 0.2
 
 1. Offline use and installing on the phone. Done
-2. Naira cost estimate, with prices in dated data files like the rules
+2. Naira cost estimate, with prices in dated data files like the rules. Done
 3. Building budget split into phases
 4. Furnished interiors
 
@@ -25,6 +25,7 @@
 |---|---|
 | `src/engine` | Data model, templates, search, validation, scoring, checks. No browser code |
 | `src/rules/states` | Planning rules, one JSON file per set |
+| `src/cost/prices` | Building prices, one dated JSON file. `quantities.ts` measures the plan, `estimate.ts` multiplies |
 | `src/draw` | Turns a plan into lines and text for SVG, image and PDF |
 | `src/export` | PDF and image writers |
 | `src/three` | Turns a plan into 3D boxes and roofs |
