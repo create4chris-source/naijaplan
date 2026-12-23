@@ -3,6 +3,7 @@
  * A general PDF library would add several hundred kilobytes to the download for features we do not use.
  * Page units are points, with the origin at the bottom left.
  */
+import { light } from "@/theme/colours";
 import type { Drawing, Style } from "@/draw/list";
 
 const W_REG = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
@@ -36,7 +37,7 @@ export class Page {
     this.ops.push(pts.map(([x, y], i) => `${f(x)} ${f(y)} ${i ? "l" : "m"}`).join(" "), this.paint(s, close));
   }
   rect(x: number, y: number, w: number, h: number, s: Style) { this.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], s); }
-  line(x0: number, y0: number, x1: number, y1: number, stroke = "#17231f", width = 0.6) { this.poly([[x0, y0], [x1, y1]], { stroke, width }, false); }
+  line(x0: number, y0: number, x1: number, y1: number, stroke = light.ink, width = 0.6) { this.poly([[x0, y0], [x1, y1]], { stroke, width }, false); }
   arc(cx: number, cy: number, r: number, a0: number, a1: number, s: Style, k = 1) {
     this.style(s, k);
     const n = Math.max(1, Math.ceil(Math.abs(a1 - a0) / 90)), step = ((a1 - a0) / n) * (Math.PI / 180), h = (4 / 3) * Math.tan(step / 4);
@@ -52,7 +53,7 @@ export class Page {
   text(x: number, y: number, t: string, size: number, o: { bold?: boolean; fill?: string; anchor?: "start" | "middle" | "end"; rot?: 0 | 90 } = {}) {
     const w = helveticaWidth(t, size, o.bold), off = o.anchor === "middle" ? w / 2 : o.anchor === "end" ? w : 0;
     const [px, py] = o.rot ? [x, y - off] : [x - off, y];
-    this.ops.push(`BT /${o.bold ? "B" : "R"} ${f(size)} Tf ${rgb(o.fill ?? "#17231f")} rg ${o.rot ? "0 1 -1 0" : "1 0 0 1"} ${f(px)} ${f(py)} Tm (${str(t)}) Tj ET`);
+    this.ops.push(`BT /${o.bold ? "B" : "R"} ${f(size)} Tf ${rgb(o.fill ?? light.ink)} rg ${o.rot ? "0 1 -1 0" : "1 0 0 1"} ${f(px)} ${f(py)} Tm (${str(t)}) Tj ET`);
     return w;
   }
   /** Text wrapped to a width. Returns the baseline below the last line. */
@@ -71,7 +72,7 @@ export class Page {
       else this.text(X(p.x), Y(p.y), p.text, p.size * k, { bold: p.bold, fill: p.fill, anchor: p.anchor, rot: p.rot });
     }
   }
-  circleBullet(x: number, y: number) { this.arc(x, y, 1.6, 0, 360, { fill: "#a5341d" }); }
+  circleBullet(x: number, y: number) { this.arc(x, y, 1.6, 0, 360, { fill: light.copperDeep }); }
   link(x: number, y: number, w: number, h: number, url: string) { this.links.push({ x, y, w, h, url }); }
 }
 

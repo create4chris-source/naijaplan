@@ -16,6 +16,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "render": "tsx scripts/render-plans.ts",
+    "tokens": "node scripts/tokens.mjs",
     "icons": "node scripts/icons.mjs",
     "pictures": "node scripts/pictures.mjs"
   },

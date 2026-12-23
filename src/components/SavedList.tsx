@@ -36,15 +36,15 @@ export function SavedList() {
         <Link href="/design/" className={buttonClass("main")}>Start a new plan</Link>
       </div>
       {error && <Notice tone="bad" role="alert" title="We could not open that file">{error}</Notice>}
-      {gone && <div role="status" className="flex items-center justify-between gap-3 border-[1.5px] border-ink bg-sheet py-1 pl-4 pr-1"><p>Deleted {gone.name}.</p><Button look="quiet" onClick={() => { saveProject(gone); setGone(null); changed(); }}>Undo</Button></div>}
+      {gone && <div role="status" className="flex items-center justify-between gap-3 border-[1.5px] border-fg bg-raised py-1 pl-4 pr-1"><p>Deleted {gone.name}.</p><Button look="quiet" onClick={() => { saveProject(gone); setGone(null); changed(); }}>Undo</Button></div>}
       {/* Holds the space until the saved plans have been read, so the page does not jump. */}
       {list === null && <div aria-hidden="true" className="h-[8.4rem]" />}
-      {list?.length === 0 && <div className="border-[1.5px] border-dashed border-soft p-6"><p className="font-head text-xl font-semibold">Nothing saved yet</p><p className="mt-1 max-w-prose">Open any plan and press &quot;Save here&quot;. It will wait for you on this page.</p></div>}
+      {list?.length === 0 && <div className="border-[1.5px] border-dashed border-edge p-6"><p className="text-xl font-semibold">Nothing saved yet</p><p className="mt-1 max-w-prose">Open any plan and press &quot;Save here&quot;. It will wait for you on this page.</p></div>}
       {!!list?.length && (
-        <ul className="divide-y divide-rule border-y-[1.5px] border-ink">
+        <ul className="divide-y divide-hairline border-y-[1.5px] border-fg">
           {list.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 py-2">
-              <Link href={`/design/#saved=${p.id}`} className="min-w-0 flex-1 py-2 no-underline hover:underline"><span className="block truncate font-head text-xl font-semibold">{p.name}</span><span className="nums block text-[0.95rem] text-soft">{houseText(p.plan.brief)} on {plotText(p.plan.brief)}, {p.plan.concept.name.toLowerCase()}. Saved {new Date(p.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></Link>
+              <Link href={`/design/#saved=${p.id}`} className="min-w-0 flex-1 py-2 no-underline hover:underline"><span className="block truncate text-xl font-semibold">{p.name}</span><span className="nums block text-[0.95rem] text-muted">{houseText(p.plan.brief)} on {plotText(p.plan.brief)}, {p.plan.concept.name.toLowerCase()}. Saved {new Date(p.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></Link>
               <Button look="quiet" aria-label={`Delete ${p.name}`} className="px-3" onClick={() => { removeProject(p.id); setGone(p); changed(); }}><Icon name="bin" /></Button>
             </li>
           ))}

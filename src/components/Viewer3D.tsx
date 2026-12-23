@@ -4,12 +4,10 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, DoubleSide, type InstancedMesh, Matrix4, type PerspectiveCamera, Quaternion, SRGBColorSpace, Vector3 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Plan } from "@/engine/model";
+import { light, model } from "@/theme/colours";
 import { buildModel, type Box, type Layer, type Material, type Mesh } from "@/three/build";
 
-const COLOUR: Record<Material, string> = {
-  wall: "#efe9dc", inner: "#f6f3ec", floor: "#cfc3ad", wet: "#b7ccd0", paving: "#bdb9ae", grass: "#a9bd94", court: "#8fb07a", road: "#6d706c", glass: "#7fa3ab", frame: "#3b423f",
-  door: "#7a4a2c", step: "#d9d2c3", roof: "#8e3a26", fascia: "#f3efe6", tank: "#23303a", earth: "#9b8a70", metal: "#7e8784", fence: "#d8d2c4", car: "#5b6f7d",
-};
+const COLOUR: Record<Material, string> = model;
 
 function Boxes({ boxes, m }: { boxes: Box[]; m: Material }) {
   const ref = useRef<InstancedMesh>(null), invalidate = useThree((s) => s.invalidate);
@@ -41,8 +39,8 @@ function Tag({ text, at }: { text: string; at: [number, number, number] }) {
     x.font = font;
     const w = Math.ceil(x.measureText(text).width) + 36;
     c.width = w; c.height = 68; x.font = font;
-    x.fillStyle = "#17231f"; x.fillRect(0, 0, w, 68);
-    x.fillStyle = "#fff"; x.textBaseline = "middle"; x.fillText(text, 18, 36);
+    x.fillStyle = light.ink; x.fillRect(0, 0, w, 68);
+    x.fillStyle = light.white; x.textBaseline = "middle"; x.fillText(text, 18, 36);
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
     return [t, w / 68] as const;
   }, [text]);
@@ -72,32 +70,32 @@ function Orbit({ target, distance, top }: { target: [number, number, number]; di
 }
 
 function Sun({ w, d, r }: { w: number; d: number; r: number }) {
-  const light = useMemo(() => {
-    const l = new DirectionalLight("#fff8ea", 2.1), c = l.shadow.camera;
+  const lamp = useMemo(() => {
+    const l = new DirectionalLight(model.sun, 2.1), c = l.shadow.camera;
     l.position.set(w / 2 - r, r * 1.5, -d / 2 + r * 1.1); l.target.position.set(w / 2, 0, -d / 2);
     l.castShadow = true; l.shadow.mapSize.set(1024, 1024); l.shadow.bias = -0.0006; l.shadow.normalBias = 0.05;
     c.left = c.bottom = -r * 1.15; c.right = c.top = r * 1.15; c.far = r * 5;
     return l;
   }, [w, d, r]);
-  useEffect(() => () => light.dispose(), [light]);
-  return <><primitive object={light} /><primitive object={light.target} /></>;
+  useEffect(() => () => lamp.dispose(), [lamp]);
+  return <><primitive object={lamp} /><primitive object={lamp.target} /></>;
 }
 
 export default function Viewer3D({ plan, roof, level, onFail }: { plan: Plan; roof: boolean; level: number; onFail: () => void }) {
-  const model = useMemo(() => buildModel(plan), [plan]);
+  const scene = useMemo(() => buildModel(plan), [plan]);
   const show = (l: Layer) => l.kind === "site" || (l.kind === "roof" ? roof : roof || l.level <= level);
   const size = useMemo<{ target: [number, number, number]; distance: number }>(() => {
     const xs = plan.buildings[0]!.storeys[0]!.rooms.map((r) => r.shape), x0 = Math.min(...xs.map((r) => r.x)), x1 = Math.max(...xs.map((r) => r.x + r.w)), y0 = Math.min(...xs.map((r) => r.y)), y1 = Math.max(...xs.map((r) => r.y + r.h));
     return { target: [(x0 + x1) / 2, 1.2, -(y0 + y1) / 2], distance: (Math.hypot(x1 - x0 + 1.2, y1 - y0 + 1.2, 6) / 2) * 1.06 };
   }, [plan]);
-  const [W, D] = [plan.plot.width, plan.plot.depth], r = model.radius;
+  const [W, D] = [plan.plot.width, plan.plot.depth], r = scene.radius;
   return (
     <Canvas shadows="percentage" frameloop="demand" dpr={[1, 1.75]} camera={{ fov: 38, near: 0.5, far: r * 14 }} gl={{ antialias: true, powerPreference: "low-power" }}
       onCreated={({ gl }) => { gl.domElement.tabIndex = 0; gl.domElement.setAttribute("role", "img"); gl.domElement.setAttribute("aria-label", "3D model of the house. Drag to turn it, pinch or scroll to zoom."); gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onFail(); }); }}>
-      <color attach="background" args={["#d6e0e0"]} />
-      <hemisphereLight args={["#ffffff", "#b9b39f", 1.9]} />
+      <color attach="background" args={[model.sky]} />
+      <hemisphereLight args={[model.light, model.ground, 1.9]} />
       <Sun w={W} d={D} r={r} />
-      {model.layers.filter(show).map((l) => <LayerView key={l.key} layer={l} labels={!roof && l.kind === "storey" && l.level === (l.building === "bq" ? 0 : level)} />)}
+      {scene.layers.filter(show).map((l) => <LayerView key={l.key} layer={l} labels={!roof && l.kind === "storey" && l.level === (l.building === "bq" ? 0 : level)} />)}
       <Orbit target={size.target} distance={size.distance} top={!roof} />
     </Canvas>
   );

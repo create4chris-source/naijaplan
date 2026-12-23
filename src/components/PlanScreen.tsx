@@ -9,8 +9,9 @@ import { newId, saveProject, toFile } from "@/lib/projects";
 import { useChoices } from "@/lib/costChoices";
 import { check3d, checkForUpdate } from "@/lib/offline";
 import { shareUrl } from "@/lib/share";
-import { DISCLAIMER, houseText, nb, plotOther, plotText, sqft, sqm, stateText } from "@/lib/words";
-import { Button, Notice } from "./ui";
+import { houseText, nb, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
+import { Button, More, Notice, Sheet } from "./ui";
+import { Safety } from "./Shell";
 import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
 import { Viewer2D } from "./Viewer2D";
@@ -50,69 +51,84 @@ function Lazy3D(props: View3DProps) {
 type Tab = "plan" | "3d" | "checks" | "rooms" | "cost";
 const TABS: { id: Tab; label: string }[] = [{ id: "plan", label: "Plan" }, { id: "3d", label: "3D" }, { id: "checks", label: "Checks" }, { id: "rooms", label: "Rooms" }, { id: "cost", label: "Cost" }];
 
-/** A row of small buttons where one is on. */
-function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void }) {
+/** A row of small choices where one is on. Quieter than the tabs above it. `short` is shown, `label` is read out. */
+function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string; short?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex min-w-0 overflow-x-auto rounded-sm border-[1.5px] border-ink bg-sheet">
-      {options.map((o) => <button key={o.id} type="button" aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`press min-h-12 flex-1 whitespace-nowrap border-l-[1.5px] border-ink px-3 text-[0.98rem] font-semibold first:border-l-0 focus-visible:-outline-offset-4 ${o.id === value ? "bg-ink text-white" : "hover:bg-trace-deep"}`}>{o.label}</button>)}
+    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-control bg-hover">
+      {options.map((o) => <button key={o.id} type="button" aria-label={o.label} aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`press min-h-11 whitespace-nowrap rounded-control px-3 text-[0.9375rem] font-semibold focus-visible:-outline-offset-4 ${o.id === value ? "bg-fg text-page" : "text-muted hover:text-fg"}`}>{o.short ?? o.label}</button>)}
+    </div>
+  );
+}
+const short = (name: string) => name.replace(" floor", "");
+
+const STATUS: Record<Check["status"], { icon: IconName; label: string; look: string }> = {
+  pass: { icon: "tick", label: "Pass", look: "bg-pass-tint text-pass" }, warning: { icon: "warn", label: "Warning", look: "bg-warning-tint text-warning" }, fail: { icon: "fail", label: "Fail", look: "bg-fail-tint text-fail" },
+};
+const Status = ({ of }: { of: Check["status"] }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-[0.875rem] font-bold leading-none ${STATUS[of].look}`}><Icon name={STATUS[of].icon} size={16} />{STATUS[of].label}</span>;
+const RULE_WORD = { verified: "Verified figure", unverified: "Unverified figure", edited: "Figure you typed" };
+const Source = ({ rule: r }: { rule: NonNullable<Check["rule"]> }) => <p>{r.source}. {r.note} Checked {r.checked}. {r.status !== "edited" && <a className="link break-all" href={r.url} rel="noreferrer" target="_blank">Open the source</a>}</p>;
+
+/** What needs attention comes first and in full. Passes are a short list that opens. */
+function Checks({ plan }: { plan: Plan }) {
+  const all = useMemo(() => checkPlan(plan), [plan]);
+  const open = [...all.filter((c) => c.status === "fail"), ...all.filter((c) => c.status === "warning")], passed = all.filter((c) => c.status === "pass");
+  return (
+    <div className="max-w-3xl">
+      <h2 className="text-2xl">{open.length ? `${plural(open.length, "thing")} to look at` : "Nothing to sort out"}</h2>
+      <p className="mt-1 text-muted">Early checks only. Passing them is not planning approval.</p>
+      <ul className="mt-4 space-y-3">
+        {open.map((c) => (
+          <li key={c.id} className="rounded-sheet bg-page p-4">
+            <div className="flex items-start justify-between gap-3"><h3 className="text-lg leading-snug">{c.label}</h3><Status of={c.status} /></div>
+            <p className="nums mt-1.5">{nb(c.line)}</p>
+            {c.rule && <More label={`${RULE_WORD[c.rule.status]}: see the source`} className="-mb-2 mt-1"><Source rule={c.rule} /></More>}
+          </li>
+        ))}
+      </ul>
+      {(["planning", "comfort"] as const).map((g) => {
+        const list = passed.filter((c) => c.group === g);
+        return !!list.length && (
+          <section key={g} className="mt-8">
+            <h2 className="text-xl">{g === "planning" ? "Planning rules passed" : "Living in it, passed"}</h2>
+            <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
+              {list.map((c) => (
+                <li key={c.id}>
+                  <details>
+                    <summary className="flex min-h-12 items-center gap-3 py-1"><h3 className="flex-1 text-base font-semibold tracking-normal">{c.label}</h3><Status of="pass" /><span className="turn text-muted"><Icon name="down" size={18} /></span></summary>
+                    <div className="nums max-w-prose space-y-2 pb-4"><p>{nb(c.line)}</p>{c.rule && <div className="text-[0.9375rem] text-muted"><p className="font-semibold">{RULE_WORD[c.rule.status]}</p><Source rule={c.rule} /></div>}</div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-const STATUS: Record<Check["status"], { icon: IconName; label: string; look: string }> = {
-  pass: { icon: "tick", label: "Pass", look: "bg-roof-tint text-roof" }, warning: { icon: "warn", label: "Warning", look: "bg-amber-tint text-amber" }, fail: { icon: "fail", label: "Fail", look: "bg-oxide-tint text-oxide-deep" },
-};
-const RULE_WORD = { verified: "Verified figure", unverified: "Unverified figure", edited: "Figure you typed" };
-
-function Checks({ plan }: { plan: Plan }) {
-  const all = useMemo(() => checkPlan(plan), [plan]);
-  const group = (id: Check["group"], title: string, note: string) => (
-    <section>
-      <h2 className="text-2xl">{title}</h2>
-      <p className="mt-1 text-soft">{note}</p>
-      <ul className="mt-3 divide-y divide-rule border-y-[1.5px] border-ink">
-        {all.filter((c) => c.group === id).map((c) => {
-          const s = STATUS[c.status];
-          return (
-            <li key={c.id} className="py-3">
-              <div className="flex items-start justify-between gap-3"><h3 className="text-lg">{c.label}</h3><span className={`inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-[0.95rem] font-semibold ${s.look}`}><Icon name={s.icon} size={17} />{s.label}</span></div>
-              <p className="nums mt-0.5">{nb(c.line)}</p>
-              {c.rule && (
-                <details className="text-[0.95rem]"><summary className="flex min-h-10 items-center text-soft underline underline-offset-4">{RULE_WORD[c.rule.status]}: where it comes from</summary>
-                  <p>{c.rule.source}. {c.rule.note} Checked {c.rule.checked}. {c.rule.status !== "edited" && <a className="break-all underline" href={c.rule.url} rel="noreferrer" target="_blank">Open the source</a>}</p>
-                </details>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-  return <div className="grid gap-10 md:grid-cols-2">{group("planning", "Planning rules", "Early checks only. Passing them is not planning approval.")}{group("comfort", "Living in it", "Air, sun, noise, visitors and pipes.")}</div>;
-}
+const Facts = ({ rows }: { rows: [string, ReactNode][] }) => <dl className="nums divide-y divide-hairline border-y border-hairline">{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-5 py-2.5"><dt className="text-muted">{k}</dt><dd className="text-right font-semibold leading-snug">{v}</dd></div>)}</dl>;
 
 function Rooms({ plan }: { plan: Plan }) {
   const f = facts(plan);
   return (
     <div className="max-w-3xl">
-      <h2 className="text-2xl">Room schedule</h2>
-      <p className="mt-1 text-soft">Clear sizes inside the walls, before plaster and tiles.</p>
+      <h2 className="text-2xl">Room sizes</h2>
+      <p className="mt-1 text-muted">Clear sizes inside the walls, before plaster and tiles.</p>
       {schedule(plan).map((fl) => (
-        <table key={fl.key} className="mt-5 w-full border-collapse text-left">
-          <caption className="border-b-[1.5px] border-ink pb-1 text-left"><span className="font-head text-lg font-semibold">{fl.title}</span> <span className="nums text-soft">{sqm(fl.gross)} to the outside walls</span></caption>
+        <table key={fl.key} className="mt-6 w-full border-collapse text-left">
+          <caption className="border-b-2 border-fg pb-1.5 text-left"><span className="flex items-baseline justify-between gap-3"><span className="text-lg font-bold tracking-tight">{fl.title}</span><span className="nums text-right text-[0.9375rem] text-muted">{sqm(fl.gross)} to the outside walls</span></span></caption>
           <thead className="sr-only"><tr><th scope="col">Room</th><th scope="col">Size</th><th scope="col">Area</th></tr></thead>
-          <tbody>{fl.rows.map((r) => <tr key={r.id} className="border-b border-rule"><th scope="row" className="py-1.5 pr-2 font-normal leading-snug">{r.name}</th><td className="whitespace-nowrap py-1.5 pr-3 text-right text-soft">{r.size}</td><td className="whitespace-nowrap py-1.5 text-right font-semibold">{r.area.toFixed(1)} m²</td></tr>)}</tbody>
+          <tbody>{fl.rows.map((r) => <tr key={r.id} className="border-b border-hairline"><th scope="row" className="py-2 pr-2 font-semibold leading-snug">{r.name}</th><td className="whitespace-nowrap py-2 pr-3 text-right text-[0.9375rem] text-muted">{r.size}</td><td className="whitespace-nowrap py-2 text-right font-semibold">{r.area.toFixed(1)} m²</td></tr>)}</tbody>
         </table>
       ))}
-      <dl className="nums mt-6 divide-y divide-rule border-y-[1.5px] border-ink">
-        {[["Total built-up area, porches included", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Ground covered by roofs", sqm(f.footprint)], ["Plot covered", `${(f.coverage * 100).toFixed(1)}% of ${sqm(f.plot)}`]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt>{k}</dt><dd className="text-right font-semibold">{v}</dd></div>)}
-      </dl>
+      <div className="mt-8"><Facts rows={[["Total built-up area, porches included", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Ground covered by roofs", sqm(f.footprint)], ["Plot covered", `${(f.coverage * 100).toFixed(1)}% of ${sqm(f.plot)}`]]} /></div>
     </div>
   );
 }
 
-export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: { plan: Plan; initialName: string; savedId?: string; others: ReactNode; olderEngine: boolean }) {
-  const [tab, setTab] = useState<Tab>("plan"), [name, setName] = useState(initialName), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState<string | null>(null);
+export function PlanScreen({ plan, initialName, savedId, back, others, olderEngine }: { plan: Plan; initialName: string; savedId?: string; back: { href: string; label: string }; others?: ReactNode; olderEngine: boolean }) {
+  const [tab, setTab] = useState<Tab>("plan"), [byKey, setByKey] = useState(false), [name, setName] = useState(initialName), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState<string | null>(null), [more, setMore] = useState(false);
   const [no3d, setNo3d] = useState(false), [roof, setRoof] = useState(true), [id] = useState(() => savedId ?? newId());
   const main = plan.buildings[0]!, bq = plan.buildings.find((b) => b.kind === "bq");
   const sheets = useMemo(() => [
@@ -139,62 +155,87 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
   const copy = () => act("link", async () => { await navigator.clipboard.writeText(url()); return "Link copied. Anyone who opens it sees this plan."; });
   const whatsapp = () => { if (!navigator.onLine) { setMsg({ bad: true, text: "WhatsApp needs a connection to open from here. Copy the link and send it when you are back online." }); return; } const t = `${title}: ${houseText(brief)} on ${plotText(brief)}, ${sqm(f.builtUp)}. See the plan: ${url()}\n\nConcept design only. Not for construction or approval.`; window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener"); };
   const open3d = () => { if (!hasWebGL()) setNo3d(true); setTab("3d"); };
-  const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name }));
+  const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name, short: short(s.name) }));
+  const pick = (t: Tab, key = false) => { setByKey(key); if (t === "3d") open3d(); else setTab(t); };
+  const on = TABS.findIndex((t) => t.id === tab), drawn = tab === "plan" || tab === "3d";
+  /** The drawing fills what the title, the tabs, the notice and the bar leave free on the first screen. */
+  const tall = "h-[calc(100svh-20.5rem)] min-h-88 lg:h-[calc(100svh-15.5rem)] lg:min-h-128";
 
-  const tool = (label: string, icon: IconName, fn: () => void, key?: string) => <Button onClick={fn} disabled={!!busy && busy === key}><Icon name={icon} />{busy && busy === key ? "Working…" : label}</Button>;
+  const extra = (label: string, sub: string, icon: IconName, fn: () => unknown, key: string) => (
+    <li><button type="button" onClick={() => { setMore(false); void fn(); }} disabled={busy === key} className="press-tone flex min-h-16 w-full items-center gap-4 rounded-control px-2 text-left hover:bg-hover"><Icon name={icon} size={24} /><span><span className="block font-semibold">{label}</span><span className="block text-[0.9375rem] text-muted">{sub}</span></span></button></li>
+  );
   return (
-    <div>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0"><h1 className="text-3xl">{plan.concept.name}</h1><p className="nums mt-1 text-soft">{houseText(brief)} on {plotText(brief)} ({nb(plotOther(brief))}), {stateText(brief)}</p></div>
-        <div className="min-w-0">{others}</div>
+    <div className="pb-24 lg:pb-0">
+      <div className="mb-2 flex items-center gap-1 lg:mb-4">
+        <a href={back.href} aria-label={back.label} className="press -ml-3 grid size-12 shrink-0 place-items-center rounded-control hover:bg-hover"><Icon name="back" /></a>
+        <div className="min-w-0 flex-1"><h1 className="truncate text-xl leading-tight md:text-3xl">{plan.concept.name}</h1><p className="nums truncate text-[0.9375rem] leading-snug text-muted">{houseText(brief)} on {plotText(brief)}</p></div>
+        <Button look="quiet" onClick={save} className="-mr-2 shrink-0 px-3" aria-label="Save here"><Icon name="save" /><span className="max-sm:hidden">Save here</span></Button>
       </div>
-      {olderEngine && <div className="mb-4"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
+      {olderEngine && <div className="mb-3"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
 
-      <div className="border-[1.5px] border-ink bg-sheet shadow-sheet">
-        <div role="tablist" aria-label="Views of this plan" className="grid grid-cols-5 border-b-[1.5px] border-ink" onKeyDown={(e) => { const i = TABS.findIndex((t) => t.id === tab), n = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : -9; if (n === -9) return; const t = TABS[(n + TABS.length) % TABS.length]!; if (t.id === "3d") open3d(); else setTab(t.id); document.getElementById(`tab-${t.id}`)?.focus(); }}>
-          {TABS.map((t) => <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => (t.id === "3d" ? open3d() : setTab(t.id))} className={`press min-h-12 border-l-[1.5px] border-ink font-semibold first:border-l-0 focus-visible:-outline-offset-4 ${tab === t.id ? "bg-ink text-white" : "hover:bg-trace-deep"}`}>{t.label}</button>)}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+        <div className="-mx-4 overflow-hidden bg-white shadow-sheet sm:mx-0 sm:rounded-sheet">
+          <div className="relative border-b border-hairline">
+            <div role="tablist" aria-label="Views of this plan" className="grid grid-cols-5" onKeyDown={(e) => { const n = e.key === "ArrowRight" ? on + 1 : e.key === "ArrowLeft" ? on - 1 : -9; if (n === -9) return; const t = TABS[(n + TABS.length) % TABS.length]!; pick(t.id, true); document.getElementById(`tab-${t.id}`)?.focus(); }}>
+              {TABS.map((t) => <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => pick(t.id)} className={`press-tone min-h-12 font-semibold focus-visible:-outline-offset-4 ${tab === t.id ? "text-fg" : "text-muted hover:text-fg"}`}>{t.label}</button>)}
+            </div>
+            <span aria-hidden="true" className={`absolute bottom-0 left-0 h-[3px] w-1/5 bg-fg ${byKey ? "" : "tab-bar"}`} style={{ transform: `translateX(${on * 100}%)` }} />
+          </div>
+          {!drawn && <Safety className="px-4 py-3" />}
+          <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+            {tab === "plan" && <div className={tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} /></div>}
+            {tab === "3d" && (no3d ? (
+              <div className="space-y-4 p-4"><Notice tone="warn" role="alert" title="3D does not work on this device">Your browser could not start 3D graphics, so here is the floor plan instead. Everything else still works.</Notice><div className="h-[60svh]"><Viewer2D drawing={drawing} /></div></div>
+            ) : (
+              <>
+                <div className={`flex flex-col ${tall}`}>
+                  <div className="min-h-0 flex-1 bg-model-sky" data-testid="viewer3d"><Lazy3D plan={plan} roof={roof} level={level} onFail={() => setNo3d(true)} /></div>
+                  <div className="flex items-center justify-between gap-2 p-1.5">
+                    <Switch label="Roof" value={roof ? "on" : "off"} options={[{ id: "on", label: "Roof on" }, { id: "off", label: "Roof off" }]} onChange={(v) => setRoof(v === "on")} />
+                    {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
+                  </div>
+                </div>
+              </>
+            ))}
+            {tab === "checks" && <div className="p-4 pt-6 md:p-6"><Checks plan={plan} /></div>}
+            {tab === "rooms" && <div className="p-4 pt-6 md:p-6"><Rooms plan={plan} /></div>}
+            {tab === "cost" && <div className="p-4 pt-6 md:p-6"><Cost plan={plan} /></div>}
+          </div>
+          {drawn && <Safety className="px-4 py-3" />}
+          {tab === "3d" && !no3d && <p className="px-4 py-3 text-[0.9375rem] text-muted">Drag to turn, pinch to zoom, two fingers to move. Supports for porches and covers are not shown, because an engineer must decide them.</p>}
         </div>
-        <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-          {tab === "plan" && <><div className="border-b border-rule p-2"><Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label }))} onChange={setSheet} /></div><div className="h-[min(72svh,46rem)] min-h-96"><Viewer2D key={sheet} drawing={drawing} /></div></>}
-          {tab === "3d" && (no3d ? (
-            <div className="space-y-4 p-4"><Notice tone="warn" role="alert" title="3D does not work on this device">Your browser could not start 3D graphics, so here is the floor plan instead. Everything else still works.</Notice><div className="h-[60svh] border border-rule"><Viewer2D drawing={drawing} /></div></div>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2 border-b border-rule p-2">
-                <Switch label="Roof" value={roof ? "on" : "off"} options={[{ id: "on", label: "Roof on" }, { id: "off", label: "Roof off" }]} onChange={(v) => setRoof(v === "on")} />
-                {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
-              </div>
-              <div className="h-[min(68svh,42rem)] min-h-96 bg-[#d6e0e0]" data-testid="viewer3d">
-                <Lazy3D plan={plan} roof={roof} level={level} onFail={() => setNo3d(true)} />
-              </div>
-              <p className="border-t border-rule px-3 py-2 text-[0.95rem] text-soft">Drag to turn, pinch to zoom, two fingers to move. Supports for porches and covers are not shown, because an engineer must decide them.</p>
-            </>
-          ))}
-          {tab === "checks" && <div className="p-4 md:p-6"><Checks plan={plan} /></div>}
-          {tab === "rooms" && <div className="p-4 md:p-6"><Rooms plan={plan} /></div>}
-          {tab === "cost" && <div className="p-4 md:p-6"><Cost plan={plan} /></div>}
-        </div>
-        <p className="border-t-[1.5px] border-ink bg-oxide-tint px-4 py-3 font-semibold leading-snug text-oxide-deep">{DISCLAIMER}</p>
-      </div>
 
-      <div className="mt-8 grid gap-8 md:grid-cols-2">
-        <section aria-labelledby="about">
-          <h2 id="about" className="text-2xl">About this plan</h2>
-          <p className="mt-2">{plan.concept.idea}</p>
-          <dl className="nums mt-3 divide-y divide-rule border-y-[1.5px] border-ink">
-            {[["Best feature", nb(plan.bestFeature)], ["Main compromise", nb(plan.compromise)], ["Total built-up area", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`], ["Rough building cost", `${cost.range}. ${cost.basis}`]].map(([k, v]) => <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5"><dt className="text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}
-          </dl>
-          {plan.notes.map((n) => <p key={n} className="mt-2 text-soft">{n}</p>)}
-        </section>
-        <section aria-labelledby="take">
-          <h2 id="take" className="text-2xl">Take it to your architect</h2>
-          <label htmlFor="project-name" className="mb-1 mt-3 block font-semibold">Project name</label>
-          <input id="project-name" value={name} maxLength={80} autoComplete="off" name="project" onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3" />
-          <Button look="main" className="mt-3 w-full text-lg" onClick={pdf} disabled={busy === "PDF"}><Icon name="file" />{busy === "PDF" ? "Making the PDF…" : "Download PDF"}</Button>
-          <button type="button" onClick={whatsapp} className={buttonClass("green", "mt-2 w-full")}><Icon name="chat" />Share on WhatsApp</button>
-          <div className="mt-2 grid grid-cols-2 gap-2">{tool("Copy link", "link", copy, "link")}{tool("Save here", "save", save)}{tool("Image", "image", png, "image")}{tool("Project file", "folder", file, "project file")}</div>
-          <p role={msg?.bad ? "alert" : "status"} className={`mt-3 min-h-6 font-semibold ${msg?.bad ? "text-oxide-deep" : "text-roof"}`}>{msg?.text}</p>
-        </section>
+        <div className="mt-8 grid gap-8 md:grid-cols-2 lg:mt-0 lg:grid-cols-1">
+          <section aria-labelledby="take">
+            <h2 id="take" className="text-xl">Take it to your architect</h2>
+            <label htmlFor="project-name" className="mb-1.5 mt-3 block font-semibold">Project name</label>
+            <input id="project-name" value={name} maxLength={80} autoComplete="off" name="project" onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-control bg-raised px-3 shadow-[inset_0_0_0_1px_var(--edge)]" />
+            {/* On phones these stay in reach at the bottom of the screen. */}
+            <div className="dock fixed inset-x-0 bottom-0 z-20 flex gap-1.5 bg-raised lg:gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over lg:static lg:mt-3 lg:grid lg:grid-cols-[1fr_auto] lg:bg-transparent lg:p-0 lg:shadow-none">
+              <Button look="main" className="flex-1 whitespace-nowrap px-2.5 max-sm:text-[0.9375rem] lg:col-span-2" onClick={pdf} disabled={busy === "PDF"}><span className="max-sm:hidden"><Icon name="file" /></span>{busy === "PDF" ? "Making…" : "Download PDF"}</Button>
+              <button type="button" onClick={whatsapp} aria-label="Share on WhatsApp" className={buttonClass("plain", "whitespace-nowrap px-2.5 max-sm:gap-1.5 max-sm:text-[0.9375rem]")}><Icon name="chat" /><span className="lg:hidden">WhatsApp</span><span className="max-lg:hidden">Share on WhatsApp</span></button>
+              <Button onClick={() => setMore(true)} aria-label="More ways to save or send" className="w-12 shrink-0 px-0"><Icon name="more" /></Button>
+            </div>
+            <div role={msg?.bad ? "alert" : "status"} className="pointer-events-none fixed inset-x-0 bottom-22 z-30 px-4 lg:static lg:mt-3 lg:px-0">
+              {msg && <p key={msg.text} className={`toast pointer-events-auto mx-auto flex max-w-md items-start gap-2.5 rounded-sheet px-4 py-3 font-semibold leading-snug shadow-over lg:shadow-none ${msg.bad ? "bg-fail-tint text-fail" : "bg-pass-tint text-pass"}`}><Icon name={msg.bad ? "fail" : "tick"} /><span className="flex-1">{msg.text}</span>{msg.bad && <button type="button" aria-label="Close this message" className="-my-3 -mr-4 grid size-12 shrink-0 place-items-center" onClick={() => setMsg(null)}><Icon name="close" size={18} /></button>}</p>}
+            </div>
+            <Sheet open={more} onClose={() => setMore(false)} title="More ways to save or send">
+              <ul className="-mx-2">
+                {extra("Copy link", "Anyone who opens it sees this plan", "link", copy, "link")}
+                {extra("Image", "A picture of the drawing you have open", "image", png, "image")}
+                {extra("Project file", "Open it again on any device", "folder", file, "project file")}
+              </ul>
+            </Sheet>
+          </section>
+          <section aria-labelledby="about">
+            <h2 id="about" className="text-xl">About this plan</h2>
+            <p className="mb-3 mt-2">{plan.concept.idea}</p>
+            <ul className="mb-4 space-y-2">{([["Best feature", plan.bestFeature, "tick", "text-pass"], ["Main compromise", plan.compromise, "minus", "text-warning"]] as const).map(([k, v, icon, tone]) => <li key={k} className="grid grid-cols-[1.375rem_1fr] gap-2"><span className={tone}><Icon name={icon} /></span><span><span className={`block font-semibold ${tone}`}>{k}</span>{nb(v)}</span></li>)}</ul>
+            <Facts rows={[["Built-up area", <>{sqm(f.builtUp)} ({sqft(f.builtUp)})</>], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`], [brief.plot.unit === "ft" ? "Plot in metres" : "Plot in feet", nb(plotOther(brief))], ["Rules", stateText(brief)], ["Rough building cost", <>{cost.range}<span className="block text-[0.875rem] font-normal text-muted">{cost.basis}</span></>]]} />
+            {plan.notes.map((n) => <p key={n} className="mt-3 text-muted">{n}</p>)}
+            {others && <div className="mt-4">{others}</div>}
+          </section>
+        </div>
       </div>
     </div>
   );

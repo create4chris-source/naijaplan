@@ -34,13 +34,16 @@ export async function planPng(d: Drawing, o: { name: string; line: string }): Pr
   cv.width = W; cv.height = H;
   const c = cv.getContext("2d");
   if (!c) throw new Error("no canvas");
-  const font = getComputedStyle(document.body).fontFamily || "Arial, sans-serif";
-  await document.fonts?.ready;
-  c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
+  // Labels in the drawing keep the typeface they were measured for. The words around it match the screens.
+  const font = getComputedStyle(document.body).fontFamily || "Arial, sans-serif", own = getComputedStyle(document.documentElement).getPropertyValue("--font-barlow").trim(), draw = own ? `${own}, Arial, sans-serif` : font;
+  // Only the first name is a file of ours. A font that will not load must not stop the export.
+  const file = draw.split(",")[0]!;
+  await Promise.all([400, 600].map((w) => document.fonts?.load(`${w} 20px ${file}`).catch(() => [])));
+  c.fillStyle = INK.paper; c.fillRect(0, 0, W, H);
   c.fillStyle = INK.wall; c.textAlign = "left"; c.textBaseline = "alphabetic";
   c.font = `600 40px ${font}`; c.fillText(o.name, pad, 66, W - 2 * pad);
   c.fillStyle = INK.soft; c.font = `400 26px ${font}`; c.fillText(o.line, pad, 104, W - 2 * pad);
-  paintDrawing(c, d, (W - dw * k) / 2, head, k, font);
+  paintDrawing(c, d, (W - dw * k) / 2, head, k, draw);
   c.setLineDash([]);
   c.strokeStyle = INK.wall; c.lineWidth = 2; c.strokeRect(16, 16, W - 32, H - 32);
   c.beginPath(); c.moveTo(16, H - foot + 6); c.lineTo(W - 16, H - foot + 6); c.stroke();

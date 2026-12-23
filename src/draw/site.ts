@@ -2,14 +2,15 @@ import type { Plan, SiteItem } from "@/engine/model";
 import { buildable, clearRect, covered, bbox, grow } from "@/engine/geometry";
 import { drawFloor } from "./storey";
 import { EXT, OPEN_AIR } from "@/engine/model";
+import { drawing } from "@/theme/colours";
 import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
-const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: "#ebe7dc", gatehouse: "#d8d3c4", generator: "#eccfc6", borehole: "#cfe3ea", tank: "#cfe3ea", septic: "#ded6c6", soakaway: "#ded6c6", outdoorKitchen: "#ebe0c9" };
+const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: drawing.path, gatehouse: drawing.gatehouse, generator: drawing.generator, borehole: drawing.water, tank: drawing.water, septic: drawing.septic, soakaway: drawing.septic, outdoorKitchen: drawing.outdoorKitchen };
 
 export function siteSheet(p: Plan): Drawing {
   const pen = new Pen(), { width: W, depth: D } = p.plot;
   const ts = Math.max(0.42, Math.min(0.62, D / 58));
-  pen.rect(-0.6, -2.2, W + 1.2, 1.9, { fill: "#e2e3df" });
+  pen.rect(-0.6, -2.2, W + 1.2, 1.9, { fill: drawing.road });
   pen.text(W / 2, -1.45, "ROAD", ts * 1.05, { bold: true, fill: INK.soft });
   pen.rect(0, 0, W, D, { fill: INK.greenSoft });
   const z = buildable(p);

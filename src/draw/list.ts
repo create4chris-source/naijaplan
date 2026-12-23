@@ -1,4 +1,5 @@
 import type { Plan } from "@/engine/model";
+import { drawing, light, status } from "@/theme/colours";
 /** A small display list. Every drawing is built once as shapes in metres, then sent to SVG, PNG or PDF. */
 export interface Style { fill?: string; stroke?: string; width?: number; dash?: number[] }
 export type Prim =
@@ -11,8 +12,8 @@ export type Prim =
 export interface Drawing { x0: number; y0: number; x1: number; y1: number; prims: Prim[]; label: string }
 
 export const INK = {
-  wall: "#17231f", line: "#17231f", soft: "#5d6b64", faint: "#aab5ae", paper: "#ffffff", hall: "#f3f4ef", wet: "#e6eff0", porch: "#eceade",
-  court: "#dfead6", grid: "#c9d6d8", red: "#a5341d", green: "#1d5b43", greenSoft: "#e9f0e3", site: "#f7f8f3", bay: "#e4e7e1",
+  wall: light.ink, line: light.ink, soft: light.slate, faint: light.line, paper: light.white, hall: drawing.hall, wet: drawing.wet, porch: drawing.porch,
+  court: drawing.court, grid: drawing.grid, red: light.copperDeep, green: status.pass, greenSoft: drawing.plot, site: drawing.zone, bay: drawing.bay,
 };
 
 export class Pen {

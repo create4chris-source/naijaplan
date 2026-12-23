@@ -21,13 +21,13 @@ function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id:
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block font-semibold">{label}</label>
-      <div className={`flex items-center rounded-sm border-[1.5px] bg-sheet focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-roof ${bad ? "border-oxide" : "border-soft"}`}>
+      <div className={`flex items-center rounded-control border-[1.5px] bg-raised focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-fg ${bad ? "border-fail" : "border-edge"}`}>
         <input id={id} inputMode="decimal" autoComplete="off" value={text} aria-invalid={bad} aria-describedby={`${id}-note`}
           onChange={(e) => { const t = e.target.value; setText(t); const v = Number(t.replace(",", ".")), wrong = !t.trim() || !Number.isFinite(v) || v < min - 1e-9 || v > max + 1e-9; if (!wrong) { const r = Math.round(v * 100) / 100; setSeen(r); onChange(r); } }}
           className="nums min-h-12 w-full min-w-0 bg-transparent px-3 text-lg outline-none" />
-        <span className="pr-3 text-soft">{suffix}</span>
+        <span className="pr-3 text-muted">{suffix}</span>
       </div>
-      <p id={`${id}-note`} className={`mt-1 text-[0.95rem] ${bad ? "text-oxide" : "text-soft"}`}>{bad ? `Enter a number from ${min} to ${max}.` : note}</p>
+      <p id={`${id}-note`} className={`mt-1 text-[0.95rem] ${bad ? "text-fail" : "text-muted"}`}>{bad ? `Enter a number from ${min} to ${max}.` : note}</p>
     </div>
   );
 }
@@ -38,10 +38,10 @@ function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
-    <div className={`rounded-sm border-[1.5px] p-4 ${sure && !edited ? "border-rule bg-sheet" : "border-amber bg-amber-tint"}`}>
+    <div className={`rounded-control border-[1.5px] p-4 ${sure && !edited ? "border-hairline bg-raised" : "border-warning bg-warning-tint"}`}>
       <p className="font-semibold">{edited ? "Using the figures you typed" : sure ? "Figures from the 2019 Lagos regulations" : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</p>
       <p className="nums mt-1">Setbacks: {s.front} m front, {s.rear} m back, {s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
-      <p className="mt-1 text-[0.95rem] text-soft">{rules.note}</p>
+      <p className="mt-1 text-[0.95rem] text-muted">{rules.note}</p>
       <details className="mt-2" open={edited || undefined}>
         <summary className="flex min-h-12 items-center font-semibold underline underline-offset-4">Change these figures</summary>
         <p className="mb-3 text-[0.95rem]">Got the real figures from your planning office or estate? Type them here.</p>
@@ -75,7 +75,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         <ol className="mb-6 flex gap-1.5" aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s} className="min-w-0 flex-1">
-              <button type="button" onClick={() => leave(() => setStep(i))} aria-current={i === step ? "step" : undefined} className={`press flex min-h-12 w-full items-center border-t-[3px] pt-1 text-left text-[0.95rem] leading-tight ${i === step ? "border-ink font-semibold" : i < step ? "border-ink text-soft" : "border-rule text-soft"}`}>{s}</button>
+              <button type="button" onClick={() => leave(() => setStep(i))} aria-current={i === step ? "step" : undefined} className={`press flex min-h-12 w-full items-center border-t-[3px] pt-1 text-left text-[0.95rem] leading-tight ${i === step ? "border-fg font-semibold" : i < step ? "border-fg text-muted" : "border-hairline text-muted"}`}>{s}</button>
             </li>
           ))}
         </ol>
@@ -97,22 +97,22 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div>
               <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" hint={'"One plot" is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.'} />
             </div>
-            <div className="lg:hidden"><PlotSketch brief={brief} className="mx-auto w-full max-w-72" /><p className="nums text-center text-[0.95rem] text-soft">{zoneLine(brief)}</p></div>
+            <div className="lg:hidden"><PlotSketch brief={brief} className="mx-auto w-full max-w-72" /><p className="nums text-center text-[0.95rem] text-muted">{zoneLine(brief)}</p></div>
             {tight && <Notice tone="bad" role="status" title={zone.w < 5.33 ? "Too narrow for a detached house" : "Too shallow for a detached house"}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. You can still go on, and we will explain your choices.</p></Notice>}
             <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }]} />
             <div>
               <label htmlFor="north" className="mb-1 block font-semibold">Where does the north arrow point?</label>
-              <select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(e) => set({ ...brief, northKnown: e.target.value !== "", north: Number(e.target.value || 0) })} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3 text-ink">
+              <select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(e) => set({ ...brief, northKnown: e.target.value !== "", north: Number(e.target.value || 0) })} className="min-h-12 w-full rounded-control border-[1.5px] border-edge bg-raised px-3 text-fg">
                 <option value="">I am not sure</option>
                 {NORTH.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 {brief.northKnown && !NORTH.some(([v]) => v === String(brief.north)) && <option value={brief.north}>{brief.north} degrees from the top</option>}
               </select>
-              <p className="mt-1 text-[0.95rem] text-soft">{facingLine(brief)}</p>
+              <p className="mt-1 text-[0.95rem] text-muted">{facingLine(brief)}</p>
             </div>
             <div className="space-y-3">
               <div>
                 <label htmlFor="state" className="mb-1 block font-semibold">Where is the land?</label>
-                <select id="state" value={brief.ruleSet} onChange={(e) => { const next = { ...brief, ruleSet: e.target.value }; delete next.ruleOverrides; set(next); }} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3 text-ink">
+                <select id="state" value={brief.ruleSet} onChange={(e) => { const next = { ...brief, ruleSet: e.target.value }; delete next.ruleOverrides; set(next); }} className="min-h-12 w-full rounded-control border-[1.5px] border-edge bg-raised px-3 text-fg">
                   {STATE_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
@@ -135,15 +135,15 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
           <div className="grid gap-x-10 gap-y-7 md:grid-cols-2">
             {FEATURE_GROUPS.map((g, i) => (
               <fieldset key={g.title}>
-                <legend className="mb-1 w-full border-b-[1.5px] border-ink pb-1 font-head text-xl font-semibold">{g.title} <span className="nums font-sans text-base font-normal text-soft">{count(i)} chosen</span></legend>
-                <div className="divide-y divide-rule">{g.items.map((f) => <Tick key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} hint={FEATURE_INFO[f].hint} />)}</div>
+                <legend className="mb-1 w-full border-b-[1.5px] border-fg pb-1 text-xl font-semibold">{g.title} <span className="nums font-sans text-base font-normal text-muted">{count(i)} chosen</span></legend>
+                <div className="divide-y divide-hairline">{g.items.map((f) => <Tick key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} hint={FEATURE_INFO[f].hint} />)}</div>
               </fieldset>
             ))}
           </div>
         )}
 
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-ink bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:static lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0">
-          <p className="nums mb-2 truncate text-[0.95rem] text-soft lg:hidden" aria-live="polite"><strong className="font-semibold text-ink">{plotText(brief)}</strong>, {houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</p>
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-fg bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:static lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0">
+          <p className="nums mb-2 truncate text-[0.95rem] text-muted lg:hidden" aria-live="polite"><strong className="font-semibold text-fg">{plotText(brief)}</strong>, {houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</p>
           <div className="flex gap-2">
             {step > 0 && <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="px-3 lg:px-4"><Icon name="back" /></Button>}
             <Button type="submit" look="main" className="flex-1 text-lg lg:min-w-64 lg:flex-none">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
@@ -152,11 +152,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
       </form>
 
       <aside aria-label="Your choices so far" className="hidden lg:block">
-        <div className="sticky top-6 border-[1.5px] border-ink bg-sheet shadow-sheet">
-          <div className="bg-trace p-3"><PlotSketch brief={brief} className="w-full" /><p className="nums text-[0.95rem] text-soft">{zoneLine(brief)}</p></div>
-          <dl className="nums divide-y divide-rule border-t-[1.5px] border-ink text-[0.95rem]" aria-live="polite">
-            {[["Plot", <>{plotText(brief)}<br /><span className="text-soft">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"]].map(([k, v]) => (
-              <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 px-3 py-2"><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>
+        <div className="sticky top-6 border-[1.5px] border-fg bg-raised shadow-sheet">
+          <div className="bg-hover p-3"><PlotSketch brief={brief} className="w-full" /><p className="nums text-[0.95rem] text-muted">{zoneLine(brief)}</p></div>
+          <dl className="nums divide-y divide-hairline border-t-[1.5px] border-fg text-[0.95rem]" aria-live="polite">
+            {[["Plot", <>{plotText(brief)}<br /><span className="text-muted">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"]].map(([k, v]) => (
+              <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 px-3 py-2"><dt className="text-muted">{k}</dt><dd className="font-semibold">{v}</dd></div>
             ))}
           </dl>
         </div>

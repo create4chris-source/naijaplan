@@ -1,25 +1,27 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { buttonClass, type Look } from "./buttons";
+import { Icon, type IconName } from "./icons";
 
 export function Button({ look = "plain", className = "", ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: Look }) {
   return <button type="button" {...p} className={buttonClass(look, className)} />;
 }
 
 /** Radio buttons drawn as a row of blocks. Real inputs underneath, so arrow keys work. */
-export function Choice<T extends string | number>({ legend, name, value, options, onChange, cols, hint }: {
-  legend: ReactNode; name: string; value: T; options: { value: T; label: ReactNode; sub?: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; cols?: string; hint?: ReactNode;
+export function Choice<T extends string | number>({ legend, name, value, options, onChange, cols, hint, big }: {
+  legend: ReactNode; name: string; value: T; options: { value: T; label: ReactNode; sub?: ReactNode; art?: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; cols?: string; hint?: ReactNode; big?: boolean;
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-semibold">{legend}</legend>
-      {hint && <p className="-mt-1 mb-2 text-[0.95rem] text-soft">{hint}</p>}
+      <legend className="mb-2.5 text-lg font-bold tracking-tight">{legend}</legend>
+      {hint && <p className="-mt-1.5 mb-3 text-muted">{hint}</p>}
       <div className={`grid gap-2 ${cols ?? ""}`} style={cols ? undefined : { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (
-          <label key={o.value} className={`press relative flex min-h-12 flex-col justify-center rounded-sm border-[1.5px] px-1.5 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-roof ${o.value === value ? "border-ink bg-ink text-white" : "border-rule bg-sheet hover:border-ink"}`}>
+          <label key={o.value} className={`press relative flex flex-col justify-center rounded-control px-2 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${big ? "min-h-18" : "min-h-14"} ${o.value === value ? "bg-fg text-page shadow-rest" : "bg-raised shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover"}`}>
             <input type="radio" className="absolute inset-0 cursor-pointer opacity-0" name={name} value={String(o.value)} checked={o.value === value} onChange={() => onChange(o.value)} />
+            {o.art}
             <span className="font-semibold leading-tight">{o.label}</span>
-            {o.sub && <span className={`nums mt-0.5 text-sm leading-tight ${o.value === value ? "text-trace" : "text-soft"}`}>{o.sub}</span>}
+            {o.sub && <span className={`nums mt-1 text-sm leading-tight ${o.value === value ? "opacity-80" : "text-muted"}`}>{o.sub}</span>}
           </label>
         ))}
       </div>
@@ -29,17 +31,47 @@ export function Choice<T extends string | number>({ legend, name, value, options
 
 export function Tick({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode }) {
   return (
-    <label className="relative flex min-h-12 items-start gap-3 py-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-roof">
+    <label className="relative flex min-h-13 items-center gap-3 py-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-fg">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
-      <span aria-hidden="true" className={`press mt-0.5 grid size-6 shrink-0 place-items-center rounded-sm border-[1.5px] ${checked ? "border-ink bg-ink text-white" : "border-soft bg-sheet"}`}>
-        {checked && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2"><path d="M4 12.5l5 5L20 6.5" /></svg>}
-      </span>
-      <span className="min-w-0"><span className="block font-semibold leading-snug">{label}</span>{hint && <span className="block text-[0.95rem] leading-snug text-soft">{hint}</span>}</span>
+      <span aria-hidden="true" className={`press grid size-7 shrink-0 place-items-center rounded-control ${checked ? "bg-fg text-page" : "bg-raised shadow-[inset_0_0_0_1.5px_var(--edge)]"}`}>{checked && <Icon name="tick" size={18} />}</span>
+      <span className="min-w-0"><span className="block font-semibold leading-snug">{label}</span>{hint && <span className="block text-[0.95rem] leading-snug text-muted">{hint}</span>}</span>
     </label>
   );
 }
 
+/** Longer explanations, one tap away. */
+export function More({ label = "Why we ask", children, className = "" }: { label?: ReactNode; children: ReactNode; className?: string }) {
+  return (
+    <details className={`text-[0.95rem] ${className}`}>
+      <summary className="inline-flex min-h-11 items-center gap-1 font-semibold text-muted underline decoration-1 underline-offset-4">{label}<span className="turn"><Icon name="down" size={18} /></span></summary>
+      <div className="max-w-prose space-y-2 pb-2">{children}</div>
+    </details>
+  );
+}
+
+const TONE: Record<"plain" | "warn" | "bad", { look: string; icon: IconName | null }> = {
+  plain: { look: "bg-raised text-fg shadow-rest", icon: null }, warn: { look: "bg-warning-tint text-ink", icon: "warn" }, bad: { look: "bg-fail-tint text-ink", icon: "fail" },
+};
 export function Notice({ tone = "plain", title, children, role }: { tone?: "plain" | "warn" | "bad"; title?: ReactNode; children: ReactNode; role?: "alert" | "status" }) {
-  const c = { plain: "border-rule bg-sheet", warn: "border-amber bg-amber-tint", bad: "border-oxide bg-oxide-tint" }[tone];
-  return <div role={role} className={`rounded-sm border-[1.5px] p-4 ${c}`}>{title && <p className="mb-1 font-head text-lg font-semibold leading-snug">{title}</p>}<div className="space-y-2">{children}</div></div>;
+  const t = TONE[tone];
+  return (
+    <div role={role} className={`flex gap-3 rounded-sheet p-4 ${t.look}`}>
+      {t.icon && <span className={`mt-0.5 ${tone === "bad" ? "text-fail" : "text-warning"}`}><Icon name={t.icon} /></span>}
+      <div className="min-w-0 flex-1">{title && <p className="mb-1 text-lg font-bold leading-snug tracking-tight">{title}</p>}<div className="space-y-3">{children}</div></div>
+    </div>
+  );
+}
+
+/** Opens over the page with the browser's own dialog, so focus, Escape and screen readers work. */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { const d = ref.current!; if (open && !d.open) d.showModal(); else if (!open && d.open) d.close(); }, [open]);
+  return (
+    <dialog ref={ref} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 md:px-6 md:pb-6">
+        <div className="mb-2 flex items-center justify-between gap-3"><h2 className="text-xl">{title}</h2><button type="button" onClick={onClose} aria-label="Close" className="press -mr-2 grid size-12 place-items-center rounded-control hover:bg-hover"><Icon name="close" /></button></div>
+        {children}
+      </div>
+    </dialog>
+  );
 }

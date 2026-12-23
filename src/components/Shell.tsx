@@ -2,33 +2,37 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DISCLAIMER } from "@/lib/words";
 import { Connection } from "./Connection";
-import { Mark } from "./icons";
+import { Icon, Mark } from "./icons";
 
 export const REPO = "https://github.com/create4chris-source/naijaplan";
 
+/** Dark on the landing page, light on the tool screens: it takes the colours of the page it sits on. */
 export function Header() {
+  const link = "flex min-h-12 items-center px-3 font-semibold no-underline underline-offset-8 hover:underline";
   return (
     <>
-    <header className="border-b-[1.5px] border-ink bg-trace">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
-        <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2 px-1 font-head text-xl font-semibold no-underline"><Mark size={24} /><span translate="no">NaijaPlan</span></Link>
-        <nav aria-label="Main" className="flex items-center">
-          <Link href="/saved/" className="flex min-h-12 items-center px-2.5 font-semibold underline-offset-4 hover:underline">Saved</Link>
-          <Link href="/rules/" className="flex min-h-12 items-center px-2.5 font-semibold underline-offset-4 hover:underline">Rules</Link>
-        </nav>
-      </div>
-    </header>
-    <Connection />
+      <header className="relative z-10 bg-page">
+        <div className="mx-auto flex h-13 max-w-6xl items-center justify-between gap-2 px-4">
+          <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2.5 px-1 text-lg font-bold tracking-tight no-underline"><Mark size={22} /><span translate="no">NaijaPlan</span></Link>
+          <nav aria-label="Main" className="-mr-3 flex items-center"><Link href="/saved/" className={link}>Saved</Link><Link href="/rules/" className={link}>Rules</Link></nav>
+        </div>
+      </header>
+      <Connection />
     </>
   );
 }
 
-export function Footer() {
+/** The safety notice. Always in full, on every screen that shows a plan. */
+export const Safety = ({ className = "" }: { className?: string }) => (
+  <p className={`flex gap-2.5 bg-warning-tint text-[0.9rem] font-semibold leading-snug text-warning ${className}`}><Icon name="warn" size={20} /><span>{DISCLAIMER}</span></p>
+);
+
+export function Footer({ notice = true }: { notice?: boolean }) {
   return (
-    <footer className="mt-16 border-t-[1.5px] border-ink">
-      <div className="mx-auto grid max-w-6xl gap-4 px-4 py-8 text-[0.95rem] text-soft md:grid-cols-[2fr_1fr]">
-        <p className="max-w-prose"><strong className="font-semibold text-oxide-deep">{DISCLAIMER}</strong> NaijaPlan helps you have a better first talk with an architect. It does not replace one.</p>
-        <p className="md:text-right">Free and open source, MIT licence.<br /><Link className="mr-4 inline-block py-1 underline" href="/prices/">Building prices we use</Link><a className="inline-block py-1 underline" href={REPO}>Code on GitHub</a></p>
+    <footer className="mt-20">
+      <div className="mx-auto grid max-w-6xl gap-5 border-t border-hairline px-4 py-8 text-[0.95rem] text-muted md:grid-cols-[2fr_1fr]">
+        {notice && <p className="max-w-prose">{DISCLAIMER}</p>}
+        <p className="flex flex-wrap items-center gap-x-5 md:justify-end"><Link className="inline-flex min-h-11 items-center underline" href="/prices/">Building prices</Link><a className="inline-flex min-h-11 items-center underline" href={REPO}>Open source on GitHub</a></p>
       </div>
     </footer>
   );

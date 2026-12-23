@@ -1,0 +1,28 @@
+/* Written by scripts/tokens.mjs from tokens.json. Change the JSON, then run `npm run tokens`. */
+@theme {
+  --color-*: initial;
+  --color-midnight: #0b1526;
+  --color-navy: #13213a;
+  --color-navy-lift: #1c2e4d;
+  --color-line-dark: #5f7091;
+  --color-mist: #eef1f6;
+  --color-haze: #a9b4c6;
+  --color-copper: #d98a5b;
+  --color-copper-lift: #e59d71;
+  --color-paper: #f4f6f9;
+  --color-white: #ffffff;
+  --color-ink: #0b1526;
+  --color-slate: #4a566b;
+  --color-line: #7c889c;
+  --color-hair: #d3dae4;
+  --color-wash: #e8ecf2;
+  --color-copper-deep: #9a4e24;
+  --color-copper-dark: #7f3e1b;
+  --color-pass: #17633f;
+  --color-pass-tint: #e3f1e9;
+  --color-warning: #7a4f00;
+  --color-warning-tint: #fbf0d6;
+  --color-fail: #b3261e;
+  --color-fail-tint: #fbe9e7;
+  --color-model-sky: #dce4ee;
+}

@@ -14,8 +14,8 @@ const APP = {
 export function OfflineCard() {
   const s = useSyncExternalStore(subscribe, read, readOnServer), saved = s.app === "saved";
   return (
-    <div className="max-w-[42rem] border-[1.5px] border-ink bg-sheet">
-      <ul className="divide-y divide-rule px-4">
+    <div className="max-w-[42rem] border-[1.5px] border-fg bg-raised">
+      <ul className="divide-y divide-hairline px-4">
         <li className="flex min-h-14 items-center gap-3 py-2"><Mark ok={saved} /><p role="status">{APP[s.app]}</p></li>
         {saved && (
           <li className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 py-2">
@@ -26,13 +26,13 @@ export function OfflineCard() {
         )}
       </ul>
       {!s.installed && (
-        <div className="border-t-[1.5px] border-ink p-4">
+        <div className="border-t-[1.5px] border-fg p-4">
           {s.canInstall
-            ? <Button look="green" className="w-full sm:w-auto" onClick={() => void install()}>Add to home screen</Button>
+            ? <Button look="main" className="w-full sm:w-auto" onClick={() => void install()}>Add to home screen</Button>
             : <><p className="font-semibold">Put it on your home screen</p><p className="mt-1"><strong className="font-semibold">Android:</strong> open the browser menu, then tap Add to Home screen or Install app.</p><p className="mt-1"><strong className="font-semibold">iPhone:</strong> tap Share, then Add to Home Screen. Open it once from the new icon while you have data. Plans you saved in Safari may not show there, so bring them over with the project file.</p></>}
         </div>
       )}
     </div>
   );
 }
-const Mark = ({ ok }: { ok: boolean }) => <span className={`grid size-7 shrink-0 place-items-center rounded-sm ${ok ? "bg-roof-tint text-roof" : "bg-trace-deep text-soft"}`}>{ok ? <Icon name="tick" size={18} /> : <span aria-hidden="true" className="size-2 bg-current" />}</span>;
+const Mark = ({ ok }: { ok: boolean }) => <span className={`grid size-7 shrink-0 place-items-center rounded-control ${ok ? "bg-pass-tint text-pass" : "bg-hover text-muted"}`}>{ok ? <Icon name="tick" size={18} /> : <span aria-hidden="true" className="size-2 bg-current" />}</span>;

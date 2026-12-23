@@ -1,9 +1,8 @@
 /** Button looks, shared by links and buttons. Kept free of client code so pages can use it at build time. */
 const LOOK = {
-  main: "bg-oxide text-white border-oxide hover:bg-oxide-deep hover:border-oxide-deep disabled:bg-soft disabled:border-soft",
-  plain: "bg-sheet text-ink border-ink hover:bg-trace-deep disabled:text-soft disabled:border-rule",
-  quiet: "bg-transparent text-ink border-transparent hover:bg-trace-deep disabled:text-soft",
-  green: "bg-roof text-white border-roof hover:bg-ink hover:border-ink",
+  main: "bg-act text-on-act hover:bg-act-lift disabled:bg-hover disabled:text-muted",
+  plain: "bg-raised text-fg shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover disabled:text-muted disabled:shadow-[inset_0_0_0_1px_var(--hairline)]",
+  quiet: "bg-transparent text-fg hover:bg-hover disabled:text-muted",
 };
 export type Look = keyof typeof LOOK;
-export const buttonClass = (look: Look = "plain", extra = "") => `press inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border-[1.5px] px-4 text-base font-semibold leading-tight no-underline ${LOOK[look]} ${extra}`;
+export const buttonClass = (look: Look = "plain", extra = "") => `press inline-flex min-h-12 items-center justify-center gap-2 rounded-control px-4 text-base font-semibold leading-tight no-underline ${LOOK[look]} ${extra}`;

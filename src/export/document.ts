@@ -11,13 +11,14 @@ import { FINISH_INFO } from "@/cost/prices";
 import { schedule, facts } from "@/lib/schedule";
 import { compass, DISCLAIMER, FEATURE_INFO, houseText, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
 import { shareUrl } from "@/lib/share";
+import { light, status } from "@/theme/colours";
 import { Page, wrap, writePdf } from "./pdf";
 
 const W = 595.28, H = 841.89, M = 28, FOOT = 74;
-const INK = "#17231f", SOFT = "#4f5d56", RED = "#a5341d", RULE = "#aab5ae";
+const INK = light.ink, SOFT = light.slate, RED = light.copperDeep, RULE = light.hair;
 const PT = 72 / 0.0254; // points in a real metre
 const SCALES = [50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000];
-const TINT = { pass: "#1d5b43", warning: "#8a5a00", fail: "#a5341d" };
+const TINT = { pass: status.pass, warning: status.warning, fail: status.fail };
 
 export interface PackOptions { name: string; origin: string; date: Date; cost?: Choices }
 
@@ -67,7 +68,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     y = g.para(M + 12, y - 15, W - 2 * M - 24, "Sizes are clear inside sizes, from wall face to wall face, before plaster and tiles.", 8.6, { fill: SOFT }) - 6;
     for (const fl of schedule(p)) {
       if (y < M + FOOT + 60) { g = sheet("Room schedule"); y = top - 8; }
-      g.rect(M + 8, y - 5, W - 2 * M - 16, 17, { fill: "#e7ebe6" });
+      g.rect(M + 8, y - 5, W - 2 * M - 16, 17, { fill: light.wash });
       g.text(xs[0]!, y, fl.title, 9.5, { bold: true });
       g.text(xs[3]!, y, `${sqm(fl.gross)} to outside walls`, 8.6, { anchor: "end", fill: SOFT });
       y -= 17;
@@ -93,7 +94,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     const row = (a: string, b: string, v: string, bold = false) => { need(13); g.text(xs[0]!, y, a, 8.6, { bold }); if (b) g.text(xs[1]!, y, b, 8.6, { anchor: "end", fill: SOFT }); g.text(xs[2]!, y, v, 8.6, { anchor: "end", bold }); g.line(M + 8, y - 3.6, W - M - 8, y - 3.6, RULE, 0.35); y -= 12; };
     for (const s of e.stages) {
       need(30);
-      g.rect(M + 8, y - 4, W - 2 * M - 16, 14, { fill: "#e7ebe6" });
+      g.rect(M + 8, y - 4, W - 2 * M - 16, 14, { fill: light.wash });
       g.text(xs[0]!, y, s.name, 9, { bold: true }); g.text(xs[2]!, y, range(s), 9, { bold: true, anchor: "end" });
       y -= 14;
       for (const l of s.lines) row(`${l.label}${l.status === "unverified" ? " *" : ""}`, quantity(l), range(l));

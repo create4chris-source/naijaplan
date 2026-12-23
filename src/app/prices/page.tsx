@@ -14,9 +14,9 @@ const rates = (p: Price) => {
 };
 const day = (d: string) => { const [y, m, dd] = d.split("-"); return m ? new Date(Date.UTC(+y!, +m - 1, +(dd ?? 1))).toLocaleDateString("en-GB", { timeZone: "UTC", ...(dd ? { day: "numeric" } : {}), month: "long", year: "numeric" }) : y!; };
 
-const Status = ({ s }: { s: Price["status"] }) => <p className={`font-semibold ${s === "sourced" ? "text-roof" : "text-amber"}`}>{s === "sourced" ? "Published" : "Unverified"}</p>;
+const Status = ({ s }: { s: Price["status"] }) => <p className={`font-semibold ${s === "sourced" ? "text-pass" : "text-warning"}`}>{s === "sourced" ? "Published" : "Unverified"}</p>;
 const Sources = ({ of }: { of: Pick<Price, "sources" | "note"> }) => (
-  <div className="text-[0.95rem] text-soft"><p>{of.note}</p>{of.sources.length > 0 && <ul className="mt-1 space-y-1">{of.sources.map((q) => { const s = PRICES.sources[q.id]!; return <li key={q.id}><a className="underline" href={s.url} rel="noreferrer" target="_blank">{s.name}</a>, {day(s.date)}: {q.says}.</li>; })}</ul>}</div>
+  <div className="text-[0.95rem] text-muted"><p>{of.note}</p>{of.sources.length > 0 && <ul className="mt-1 space-y-1">{of.sources.map((q) => { const s = PRICES.sources[q.id]!; return <li key={q.id}><a className="underline" href={s.url} rel="noreferrer" target="_blank">{s.name}</a>, {day(s.date)}: {q.says}.</li>; })}</ul>}</div>
 );
 const pct = (f: Factor) => (f.low === f.high ? `${Math.round(f.low * 100)}%` : `${Math.round(f.low * 100)}% to ${Math.round(f.high * 100)}%`);
 const row = "grid gap-x-6 gap-y-0.5 py-3 md:grid-cols-[14rem_15rem_7rem_1fr]";
@@ -44,16 +44,16 @@ export default function Page() {
         {STAGE_INFO.map((s) => (
           <section key={s.key} aria-labelledby={s.key} className="mt-8">
             <h2 id={s.key} className="text-2xl">{s.name}</h2>
-            <ul className="mt-2 divide-y divide-rule border-y-[1.5px] border-ink">
+            <ul className="mt-2 divide-y divide-hairline border-y-[1.5px] border-fg">
               {PRICE_KEYS.filter((k) => PRICES.items[k].stage === s.key).map((k) => { const p = PRICES.items[k]; return (
-                <li key={k} className={row}><h3 className="text-lg leading-snug">{p.label} <span className="font-sans text-[0.95rem] font-normal text-soft">{PER[p.unit]}</span></h3><div className="nums font-semibold">{rates(p).map(([n, v]) => <p key={n}>{n && <span className="font-normal text-soft">{n}: </span>}{v}</p>)}</div><Status s={p.status} /><Sources of={p} /></li>
+                <li key={k} className={row}><h3 className="text-lg leading-snug">{p.label} <span className="font-sans text-[0.95rem] font-normal text-muted">{PER[p.unit]}</span></h3><div className="nums font-semibold">{rates(p).map(([n, v]) => <p key={n}>{n && <span className="font-normal text-muted">{n}: </span>}{v}</p>)}</div><Status s={p.status} /><Sources of={p} /></li>
               ); })}
             </ul>
           </section>
         ))}
         <section aria-labelledby="added" className="mt-8">
           <h2 id="added" className="text-2xl">Added to the sum</h2>
-          <ul className="mt-2 divide-y divide-rule border-y-[1.5px] border-ink">{extra.map(([n, v, f]) => <li key={n} className={row}><h3 className="text-lg leading-snug">{n}</h3><p className="nums font-semibold">{v}</p><Status s={f.status} /><Sources of={f} /></li>)}</ul>
+          <ul className="mt-2 divide-y divide-hairline border-y-[1.5px] border-fg">{extra.map(([n, v, f]) => <li key={n} className={row}><h3 className="text-lg leading-snug">{n}</h3><p className="nums font-semibold">{v}</p><Status s={f.status} /><Sources of={f} /></li>)}</ul>
         </section>
       </Main>
       <Footer />

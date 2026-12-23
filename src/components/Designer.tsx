@@ -9,7 +9,6 @@ import { START } from "./BriefForm.defaults";
 import { PlanScreen } from "./PlanScreen";
 import { Results, Working } from "./Results";
 import { Button, Notice } from "./ui";
-import { Icon } from "./icons";
 import { Main } from "./Shell";
 
 const DRAFT = "naijaplan.draft.v1";
@@ -62,18 +61,17 @@ function Loaded({ hash }: { hash: string }) {
   if (where.at === "form") return <Main className="py-6"><BriefForm brief={form.brief} set={(brief) => setForm((x) => ({ brief, confirmed: x.brief.plot.width === brief.plot.width && x.brief.plot.depth === brief.plot.depth ? x.confirmed : false }))} confirmed={form.confirmed} setConfirmed={(confirmed) => setForm((x) => ({ ...x, confirmed }))} step={where.step} setStep={(n) => go(`step=${n + 1}`)} onDone={() => go(`plan=${encodeBrief(normalise(form.brief))}`)} /></Main>;
   if (where.at === "bad") return <Main className="py-10"><Notice tone="bad" role="alert" title="This link is broken"><p>Part of the address is missing or was changed. Ask the sender for a fresh link, or start your own plan.</p><Button look="main" onClick={() => go("step=1")}>Start a plan</Button></Notice></Main>;
   if (where.at === "saved") return saved
-    ? <Main className="py-6"><PlanScreen key={saved.id} plan={saved.plan} initialName={saved.name} savedId={saved.id} olderEngine={false} others={<Button look="quiet" className="-ml-3" onClick={() => go(`plan=${encodeBrief(saved.plan.brief)}`)}>See other options<Icon name="next" /></Button>} /></Main>
+    ? <Main className="pb-6 pt-1 lg:pt-4"><PlanScreen key={saved.id} plan={saved.plan} initialName={saved.name} savedId={saved.id} olderEngine={false} back={{ href: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/saved/`, label: "Back to saved plans" }} others={<Button onClick={() => go(`plan=${encodeBrief(saved.plan.brief)}`)}>See other options</Button>} /></Main>
     : <Main className="py-10"><Notice tone="warn" role="alert" title="We cannot find that project"><p>It may have been deleted, or saved on another device. If you have the project file, open it from the Saved page.</p><Button look="main" onClick={() => go("step=1")}>Start a new plan</Button></Notice></Main>;
 
   const edit = (step: number) => { setForm((x) => ({ brief: where.brief, confirmed: mine && x.confirmed })); go(`step=${step + 1}`); };
-  if (engine.status === "idle" || engine.status === "working") return <Main className="py-6"><Working /></Main>;
+  if (engine.status === "idle" || engine.status === "working") return <Main className="py-5"><Working /></Main>;
   if (engine.status === "error") return <Main className="py-10"><Notice tone="bad" role="alert" title="Something went wrong while drawing"><p>Your details are safe. Try again, and if it keeps failing, change one choice and draw again.</p><div className="flex flex-wrap gap-2"><Button look="main" onClick={retry}>Try again</Button><Button onClick={() => edit(0)}>Change my details</Button></div></Notice></Main>;
   const r = engine.result, plan = where.at === "plan" && r.ok ? r.plans.find((p) => p.concept.key === where.key) : null;
   if (plan) return (
-    <Main className="py-6">
-      <a href={`#plan=${code}`} className="-ml-2 mb-2 inline-flex min-h-12 items-center gap-1 px-2 font-semibold underline-offset-4 hover:underline"><Icon name="back" />{r.ok && r.plans.length > 1 ? `All ${r.plans.length} plans` : "Back"}</a>
-      <PlanScreen key={plan.id + code} plan={plan} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} others={null} />
+    <Main className="pb-6 pt-1 lg:pt-4">
+      <PlanScreen key={plan.id + code} plan={plan} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
     </Main>
   );
-  return <Main className="py-6"><Results brief={where.brief} result={r} confirmed={!mine || form.confirmed} olderEngine={where.older} optionHref={(k) => `#plan=${code}&o=${k}`} onEdit={edit} onTry={(b) => { setForm((x) => ({ ...x, brief: normalise(b) })); go(`plan=${encodeBrief(b)}`); }} /></Main>;
+  return <Main className="py-4 lg:py-8"><Results brief={where.brief} result={r} confirmed={!mine || form.confirmed} olderEngine={where.older} optionHref={(k) => `#plan=${code}&o=${k}`} onEdit={edit} onTry={(b) => { setForm((x) => ({ ...x, brief: normalise(b) })); go(`plan=${encodeBrief(b)}`); }} /></Main>;
 }

@@ -1,61 +1,97 @@
 @import "tailwindcss";
+@import "../theme/tokens.css";
 
 @theme {
-  --color-*: initial;
-  --color-white: #ffffff;
-  --color-sheet: #ffffff;
-  --color-trace: #e6ebe6;
-  --color-trace-deep: #d6ded7;
-  --color-ink: #17231f;
-  --color-soft: #4b5952;
-  --color-rule: #a9b5ad;
-  --color-oxide: #a5341d;
-  --color-oxide-deep: #85270f;
-  --color-oxide-tint: #f6e6e0;
-  --color-roof: #1d5b43;
-  --color-roof-tint: #dfebe2;
-  --color-amber: #7d5200;
-  --color-amber-tint: #f5ead0;
-  --font-sans: var(--font-barlow), Arial, Helvetica, sans-serif;
-  --font-head: var(--font-barlow-semi), var(--font-barlow), Arial, sans-serif;
+  --font-sans: var(--font-jakarta), Arial, Helvetica, sans-serif;
   --radius-*: initial;
-  --radius-sm: 2px;
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-sheet: 0 1px 2px rgb(23 35 31 / 0.12), 0 10px 24px -14px rgb(23 35 31 / 0.35);
+  --radius-control: 6px;
+  --radius-sheet: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --shadow-*: initial;
+  --shadow-rest: 0 1px 2px rgb(11 21 38 / 0.07), 0 6px 16px -8px rgb(11 21 38 / 0.16);
+  --shadow-sheet: 0 1px 2px rgb(11 21 38 / 0.06), 0 18px 40px -20px rgb(11 21 38 / 0.32);
+  --shadow-over: 0 -2px 24px -4px rgb(11 21 38 / 0.18), 0 24px 64px -16px rgb(11 21 38 / 0.4);
+}
+
+/* What a colour is for. Screens use these names, so one component works on the light tool and on the dark landing page. */
+@theme inline {
+  --color-page: var(--page);
+  --color-raised: var(--raised);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-edge: var(--edge);
+  --color-hairline: var(--hairline);
+  --color-act: var(--act);
+  --color-act-lift: var(--act-lift);
+  --color-on-act: var(--on-act);
+  --color-hover: var(--hover);
 }
 
 @layer base {
-  html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; scrollbar-color: var(--color-rule) transparent; }
-  /* Keep the focused field clear of the bar at the bottom of the form on phones. */
-  @media (width < 64rem) { html:has(form) { scroll-padding-bottom: 10rem; } }
-  body { background: var(--color-trace); color: var(--color-ink); font-family: var(--font-sans); font-size: 1.0625rem; line-height: 1.5; caret-color: var(--color-oxide); -webkit-tap-highlight-color: transparent; }
-  h1, h2, h3, h4 { font-family: var(--font-head); font-weight: 600; line-height: 1.12; text-wrap: balance; }
+  :root, [data-theme="light"] {
+    --page: var(--color-paper); --raised: var(--color-white); --fg: var(--color-ink); --muted: var(--color-slate); --edge: var(--color-line); --hairline: var(--color-hair);
+    --act: var(--color-copper-deep); --act-lift: var(--color-copper-dark); --on-act: var(--color-white); --hover: var(--color-wash);
+  }
+  [data-theme="dark"], :root:has([data-theme="dark"]) {
+    --page: var(--color-midnight); --raised: var(--color-navy); --fg: var(--color-mist); --muted: var(--color-haze); --edge: var(--color-line-dark); --hairline: var(--color-navy-lift);
+    --act: var(--color-copper); --act-lift: var(--color-copper-lift); --on-act: var(--color-midnight); --hover: var(--color-navy-lift);
+  }
+  html { color-scheme: light; background: var(--page); -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
+  html:has([data-theme="dark"]) { color-scheme: dark; }
+  /* Keep the focused field clear of the bar at the bottom on phones. */
+  @media (width < 64rem) { html:has(.dock) { scroll-padding-bottom: 8rem; } }
+  body, [data-theme] { background: var(--page); color: var(--fg); }
+  body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; caret-color: var(--act); -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3, h4 { font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
   p { text-wrap: pretty; }
-  ::selection { background: var(--color-ink); color: var(--color-white); }
-  :focus-visible { outline: 3px solid var(--color-roof); outline-offset: 2px; }
+  ::selection { background: var(--fg); color: var(--page); }
+  :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
   button, summary, label:has(input), select { cursor: pointer; }
   a, button, summary, label, select { touch-action: manipulation; }
   button:disabled { cursor: not-allowed; }
   input, select { font: inherit; color: inherit; }
-  a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
   table, .nums { font-variant-numeric: tabular-nums; }
+  summary { list-style: none; }
+  summary::-webkit-details-marker { display: none; }
 }
 
 @layer components {
-  /* A dimension line, as on the drawings: a rule with a slash at each end. */
-  .dim { position: relative; height: 1px; background: var(--color-ink); }
-  .dim::before, .dim::after { content: ""; position: absolute; top: -6px; width: 1.5px; height: 13px; background: var(--color-ink); transform: rotate(45deg); }
-  .dim::before { left: 0; }
-  .dim::after { right: 0; }
-  .press { transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out); }
-  .press:active:not(:disabled) { transform: scale(0.98); }
+  .link { color: var(--act); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  .press { transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
+  .press:active:not(:disabled) { transform: scale(0.97); }
+  /* Wide or attached parts would show their edges if they shrank, so they only change tone. */
+  .press-tone { transition: background-color 140ms ease, color 140ms ease; }
+  .press-tone:active:not(:disabled) { background-color: var(--hover); }
+  .tab-bar { transition: transform 180ms var(--ease-in-out); }
+  .turn { transition: transform 160ms var(--ease-out); }
+  details[open] > summary .turn { transform: rotate(180deg); }
+  .swipe { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .swipe::-webkit-scrollbar { display: none; }
+
+  /* A sheet: up from the bottom on phones, a small window on wide screens. It leaves the way it came. */
+  dialog.sheet { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 40rem; max-height: 88dvh; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--raised); color: var(--fg); box-shadow: var(--shadow-over);
+    transform: translateY(100%); transition: transform 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete; }
+  dialog.sheet[open] { transform: none; transition-duration: 220ms; @starting-style { transform: translateY(100%); } }
+  dialog.sheet::backdrop { background: rgb(11 21 38 / 0.5); opacity: 0; transition: opacity 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete; }
+  dialog.sheet[open]::backdrop { opacity: 1; @starting-style { opacity: 0; } }
+  @media (width >= 48rem) {
+    dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--radius-sheet); opacity: 0; transform: scale(0.97); transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete; }
+    dialog.sheet[open] { opacity: 1; transform: none; @starting-style { opacity: 0; transform: scale(0.97); } }
+  }
+  .toast { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); @starting-style { opacity: 0; transform: translateY(8px); } }
   /* Someone opening a shared plan should not see the form flash by first. */
   [data-view="plan"] .first-form { visibility: hidden; }
-  .sweep { animation: sweep 1.5s var(--ease-out) infinite; transform-origin: left; }
+  .sweep { animation: sweep 1.6s linear infinite; transform-origin: left; }
 }
-@keyframes sweep { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-  .sweep { transform: none; }
+  .press:active:not(:disabled) { transform: none; }
+  .turn, .tab-bar { transition: none; }
+  dialog.sheet, dialog.sheet[open] { transform: none; opacity: 0; transition: opacity 160ms ease, overlay 160ms allow-discrete, display 160ms allow-discrete; }
+  dialog.sheet[open] { opacity: 1; @starting-style { opacity: 0; transform: none; } }
+  .toast { transition: opacity 160ms ease; @starting-style { opacity: 0; transform: none; } }
+  .sweep { animation: none; width: 100%; }
 }
