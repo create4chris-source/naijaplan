@@ -14,12 +14,14 @@ export function siteSheet(p: Plan): Drawing {
   pen.rect(0, 0, W, D, { fill: INK.greenSoft });
   const z = buildable(p);
   pen.rect(z.x, z.y, z.w, z.h, { fill: INK.site, stroke: INK.red, width: 0.05, dash: [0.4, 0.22] });
-  for (const i of p.site) {
+  const drawItems = (ground: boolean) => p.site.forEach((i) => {
+    if ((i.kind === "path" || i.kind === "parking") !== ground) return;
     const q = i.shape;
-    if (i.kind === "gate" || i.kind === "pedestrianGate") continue;
+    if (i.kind === "gate" || i.kind === "pedestrianGate") return;
     if (i.kind === "soakaway") pen.circle(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, { fill: FILL.soakaway!, stroke: INK.line, width: 0.03 });
     else pen.rect(q.x, q.y, q.w, q.h, { fill: FILL[i.kind], ...(i.kind === "path" ? {} : { stroke: INK.line, width: 0.03, ...(i.kind === "parking" ? { dash: [0.25, 0.15] } : {}) }) });
-  }
+  });
+  drawItems(true);
   // Fence, with gaps at the gates.
   const f = { stroke: INK.wall, width: 0.16 };
   pen.poly([[0, 0], [0, D], [W, D], [W, 0]], f, false);
@@ -28,9 +30,10 @@ export function siteSheet(p: Plan): Drawing {
   for (const g of gates) { if (g.x > at) pen.line(at, 0, g.x, 0, f); pen.line(g.x, 0, g.x + g.w, 0, { stroke: INK.red, width: 0.07 }); at = Math.max(at, g.x + g.w); }
   if (at < W) pen.line(at, 0, W, 0, f);
 
+  for (const b of p.buildings) drawFloor(pen, b, b.storeys[0]!, false);
+  drawItems(false);
   for (const b of p.buildings) {
     const s = b.storeys[0]!;
-    drawFloor(pen, b, s, false);
     const box = bbox(covered(s).map((r) => clearRect(s, r)));
     const t = b.kind === "bq" ? "BQ" : "HOUSE", size = b.kind === "bq" ? ts : ts * 1.5;
     const cx = box.x + box.w / 2, cy = box.y + box.h / 2, w = textWidth(t, size, true);
@@ -60,5 +63,5 @@ export function siteSheet(p: Plan): Drawing {
   dimChain(pen, "y", -1.6, [0, D], ts * 0.9);
   scaleBar(pen, 0, -3.4, 10, ts * 0.85);
   northArrow(pen, W - 0.9, -3.3, 0.8, (p.frontBearing + 180) % 360);
-  return { x0: -2.5, y0: -4.5, x1: W + 0.9, y1: D + 2.5, prims: pen.prims, label: `Site plan: ${p.concept.name}` };
+  return { x0: -2.5, y0: -5.15, x1: W + 0.9, y1: D + 2.5, prims: pen.prims, label: `Site plan: ${p.concept.name}` };
 }

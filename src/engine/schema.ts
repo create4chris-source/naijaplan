@@ -1,0 +1,113 @@
+/** Validation for the plan object. Kept apart from model.ts so the app only downloads Zod when it opens a file or a link. */
+import { z } from "zod";
+import { FEATURES, PLAN_VERSION, ROOM_TYPES, SITE_KINDS } from "./model";
+
+const num = z.number().finite();
+
+/** `kind` leaves room for polygon rooms and irregular plots (v0.4) without breaking saved files. */
+export const RectShape = z.object({ kind: z.literal("rect"), x: num, y: num, w: num.positive(), h: num.positive() });
+
+export const RoomSchema = z.object({
+  id: z.string(),
+  type: z.enum(ROOM_TYPES),
+  name: z.string(),
+  /** Wall centre lines, in plot coordinates. Clear sizes come from `clearRect`. */
+  shape: RectShape,
+  /** Bedroom this room belongs to, for en-suites and wardrobes. */
+  servesRoom: z.string().optional(),
+});
+
+const Pt = z.object({ x: num, y: num });
+export const WallSchema = z.object({
+  id: z.string(),
+  a: Pt,
+  b: Pt,
+  thickness: num.positive(),
+  exterior: z.boolean(),
+  /** Rooms on each side; null means open air. */
+  rooms: z.tuple([z.string().nullable(), z.string().nullable()]),
+});
+
+export const DoorSchema = z.object({
+  id: z.string(),
+  wallId: z.string(),
+  kind: z.enum(["entrance", "door", "back", "sliding", "opening"]),
+  /** Centre of the door on the wall centre line. */
+  at: Pt,
+  width: num.positive(),
+  height: num.positive(),
+  axis: z.enum(["x", "y"]),
+  between: z.tuple([z.string().nullable(), z.string().nullable()]),
+  /** Swing of a hinged leaf: the room it opens into, and which end the hinge is on. */
+  swing: z.object({ into: z.string(), hinge: z.enum(["start", "end"]), dir: z.union([z.literal(1), z.literal(-1)]) }).nullable(),
+});
+
+export const WindowSchema = z.object({
+  id: z.string(), wallId: z.string(), roomId: z.string(), at: Pt,
+  width: num.positive(), height: num.positive(), sill: num.nonnegative(), axis: z.enum(["x", "y"]),
+  /** Compass bearing the window faces, in degrees. */
+  facing: num,
+});
+
+export const StoreySchema = z.object({
+  level: z.number().int().nonnegative(),
+  name: z.string(),
+  elevation: num,
+  ceiling: num.positive(),
+  rooms: z.array(RoomSchema),
+  walls: z.array(WallSchema),
+  doors: z.array(DoorSchema),
+  windows: z.array(WindowSchema),
+});
+
+export const StairSchema = z.object({
+  id: z.string(), kind: z.literal("u"), fromLevel: z.number().int(), toLevel: z.number().int(),
+  rect: RectShape, /** Side the stair is entered from. */ entry: z.enum(["left", "right"]),
+  risers: z.number().int(), riser: num, going: num, flightWidth: num, landing: num,
+});
+
+export const BuildingSchema = z.object({
+  id: z.string(), kind: z.enum(["main", "bq"]), name: z.string(),
+  storeys: z.array(StoreySchema).min(1), stairs: z.array(StairSchema),
+});
+
+export const SiteItemSchema = z.object({ id: z.string(), kind: z.enum(SITE_KINDS), name: z.string(), shape: RectShape, note: z.string().optional() });
+
+export const SetbacksSchema = z.object({ front: num.min(0).max(30), rear: num.min(0).max(30), left: num.min(0).max(30), right: num.min(0).max(30) });
+
+export const BriefSchema = z.object({
+  plot: z.object({ kind: z.literal("rect"), width: num.min(4).max(200), depth: num.min(6).max(300), unit: z.enum(["ft", "m"]) }),
+  /** Where the road and north sit on the user's survey plan. Degrees clockwise from the top of the page. */
+  roadSide: z.enum(["top", "right", "bottom", "left"]),
+  north: num.min(0).max(359),
+  northKnown: z.boolean(),
+  ruleSet: z.string(),
+  /** Set when the user edits an unverified assumption. */
+  ruleOverrides: z.object({ setbacks: SetbacksSchema, maxCoverage: num.min(0.05).max(1) }).optional(),
+  houseType: z.enum(["bungalow", "duplex"]),
+  bedrooms: z.number().int().min(1).max(5),
+  ensuites: z.number().int().min(0).max(5),
+  parking: z.number().int().min(0).max(4),
+  features: z.array(z.enum(FEATURES)),
+});
+
+export const PlanSchema = z.object({
+  version: z.literal(PLAN_VERSION),
+  id: z.string(),
+  concept: z.object({ key: z.string(), name: z.string(), idea: z.string() }),
+  brief: BriefSchema,
+  plot: z.object({ kind: z.literal("rect"), width: num.positive(), depth: num.positive() }),
+  /** Compass bearing you face when you stand at the front door looking at the road. */
+  frontBearing: num,
+  setbacks: SetbacksSchema,
+  maxCoverage: num,
+  buildings: z.array(BuildingSchema).min(1),
+  site: z.array(SiteItemSchema),
+  score: num,
+  bestFeature: z.string(),
+  compromise: z.string(),
+  notes: z.array(z.string()),
+});
+
+/** Read a plan from a project file. Throws with a readable message when it is not one of ours. */
+export const parsePlan = (x: unknown) => PlanSchema.parse(x);

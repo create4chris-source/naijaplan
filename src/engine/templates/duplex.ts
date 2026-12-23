@@ -319,7 +319,7 @@ export function crossHall(p: Program, lim: Limits, emit: Emit) {
         if (used >= 3 || perWidth.size > 12) continue;
         perWidth.set(W, used + 1);
         const hallR = endBath ? r5(W - 1.8) : W, upCells = [...a.cells, ...shift(c.cells, v1)], upLinks = [...a.links, ...c.links];
-        for (const ew of [3.3, 3.75, 4.2]) for (const kw of [3, 3.3, 3.6, 3.9]) {
+        for (const ew of [3.3, 3.75, 4.2]) for (const kw of [3, 3.3, 3.6, 3.9, 4.2, 4.5]) {
           // A study, prayer room or plain guest room can take the front corner beyond the entrance.
           const ground = orderUnits(fs.ground);
           for (const corner of [null, ...ground.filter((u) => !u.ens).slice(0, 1)]) for (const cw of corner ? [3.15, 3.6] : [0]) {

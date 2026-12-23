@@ -53,6 +53,7 @@ export function placeSite(d: Draft, full = true): { items: SiteItem[]; notes: st
     if (n > 2) notes.push("With more than two cars, some have to move to let others out.");
   }
 
+  const courts = g.rooms.filter((r) => r.type === "court").map((r) => r.shape);
   const candidates = (w: number, h: number, step = 0.4): Rect[] => {
     const out: Rect[] = [];
     for (const [a, b] of w === h ? [[w, h]] : [[w, h], [h, w]]) for (let x = 0.4; x <= W - a! - 0.4 + 1e-6; x += step) for (let y = 0.4; y <= D - b! - 0.4 + 1e-6; y += step) out.push({ x: r2(x), y: r2(y), w: a!, h: b! });
@@ -60,7 +61,8 @@ export function placeSite(d: Draft, full = true): { items: SiteItem[]; notes: st
   };
   const best = (w: number, h: number, score: (r: Rect) => number, pad = 0.3): Rect | null => {
     let top: Rect | null = null, ts = -Infinity;
-    for (const r of candidates(w, h)) { const s = score(r); if (s > ts && free(r, pad)) { ts = s; top = r; } }
+    // Garden courts are for sitting in, so they are the last resort.
+    for (const r of candidates(w, h)) { const s = score(r) - (courts.some((c) => overlaps(r, c)) ? 60 : 0); if (s > ts && free(r, pad)) { ts = s; top = r; } }
     return top;
   };
   const dist = (r: Rect, to: { x: number; y: number }) => gapBetween(r, { x: to.x, y: to.y, w: 0, h: 0 });

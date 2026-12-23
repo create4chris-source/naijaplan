@@ -74,7 +74,7 @@ export function pairLengths(a: Row[], b: Row[], limit: number, extraA = 0, extra
 /** Living rooms down one side, bedrooms down the other, one hall between them. */
 export function dayNight(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const b of steps(3.45, 4.2, 0.25)) for (const a of steps(3.95, 5.2, 0.25)) {
+  for (const b of steps(lim.W < 8.9 ? 3.05 : 3.45, 4.2, 0.25)) for (const a of steps(3.95, 5.2, 0.25)) {
     const W = r5(a + HALL + b);
     if (W > lim.W) continue;
     const e = entryRows(b, { wc: p.wc, extraInner: HALL }), l = living(a), d = dining(a);
@@ -105,7 +105,8 @@ export function dayNight(p: Program, lim: Limits, emit: Emit) {
 /** Lounge, dining and kitchen across the front; bedrooms on both sides of a hall behind. `link` adds a gap between the two blocks. */
 export function frontBack(p: Program, lim: Limits, emit: Emit, link = 0) {
   const units = privateUnits(p);
-  for (const L of steps(3.6, 4.6, 0.3)) for (const R of steps(3.45, 4.5, 0.3)) {
+  const narrow = lim.W < 8.6; // plots around 45 ft: slimmer rooms, still 2.85 m clear or more
+  for (const L of steps(narrow ? 3.05 : 3.6, 4.6, 0.3)) for (const R of steps(narrow ? 3.05 : 3.45, 4.5, 0.3)) {
     const W = r5(L + HALL + R);
     if (W > lim.W) continue;
     if (link && L < 2.6) continue;

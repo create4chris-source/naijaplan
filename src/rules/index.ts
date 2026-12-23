@@ -1,5 +1,6 @@
 /** Planning rules live in JSON, one file per rule set, so architects can correct them without touching code. */
-import { z } from "zod";
+import type { z } from "zod";
+import type * as S from "./schema";
 import type { Brief, Setbacks } from "@/engine/model";
 import lagos from "./states/lagos.json";
 import lagosVi from "./states/lagos-vi.json";
@@ -11,25 +12,8 @@ export const RULE_KEYS = [
 ] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
 
-export const RuleSchema = z.object({
-  value: z.number().nonnegative(),
-  unit: z.enum(["m", "m2", "ratio", "spaces"]),
-  status: z.enum(["verified", "unverified"]),
-  source: z.string().min(3),
-  url: z.url(),
-  checked: z.iso.date(),
-  note: z.string(),
-});
-export type Rule = z.infer<typeof RuleSchema>;
-
-export const RuleSetSchema = z.object({
-  id: z.string().regex(/^[a-z0-9-]+$/),
-  state: z.string(),
-  label: z.string(),
-  note: z.string(),
-  rules: z.object(Object.fromEntries(RULE_KEYS.map((k) => [k, RuleSchema])) as Record<RuleKey, typeof RuleSchema>),
-});
-export type RuleSet = z.infer<typeof RuleSetSchema>;
+export type Rule = z.infer<typeof S.RuleSchema>;
+export type RuleSet = z.infer<typeof S.RuleSetSchema>;
 
 /** Validated in tests, so the app does not pay for parsing at start-up. */
 export const RULE_SETS = [lagos, lagosVi, other] as unknown as RuleSet[];

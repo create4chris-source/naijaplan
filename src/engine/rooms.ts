@@ -5,7 +5,7 @@ export interface RoomSpec { minArea: number; minSide: number; pref: number; maxA
 
 export const SPEC: Record<RoomType, RoomSpec> = {
   living: { minArea: 16, minSide: 3.6, pref: 26, maxArea: 40, maxAspect: 1.75 },
-  dining: { minArea: 10.8, minSide: 2.7, pref: 13.5, maxArea: 25, maxAspect: 1.95 },
+  dining: { minArea: 10.8, minSide: 2.7, pref: 13.5, maxArea: 21, maxAspect: 1.95 },
   kitchen: { minArea: 8, minSide: 2.4, pref: 12, maxArea: 17, maxAspect: 1.75 },
   master: { minArea: 13.5, minSide: 3.2, pref: 17.5, maxArea: 26, maxAspect: 1.6 },
   bedroom: { minArea: 10.8, minSide: 2.85, pref: 13, maxArea: 18.5, maxAspect: 1.55 },

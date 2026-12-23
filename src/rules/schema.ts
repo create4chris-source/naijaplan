@@ -1,0 +1,21 @@
+/** Validation for the rule files. Runs in the tests, so a mistake in a rule file fails the build. */
+import { z } from "zod";
+import { RULE_KEYS, type RuleKey } from "./index";
+
+export const RuleSchema = z.object({
+  value: z.number().nonnegative(),
+  unit: z.enum(["m", "m2", "ratio", "spaces"]),
+  status: z.enum(["verified", "unverified"]),
+  source: z.string().min(3),
+  url: z.url(),
+  checked: z.iso.date(),
+  note: z.string(),
+});
+
+export const RuleSetSchema = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/),
+  state: z.string(),
+  label: z.string(),
+  note: z.string(),
+  rules: z.object(Object.fromEntries(RULE_KEYS.map((k) => [k, RuleSchema])) as Record<RuleKey, typeof RuleSchema>),
+});

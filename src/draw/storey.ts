@@ -230,5 +230,5 @@ export function storeySheet(p: Plan, building: Building, s: Storey): Drawing {
   scaleBar(pen, box.x, foot, box.w > 7 ? 5 : 3, 0.27);
   northArrow(pen, box.x + box.w - 0.55, foot + 0.2, 0.5, (p.frontBearing + 180) % 360);
   pen.text(box.x + box.w / 2, box.y - 1.95, "ROAD SIDE", 0.25, { fill: INK.red, bold: true });
-  return { x0: box.x - 1.75, y0: foot - 0.55, x1: box.x + box.w + 1.15, y1: box.y + box.h + 1.15, prims: pen.prims, label: `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}` };
+  return { x0: box.x - 1.75, y0: foot - 0.85, x1: box.x + box.w + 1.15, y1: box.y + box.h + 1.15, prims: pen.prims, label: `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}` };
 }

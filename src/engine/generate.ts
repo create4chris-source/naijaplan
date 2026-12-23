@@ -6,7 +6,7 @@
  * 3. The most promising candidates get walls, doors, windows and site items, in both hands.
  * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
  */
-import { EXT, isBed, PLAN_VERSION, PlanSchema, r2, type Brief, type Building, type Plan, type Rect } from "./model";
+import { EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
 import { effectiveRules } from "@/rules";
 import { STAIR, sizeCost } from "./rooms";
 import { programFrom, type Program } from "./program";
@@ -232,7 +232,7 @@ function smallest(brief: Brief, lim: B.Limits) {
     for (const t of TEMPLATES[brief.houseType]) t.run(prog, free, (r) => { m = Math.min(m, get(r)); });
     return m;
   };
-  return { depth: min({ W: lim.W, D: 60 }, (r) => r.D), width: min({ W: 16, D: lim.D }, (r) => r.W) };
+  return { depth: min({ W: lim.W, D: 60 }, (r) => r.D), width: Math.min(min({ W: 8.5, D: lim.D }, (r) => r.W), min({ W: 16, D: lim.D }, (r) => r.W)) };
 }
 
 function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: boolean): { title: string; reasons: string[]; suggestions: Suggestion[] } {
@@ -286,5 +286,3 @@ function suggest(brief: Brief): Suggestion[] {
   for (const t of tries) { if (out.length >= 3) break; const s = t(); if (s) out.push(s); }
   return out;
 }
-
-export const parsePlan = (x: unknown) => PlanSchema.parse(x);

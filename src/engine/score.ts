@@ -8,7 +8,7 @@ export interface Metrics {
   /** Bedrooms and living rooms with windows on two sides. */
   crossVent: string[]; oneSided: string[];
   westBeds: string[]; generatorGap: number | null; wellGap: number | null;
-  wetGroups: number; wetRooms: number; sizeGap: number; perimeter: number; living: number; master: number; openGround: number; mechanical: string[];
+  wetGroups: number; wetRooms: number; sizeGap: number; perimeter: number; living: number; master: number; openGround: number; mechanical: string[]; streetBaths: string[];
 }
 
 export const isWest = (bearing: number) => Math.abs(((bearing - 270 + 540) % 360) - 180) <= 50;
@@ -46,8 +46,10 @@ export function measure(p: Plan): Metrics {
   const wallRun = main.storeys.reduce((t, s) => t + s.walls.filter((w) => w.exterior).reduce((u, w) => u + wallLength(w), 0), 0);
   const area = (t: string) => { const x = rooms.find(({ r }) => r.type === t); return x ? clearArea(x.s, x.r) : 0; };
   const mechanical = rooms.filter(({ r, s }) => (r.type === "bath" || r.type === "wc") && !s.windows.some((w) => w.roomId === r.id)).map(({ r }) => r.name);
+  // Bathroom windows on the street elevation are private enough at high level, but few people want them there.
+  const streetBaths = rooms.filter(({ r, s }) => r.type === "bath" && s.windows.some((w) => w.roomId === r.id && w.facing === p.frontBearing)).map(({ r }) => r.name);
   return {
-    builtUp: builtUpArea(p), footprint: footprintArea(p), hallShare: halls / enclosed, crossVent, oneSided, westBeds,
+    streetBaths, builtUp: builtUpArea(p), footprint: footprintArea(p), hallShare: halls / enclosed, crossVent, oneSided, westBeds,
     generatorGap: gen ? Math.min(...bedWindows.map((w) => gapBetween(gen, w))) : null,
     wellGap: well && dirty.length ? Math.min(...dirty.map((d) => gapBetween(well, d))) : null,
     wetGroups: paired, wetRooms: wet.length, sizeGap, perimeter: wallRun / enclosed, living: area("living"), master: area("master"),
@@ -61,9 +63,10 @@ export function scoreOf(m: Metrics, p: Plan): number {
   s -= Math.max(0, m.hallShare - 0.08) * 130;
   s -= Math.max(0, m.perimeter - 0.36) * 60;
   s -= (m.oneSided.length / Math.max(1, m.oneSided.length + m.crossVent.length)) * 12;
-  s -= m.westBeds.length * 4;
+  if (p.brief.northKnown) s -= m.westBeds.length * 4;
   s -= (1 - m.wetGroups / Math.max(1, m.wetRooms)) * 8;
   s -= m.mechanical.length * 4;
+  s -= m.streetBaths.length * 1.5;
   if (m.generatorGap !== null) s -= Math.max(0, 6 - m.generatorGap) * 1.2;
   // A house that swallows the plot leaves no room for water, drainage or later extension.
   const zone = buildable(p);
@@ -97,10 +100,11 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
       ["master", rank((x) => x.master, m, false) * 0.7, `A generous master bedroom of ${sq(m.master)}.`],
     ];
     const bad: [string, number, string][] = [
-      ["west", m.westBeds.length ? 1.5 : 0, `${list(m.westBeds)} ${m.westBeds.length > 1 ? "face" : "faces"} the hot west sun, so shade the windows with deep hoods, fins or trees.`],
+      ["west", m.westBeds.length && plan.brief.northKnown ? 1.5 : 0, `${list(m.westBeds)} ${m.westBeds.length > 1 ? "face" : "faces"} the hot west sun, so shade the windows with deep hoods, fins or trees.`],
       ["gen", m.generatorGap !== null && m.generatorGap < 5 ? 1.3 : 0, `The generator is only ${m.generatorGap?.toFixed(1)} m from a bedroom window, so it needs a soundproof housing.`],
       ["fan", m.mechanical.length ? 1.2 : 0, `${list(m.mechanical)} ${m.mechanical.length > 1 ? "have" : "has"} no window, so an extractor fan is needed.`],
       ["oneside", m.oneSided.length ? 0.6 + m.oneSided.length * 0.18 : 0, `${list(m.oneSided)} ${m.oneSided.length > 1 ? "have" : "has"} windows on one side only, so air moves less.`],
+      ["street", m.streetBaths.length ? 1 : 0, `${m.streetBaths.length > 1 ? `${m.streetBaths.length} bathrooms have` : "One bathroom has"} a high window facing the road.`],
       ["cost", rank((x) => x.builtUp, m, false) * 1.15, `The largest of these options at ${sq(m.builtUp)}, so it will cost the most to build.`],
       ["walls", k === "court" || k === "two-blocks" ? 0.95 : 0, "More outside walls and more roof edges than a plain box, so each square metre costs more."],
       ["hall", rank((x) => x.hallShare, m, false) * 0.9 + (m.hallShare > 0.12 ? 0.3 : 0), `More hall to build and clean: ${Math.round(m.hallShare * 100)}% of the floor area.`],
