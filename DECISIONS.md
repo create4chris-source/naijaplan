@@ -21,3 +21,8 @@ Choices made while building v0.1, with the reason for each.
 | Playwright pinned to 1.63.0 | Matches the browser on the build machine |
 | No analytics | Not asked for, and it would add weight and a privacy question |
 | Hosted on Cloudflare Pages, built from GitHub | The owner asked for Cloudflare and GitHub, and not Vercel |
+| Our own offline worker, about 90 lines, and no library | The site is a fixed list of files, so a list and a cache are enough |
+| Pages open from the phone first, and updates wait for a button | Fast on slow data, and a page never mixes two versions |
+| 3D is saved only when opened, asked for or installed | It is a third of the total download |
+| The update button drops the old worker after 4 seconds | A browser can hold back the switch while an old request is still open |
+| The build id comes from the source files | A change to the docs does not make phones download the app again |

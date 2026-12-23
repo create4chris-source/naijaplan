@@ -19,6 +19,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
+- Works with no network after the first visit, and installs on the home screen.
 - Says why when the rooms do not fit, and offers the closest brief that does.
 
 ## Quick start
@@ -44,6 +45,10 @@ Open http://localhost:3000. There are no keys or settings. `npm run build` write
 6. The best plan from each idea goes forward, and the top three are shown.
 
 It is plain TypeScript in [`src/engine`](src/engine). No AI model makes any dimension, and the same brief always gives the same plans. The 2D drawing, 3D view, areas and PDF are all worked out from one plan object in metres.
+
+## How offline use works
+
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 450 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 

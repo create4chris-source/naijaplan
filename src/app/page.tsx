@@ -9,6 +9,7 @@ import { encodeBrief } from "@/lib/share";
 import { facts } from "@/lib/schedule";
 import { DISCLAIMER, houseText, plotText, sqm } from "@/lib/words";
 import { START } from "@/components/BriefForm.defaults";
+import { OfflineCard } from "@/components/OfflineCard";
 import { Footer, Header, Main } from "@/components/Shell";
 import { buttonClass } from "@/components/buttons";
 import { Icon } from "@/components/icons";
@@ -63,6 +64,12 @@ export default function Home() {
             <div className="[&_svg]:mx-auto [&_svg]:h-[31rem] [&_svg]:w-full" dangerouslySetInnerHTML={svg(siteSheet(plan), "Site plan of the same house on its plot")} />
             <figcaption className="border-t border-rule px-1 pt-2 text-[0.95rem] text-soft">The same house on its plot. The dashed red line marks where you may build.</figcaption>
           </figure>
+        </section>
+
+        <section aria-labelledby="offline" className="border-t-[1.5px] border-ink py-12">
+          <h2 id="offline" className="text-4xl">It works with no network</h2>
+          <p className="mb-5 mt-4 max-w-prose text-lg">Open NaijaPlan once with data. After that you can draw plans, check them and make the PDF with no connection, even standing on the plot.</p>
+          <OfflineCard />
         </section>
 
         <section aria-labelledby="not" className="border-t-[1.5px] border-ink py-12">

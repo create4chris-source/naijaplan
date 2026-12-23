@@ -12,6 +12,13 @@
 10. Two audit rounds. Done, leftovers in docs/KNOWN_ISSUES.md
 11. Launch: public repository, live site, v0.1.0 tag. See PROGRESS.md
 
+## Version 0.2
+
+1. Offline use and installing on the phone. Done
+2. Naira cost estimate, with prices in dated data files like the rules
+3. Building budget split into phases
+4. Furnished interiors
+
 ## Where things are
 
 | Folder | What it holds |
@@ -22,4 +29,5 @@
 | `src/export` | PDF and image writers |
 | `src/three` | Turns a plan into 3D boxes and roofs |
 | `src/components`, `src/app` | Screens |
+| `src/lib/offline.ts`, `scripts/sw.template.js`, `scripts/offline.mjs` | Offline use, updates and installing |
 | `tests` | Unit tests, random briefs, browser journeys |

@@ -9,13 +9,14 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/offline.mjs",
     "start": "serve out -l 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "render": "tsx scripts/render-plans.ts",
+    "icons": "node scripts/icons.mjs",
     "pictures": "node scripts/pictures.mjs"
   },
   "dependencies": {

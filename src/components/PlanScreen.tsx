@@ -6,6 +6,7 @@ import { storeySheet } from "@/draw/storey";
 import { siteSheet } from "@/draw/site";
 import { facts, schedule } from "@/lib/schedule";
 import { newId, saveProject, toFile } from "@/lib/projects";
+import { check3d, checkForUpdate } from "@/lib/offline";
 import { shareUrl } from "@/lib/share";
 import { DISCLAIMER, houseText, nb, plotOther, plotText, sqft, sqm, stateText } from "@/lib/words";
 import { Button, Notice } from "./ui";
@@ -37,10 +38,10 @@ interface View3DProps { plan: Plan; roof: boolean; level: number; onFail: () => 
 /** The 3D code is large, so it is fetched on request. A dropped connection gets its own message and a retry. */
 function Lazy3D(props: View3DProps) {
   const [View, setView] = useState<ComponentType<View3DProps> | null>(null), [round, setRound] = useState(0), [bad, setBad] = useState(false);
-  useEffect(() => { let live = true; import("./Viewer3D").then((m) => { if (live) setView(() => m.default); }, () => { if (live) setBad(true); }); return () => { live = false; }; }, [round]);
+  useEffect(() => { let live = true; import("./Viewer3D").then((m) => { if (live) setView(() => m.default); void check3d(); }, () => { if (live) setBad(true); checkForUpdate(); }); return () => { live = false; }; }, [round]);
   if (View) return <Guard onFail={props.onFail}><View {...props} /></Guard>;
   return bad
-    ? <div role="alert" className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center"><p className="font-semibold">The 3D view did not finish downloading. Check your data connection.</p><Button onClick={() => { setBad(false); setRound(round + 1); }}>Try again</Button></div>
+    ? <div role="alert" className="grid h-full place-content-center justify-items-center gap-3 p-6 text-center"><p className="font-semibold">{navigator.onLine ? "The 3D view did not finish downloading. Check your data connection." : "The 3D view is not saved on this device yet. Open it once with a connection and it will work offline after that."}</p><Button onClick={() => { setBad(false); setRound(round + 1); }}>Try again</Button></div>
     : <div role="status" className="grid h-full place-items-center p-6 text-center font-semibold">Loading the 3D view. It is a bigger download, so we only fetch it when you ask.</div>;
 }
 
@@ -133,7 +134,7 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
   const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is full or not letting us save. Download the project file instead." }); };
   const url = () => shareUrl(origin(), brief, plan.concept.key);
   const copy = () => act("link", async () => { await navigator.clipboard.writeText(url()); return "Link copied. Anyone who opens it sees this plan."; });
-  const whatsapp = () => { const t = `${title}: ${houseText(brief)} on ${plotText(brief)}, ${sqm(f.builtUp)}. See the plan: ${url()}\n\nConcept design only. Not for construction or approval.`; window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener"); };
+  const whatsapp = () => { if (!navigator.onLine) { setMsg({ bad: true, text: "WhatsApp needs a connection to open from here. Copy the link and send it when you are back online." }); return; } const t = `${title}: ${houseText(brief)} on ${plotText(brief)}, ${sqm(f.builtUp)}. See the plan: ${url()}\n\nConcept design only. Not for construction or approval.`; window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener"); };
   const open3d = () => { if (!hasWebGL()) setNo3d(true); setTab("3d"); };
   const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name }));
 

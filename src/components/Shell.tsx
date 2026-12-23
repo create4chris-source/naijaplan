@@ -1,12 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DISCLAIMER } from "@/lib/words";
+import { Connection } from "./Connection";
 import { Mark } from "./icons";
 
 export const REPO = "https://github.com/create4chris-source/naijaplan";
 
 export function Header() {
   return (
+    <>
     <header className="border-b-[1.5px] border-ink bg-trace">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
         <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2 px-1 font-head text-xl font-semibold no-underline"><Mark size={24} /><span translate="no">NaijaPlan</span></Link>
@@ -16,6 +18,8 @@ export function Header() {
         </nav>
       </div>
     </header>
+    <Connection />
+    </>
   );
 }
 

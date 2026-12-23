@@ -37,6 +37,8 @@ export function SavedList() {
       </div>
       {error && <Notice tone="bad" role="alert" title="We could not open that file">{error}</Notice>}
       {gone && <div role="status" className="flex items-center justify-between gap-3 border-[1.5px] border-ink bg-sheet py-1 pl-4 pr-1"><p>Deleted {gone.name}.</p><Button look="quiet" onClick={() => { saveProject(gone); setGone(null); changed(); }}>Undo</Button></div>}
+      {/* Holds the space until the saved plans have been read, so the page does not jump. */}
+      {list === null && <div aria-hidden="true" className="h-[8.4rem]" />}
       {list?.length === 0 && <div className="border-[1.5px] border-dashed border-soft p-6"><p className="font-head text-xl font-semibold">Nothing saved yet</p><p className="mt-1 max-w-prose">Open any plan and press &quot;Save here&quot;. It will wait for you on this page.</p></div>}
       {!!list?.length && (
         <ul className="divide-y divide-rule border-y-[1.5px] border-ink">

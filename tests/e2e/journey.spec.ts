@@ -110,15 +110,18 @@ test("the 3D view opens, hides the roof and shows one floor", async ({ page }) =
   await expect(disclaimer(page)).toBeVisible();
 });
 
-test("a dropped connection while opening 3D can be retried", async ({ page }) => {
-  await openPlan(page);
-  await page.route(/\/_next\/static\/chunks\//, (r) => r.abort());
-  await page.getByRole("tab", { name: "3D" }).click();
-  await expect(page.getByText("The 3D view did not finish downloading.")).toBeVisible();
-  await page.unroute(/\/_next\/static\/chunks\//);
-  errors = [];
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.locator("[data-testid=viewer3d] canvas")).toBeVisible();
+test.describe("before the app is saved on the device", () => {
+  test.use({ serviceWorkers: "block" });
+  test("a dropped connection while opening 3D can be retried", async ({ page }) => {
+    await openPlan(page);
+    await page.route(/\/_next\/static\/chunks\//, (r) => r.abort());
+    await page.getByRole("tab", { name: "3D" }).click();
+    await expect(page.getByText("The 3D view did not finish downloading.")).toBeVisible();
+    await page.unroute(/\/_next\/static\/chunks\//);
+    errors = [];
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.locator("[data-testid=viewer3d] canvas")).toBeVisible();
+  });
 });
 
 test("without WebGL the 3D tab falls back to the 2D plan", async ({ page }) => {
