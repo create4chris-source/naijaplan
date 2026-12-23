@@ -18,7 +18,7 @@ export const viewport: Viewport = { themeColor: "#e6ebe6", width: "device-width"
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-NG" className={`${barlow.variable} ${semi.variable}`}>
+    <html lang="en-NG" className={`${barlow.variable} ${semi.variable}`} suppressHydrationWarning>
       <body>
         <a href="#main" className="sr-only z-50 bg-sheet px-4 py-3 font-semibold focus:not-sr-only focus:absolute">Skip to content</a>
         {children}

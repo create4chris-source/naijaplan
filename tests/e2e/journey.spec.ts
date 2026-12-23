@@ -123,9 +123,9 @@ test("zoom works by button, keyboard and double tap", async ({ page, hasTouch })
   const view = page.getByRole("group", { name: /Ground floor: / }), zoom = async () => Number(await view.getAttribute("data-zoom"));
   expect(await zoom()).toBeCloseTo(1, 1);
   await page.getByRole("button", { name: "Zoom in" }).click();
-  expect(await zoom()).toBeCloseTo(1.6, 1);
+  await expect.poll(zoom).toBeCloseTo(1.6, 1);
   await page.getByRole("button", { name: "Fit the whole drawing" }).click();
-  expect(await zoom()).toBeCloseTo(1, 1);
+  await expect.poll(zoom).toBeCloseTo(1, 1);
   await view.focus(); await page.keyboard.press("+"); await page.keyboard.press("ArrowRight");
   expect(await zoom()).toBeCloseTo(1.4, 1);
   await page.keyboard.press("0");
@@ -136,7 +136,7 @@ test("zoom works by button, keyboard and double tap", async ({ page, hasTouch })
 test("a half plot is refused with reasons, and a tight plot offers something that fits", async ({ page }) => {
   await page.goto("/design/#plan=1_30x120ft_b_n_lagos_b3_1_2_5");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too narrow for a detached house");
-  await expect(page.getByText(/3\.14 m/).first()).toBeVisible();
+  await expect(page.getByText(/3\.14\sm/).first()).toBeVisible();
   await page.goto("/design/#plan=1_40x80ft_b_n_lagos_b3_1_2_5");
   await expect(page.getByRole("heading", { name: "What would fit" })).toBeVisible();
   await page.getByRole("button", { name: /^Draw this/ }).first().click();
@@ -148,7 +148,8 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
   await page.getByRole("radio", { name: /Another size/ }).check({ force: true });
   await page.getByLabel("Along the road").fill("");
   await expect(page.getByText("Enter a number from 14 to 650.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Next: your house" })).toBeDisabled();
+  await page.getByRole("button", { name: "Next: your house" }).click();
+  await expect(page.getByLabel("Along the road")).toBeFocused();
   await page.getByLabel("Along the road").fill("62.5");
   await expect(page.locator("#plot-w-note")).toHaveText("19.05 m");
   await page.getByRole("radio", { name: "Metres", exact: true }).check({ force: true });

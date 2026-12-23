@@ -14,7 +14,7 @@ const NORTH = [["0", "Top of the page"], ["45", "Top right"], ["90", "Right"], [
 const MIN = { width: 4, depth: 6 }, MAX = { width: 200, depth: 300 };
 
 /** A number box that lets you clear it and retype, and only reports sensible values. */
-function NumberBox({ id, label, value, suffix, min, max, step = 0.01, note, onChange, onBad }: { id: string; label: string; value: number; suffix: string; min: number; max: number; step?: number; note?: string; onChange: (n: number) => void; onBad?: (bad: boolean) => void }) {
+function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id: string; label: string; value: number; suffix: string; min: number; max: number; note?: string; onChange: (n: number) => void }) {
   const [text, setText] = useState(String(value)), [seen, setSeen] = useState(value);
   if (seen !== value) { setSeen(value); if (Number(text) !== value) setText(String(value)); }
   const n = Number(text.replace(",", ".")), bad = !text.trim() || !Number.isFinite(n) || n < min - 1e-9 || n > max + 1e-9;
@@ -22,8 +22,8 @@ function NumberBox({ id, label, value, suffix, min, max, step = 0.01, note, onCh
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block font-semibold">{label}</label>
       <div className={`flex items-center rounded-sm border-[1.5px] bg-sheet focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-roof ${bad ? "border-oxide" : "border-soft"}`}>
-        <input id={id} inputMode="decimal" autoComplete="off" value={text} aria-invalid={bad} aria-describedby={`${id}-note`} step={step}
-          onChange={(e) => { const t = e.target.value; setText(t); const v = Number(t.replace(",", ".")), wrong = !t.trim() || !Number.isFinite(v) || v < min - 1e-9 || v > max + 1e-9; onBad?.(wrong); if (!wrong) { const r = Math.round(v * 100) / 100; setSeen(r); onChange(r); } }}
+        <input id={id} inputMode="decimal" autoComplete="off" value={text} aria-invalid={bad} aria-describedby={`${id}-note`}
+          onChange={(e) => { const t = e.target.value; setText(t); const v = Number(t.replace(",", ".")), wrong = !t.trim() || !Number.isFinite(v) || v < min - 1e-9 || v > max + 1e-9; if (!wrong) { const r = Math.round(v * 100) / 100; setSeen(r); onChange(r); } }}
           className="nums min-h-12 w-full min-w-0 bg-transparent px-3 text-lg outline-none" />
         <span className="pr-3 text-soft">{suffix}</span>
       </div>
@@ -32,11 +32,11 @@ function NumberBox({ id, label, value, suffix, min, max, step = 0.01, note, onCh
   );
 }
 
-function RulesBox({ brief, set, setBad }: { brief: Brief; set: (b: Brief) => void; setBad: (b: boolean) => void }) {
+function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   const rules = getRuleSet(brief.ruleSet), now = effectiveRules(brief), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
   const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides;
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
-  const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} onBad={setBad} />;
+  const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
     <div className={`rounded-sm border-[1.5px] p-4 ${sure && !edited ? "border-rule bg-sheet" : "border-amber bg-amber-tint"}`}>
       <p className="font-semibold">{edited ? "Using the figures you typed" : sure ? "Figures from the 2019 Lagos regulations" : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</p>
@@ -46,9 +46,9 @@ function RulesBox({ brief, set, setBad }: { brief: Brief; set: (b: Brief) => voi
         <summary className="flex min-h-12 items-center font-semibold underline underline-offset-4">Change these figures</summary>
         <p className="mb-3 text-[0.95rem]">Got the real figures from your planning office or estate? Type them here.</p>
         <div className="grid grid-cols-2 gap-3">{box("sb-front", "Front", s.front, "front")}{box("sb-rear", "Back", s.rear, "rear")}{box("sb-left", "Left", s.left, "left")}{box("sb-right", "Right", s.right, "right")}
-          <NumberBox id="sb-cover" label="Coverage limit" value={Math.round(now.maxCoverage * 1000) / 10} suffix="%" min={5} max={100} onChange={(n) => change({}, n / 100)} onBad={setBad} />
+          <NumberBox id="sb-cover" label="Coverage limit" value={Math.round(now.maxCoverage * 1000) / 10} suffix="%" min={5} max={100} onChange={(n) => change({}, n / 100)} />
         </div>
-        {edited && <Button className="mt-3" onClick={() => { const next = { ...brief }; delete next.ruleOverrides; set(next); setBad(false); }}>Go back to our figures</Button>}
+        {edited && <Button className="mt-3" onClick={() => { const next = { ...brief }; delete next.ruleOverrides; set(next); }}>Go back to our figures</Button>}
       </details>
     </div>
   );
@@ -57,9 +57,11 @@ function RulesBox({ brief, set, setBad }: { brief: Brief; set: (b: Brief) => voi
 export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, onDone }: { brief: Brief; set: (b: Brief) => void; confirmed: boolean; setConfirmed: (v: boolean) => void; step: number; setStep: (n: number) => void; onDone: () => void }) {
   const unit = brief.plot.unit, w = toUnit(brief.plot.width, unit), d = toUnit(brief.plot.depth, unit);
   const preset = PRESETS.findIndex(([a, b]) => Math.abs(brief.plot.width - a * FT) < 0.01 && Math.abs(brief.plot.depth - b * FT) < 0.01);
-  const [custom, setCustom] = useState(preset < 0), [bad, setBad] = useState(false);
+  const [custom, setCustom] = useState(preset < 0), form = useRef<HTMLFormElement>(null);
   const head = useRef<HTMLHeadingElement>(null), first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo({ top: 0 }); head.current?.focus({ preventScroll: true }); }, [step]);
+  /** Move on, unless a number needs fixing: then go to that number. */
+  const leave = (next: () => void) => { const wrong = form.current?.querySelector<HTMLElement>("[aria-invalid=true]"); if (wrong) wrong.focus(); else next(); };
   const size = (width: number, depth: number, u = unit) => set({ ...brief, plot: { kind: "rect", width, depth, unit: u } });
   const zone = zoneOf(brief), tight = zone.w < 5.33 || zone.h < 7;
   const max = brief.houseType === "bungalow" ? 4 : 5, min = brief.houseType === "bungalow" ? 1 : 3;
@@ -69,11 +71,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
 
   return (
     <div className="grid gap-8 pb-36 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12 lg:pb-16">
-      <form className="min-w-0" onSubmit={(e) => { e.preventDefault(); if (bad) return; if (step < 2) setStep(step + 1); else onDone(); }}>
+      <form className="min-w-0" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); leave(() => { if (step < 2) setStep(step + 1); else onDone(); }); }}>
         <ol className="mb-6 flex gap-1.5" aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s} className="min-w-0 flex-1">
-              <button type="button" disabled={i > step && bad} onClick={() => setStep(i)} aria-current={i === step ? "step" : undefined} className={`press flex min-h-12 w-full items-center border-t-[3px] pt-1 text-left text-[0.95rem] leading-tight ${i === step ? "border-ink font-semibold" : i < step ? "border-ink text-soft" : "border-rule text-soft"}`}>{s}</button>
+              <button type="button" onClick={() => leave(() => setStep(i))} aria-current={i === step ? "step" : undefined} className={`press flex min-h-12 w-full items-center border-t-[3px] pt-1 text-left text-[0.95rem] leading-tight ${i === step ? "border-ink font-semibold" : i < step ? "border-ink text-soft" : "border-rule text-soft"}`}>{s}</button>
             </li>
           ))}
         </ol>
@@ -81,14 +83,14 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
 
         {step === 0 && (
           <div className="space-y-7">
-            <Choice legend="Plot size" name="plot" cols="grid-cols-2 sm:grid-cols-4" value={custom ? -1 : preset} onChange={(v) => { setBad(false); if (v < 0) { setCustom(true); return; } setCustom(false); const [a, b] = PRESETS[v]!; size(a * FT, b * FT, "ft"); }}
+            <Choice legend="Plot size" name="plot" cols="grid-cols-2 sm:grid-cols-4" value={custom ? -1 : preset} onChange={(v) => { if (v < 0) { setCustom(true); return; } setCustom(false); const [a, b] = PRESETS[v]!; size(a * FT, b * FT, "ft"); }}
               options={[...PRESETS.map(([a, b], i) => ({ value: i as number, label: `${a} x ${b} ft`, sub: `${(a * FT).toFixed(2)} x ${(b * FT).toFixed(2)} m` })), { value: -1, label: "Another size", sub: "feet or metres" }]} />
             {custom && (
               <div className="space-y-4">
                 <Choice legend="Measured in" name="unit" value={unit} options={[{ value: "ft", label: "Feet" }, { value: "m", label: "Metres" }]} onChange={(u) => size(fromUnit(toUnit(brief.plot.width, u), u), fromUnit(toUnit(brief.plot.depth, u), u), u)} />
                 <div className="grid grid-cols-2 gap-3">
-                  <NumberBox key={`w${unit}`} id="plot-w" label="Along the road" value={w} suffix={unit} min={unit === "ft" ? 14 : MIN.width} max={unit === "ft" ? 650 : MAX.width} note={`${toUnit(brief.plot.width, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(fromUnit(n, unit), brief.plot.depth)} onBad={setBad} />
-                  <NumberBox key={`d${unit}`} id="plot-d" label="Front to back" value={d} suffix={unit} min={unit === "ft" ? 20 : MIN.depth} max={unit === "ft" ? 980 : MAX.depth} note={`${toUnit(brief.plot.depth, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(brief.plot.width, fromUnit(n, unit))} onBad={setBad} />
+                  <NumberBox key={`w${unit}`} id="plot-w" label="Along the road" value={w} suffix={unit} min={unit === "ft" ? 14 : MIN.width} max={unit === "ft" ? 650 : MAX.width} note={`${toUnit(brief.plot.width, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(fromUnit(n, unit), brief.plot.depth)} />
+                  <NumberBox key={`d${unit}`} id="plot-d" label="Front to back" value={d} suffix={unit} min={unit === "ft" ? 20 : MIN.depth} max={unit === "ft" ? 980 : MAX.depth} note={`${toUnit(brief.plot.depth, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(brief.plot.width, fromUnit(n, unit))} />
                 </div>
               </div>
             )}
@@ -100,7 +102,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={[{ value: "bottom", label: "Bottom" }, { value: "top", label: "Top" }, { value: "left", label: "Left" }, { value: "right", label: "Right" }]} />
             <div>
               <label htmlFor="north" className="mb-1 block font-semibold">Where does the north arrow point?</label>
-              <select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(e) => set({ ...brief, northKnown: e.target.value !== "", north: Number(e.target.value || 0) })} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3">
+              <select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(e) => set({ ...brief, northKnown: e.target.value !== "", north: Number(e.target.value || 0) })} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3 text-ink">
                 <option value="">I am not sure</option>
                 {NORTH.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 {brief.northKnown && !NORTH.some(([v]) => v === String(brief.north)) && <option value={brief.north}>{brief.north} degrees from the top</option>}
@@ -110,11 +112,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div className="space-y-3">
               <div>
                 <label htmlFor="state" className="mb-1 block font-semibold">Where is the land?</label>
-                <select id="state" value={brief.ruleSet} onChange={(e) => { const next = { ...brief, ruleSet: e.target.value }; delete next.ruleOverrides; set(next); setBad(false); }} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3">
+                <select id="state" value={brief.ruleSet} onChange={(e) => { const next = { ...brief, ruleSet: e.target.value }; delete next.ruleOverrides; set(next); }} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3 text-ink">
                   {STATE_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
-              <RulesBox key={brief.ruleSet} brief={brief} set={set} setBad={setBad} />
+              <RulesBox key={brief.ruleSet} brief={brief} set={set} />
             </div>
           </div>
         )}
@@ -143,8 +145,8 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t-[1.5px] border-ink bg-sheet px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2.5 lg:static lg:mt-10 lg:border-0 lg:bg-transparent lg:p-0">
           <p className="nums mb-2 truncate text-[0.95rem] text-soft lg:hidden" aria-live="polite"><strong className="font-semibold text-ink">{plotText(brief)}</strong>, {houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</p>
           <div className="flex gap-2">
-            {step > 0 && <Button onClick={() => setStep(step - 1)} aria-label="Back one step" className="px-3 lg:px-4"><Icon name="back" /></Button>}
-            <Button type="submit" look="main" disabled={bad} className="flex-1 text-lg lg:min-w-64 lg:flex-none">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
+            {step > 0 && <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="px-3 lg:px-4"><Icon name="back" /></Button>}
+            <Button type="submit" look="main" className="flex-1 text-lg lg:min-w-64 lg:flex-none">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
           </div>
         </div>
       </form>

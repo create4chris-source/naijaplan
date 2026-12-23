@@ -9,7 +9,7 @@ export function Header() {
   return (
     <header className="border-b-[1.5px] border-ink bg-trace">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4">
-        <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2 px-1 font-head text-xl font-semibold no-underline"><Mark size={24} />NaijaPlan</Link>
+        <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2 px-1 font-head text-xl font-semibold no-underline"><Mark size={24} /><span translate="no">NaijaPlan</span></Link>
         <nav aria-label="Main" className="flex items-center">
           <Link href="/saved/" className="flex min-h-12 items-center px-2.5 font-semibold underline-offset-4 hover:underline">Saved</Link>
           <Link href="/rules/" className="flex min-h-12 items-center px-2.5 font-semibold underline-offset-4 hover:underline">Rules</Link>

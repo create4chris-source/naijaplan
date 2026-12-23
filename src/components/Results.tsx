@@ -6,7 +6,7 @@ import { checkPlan, countChecks } from "@/engine/checks";
 import { storeySheet } from "@/draw/storey";
 import { toSvg } from "@/draw/svg";
 import { facts } from "@/lib/schedule";
-import { DISCLAIMER, houseText, plotText, plural, sqm, stateText } from "@/lib/words";
+import { DISCLAIMER, houseText, nb, plotText, plural, sqm, stateText } from "@/lib/words";
 import { Button, Notice } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon } from "./icons";
@@ -28,8 +28,8 @@ function Option({ plan, n, href }: { plan: Plan; n: number; href: string }) {
           <h2 className="text-2xl">{plan.concept.name}</h2>
           <p>{plan.concept.idea}</p>
           <dl className="space-y-2 text-[0.98rem]">
-            <div><dt className="font-semibold text-roof">Best feature</dt><dd>{plan.bestFeature}</dd></div>
-            <div><dt className="font-semibold text-oxide">Main compromise</dt><dd>{plan.compromise}</dd></div>
+            <div><dt className="font-semibold text-roof">Best feature</dt><dd>{nb(plan.bestFeature)}</dd></div>
+            <div><dt className="font-semibold text-oxide">Main compromise</dt><dd>{nb(plan.compromise)}</dd></div>
           </dl>
         </div>
         <dl className="nums grid grid-cols-[1fr_1fr_1.35fr] divide-x divide-rule border-t border-rule text-[0.95rem]">{cells.map(([k, v]) => <div key={k} className="min-w-0 px-3 py-2"><dt className="text-sm text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}</dl>
@@ -62,7 +62,7 @@ export function Results({ brief, result, confirmed, olderEngine, optionHref, onE
     <div className="max-w-2xl">
       <h1 className="text-3xl">{result.title}</h1>
       {line}
-      <ul className="mt-5 space-y-3">{result.reasons.map((r) => <li key={r} className="border-t border-rule pt-3">{r}</li>)}</ul>
+      <ul className="mt-5 space-y-3">{result.reasons.map((r) => <li key={r} className="border-t border-rule pt-3">{nb(r)}</li>)}</ul>
       {result.suggestions.length > 0 && (
         <section className="mt-8">
           <h2 className="text-2xl">What would fit</h2>

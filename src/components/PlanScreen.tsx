@@ -7,7 +7,7 @@ import { siteSheet } from "@/draw/site";
 import { facts, schedule } from "@/lib/schedule";
 import { newId, saveProject, toFile } from "@/lib/projects";
 import { shareUrl } from "@/lib/share";
-import { DISCLAIMER, houseText, plotOther, plotText, sqft, sqm, stateText } from "@/lib/words";
+import { DISCLAIMER, houseText, nb, plotOther, plotText, sqft, sqm, stateText } from "@/lib/words";
 import { Button, Notice } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
@@ -63,7 +63,7 @@ function Checks({ plan }: { plan: Plan }) {
           return (
             <li key={c.id} className="py-3">
               <div className="flex items-start justify-between gap-3"><h3 className="text-lg">{c.label}</h3><span className={`inline-flex shrink-0 items-center gap-1 rounded-sm px-2 py-0.5 text-[0.95rem] font-semibold ${s.look}`}><Icon name={s.icon} size={17} />{s.label}</span></div>
-              <p className="nums mt-0.5">{c.line}</p>
+              <p className="nums mt-0.5">{nb(c.line)}</p>
               {c.rule && (
                 <details className="text-[0.95rem]"><summary className="flex min-h-10 items-center text-soft underline underline-offset-4">{RULE_WORD[c.rule.status]}: where it comes from</summary>
                   <p>{c.rule.source}. {c.rule.note} Checked {c.rule.checked}. {c.rule.status !== "edited" && <a className="break-all underline" href={c.rule.url} rel="noreferrer" target="_blank">Open the source</a>}</p>
@@ -127,11 +127,11 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
   const open3d = () => { if (!hasWebGL()) setNo3d(true); setTab("3d"); };
   const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name }));
 
-  const tool = (label: string, icon: IconName, fn: () => void, key?: string) => <Button onClick={fn} disabled={!!busy && busy === key}><Icon name={icon} />{busy && busy === key ? "Working..." : label}</Button>;
+  const tool = (label: string, icon: IconName, fn: () => void, key?: string) => <Button onClick={fn} disabled={!!busy && busy === key}><Icon name={icon} />{busy && busy === key ? "Working…" : label}</Button>;
   return (
     <div>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="min-w-0"><h1 className="text-3xl">{plan.concept.name}</h1><p className="nums mt-1 text-soft">{houseText(brief)} on {plotText(brief)} ({plotOther(brief)}), {stateText(brief)}</p></div>
+        <div className="min-w-0"><h1 className="text-3xl">{plan.concept.name}</h1><p className="nums mt-1 text-soft">{houseText(brief)} on {plotText(brief)} ({nb(plotOther(brief))}), {stateText(brief)}</p></div>
         <div className="min-w-0">{others}</div>
       </div>
       {olderEngine && <div className="mb-4"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
@@ -167,15 +167,15 @@ export function PlanScreen({ plan, initialName, savedId, others, olderEngine }: 
           <h2 id="about" className="text-2xl">About this plan</h2>
           <p className="mt-2">{plan.concept.idea}</p>
           <dl className="nums mt-3 divide-y divide-rule border-y-[1.5px] border-ink">
-            {[["Best feature", plan.bestFeature], ["Main compromise", plan.compromise], ["Total built-up area", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`]].map(([k, v]) => <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5"><dt className="text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}
+            {[["Best feature", nb(plan.bestFeature)], ["Main compromise", nb(plan.compromise)], ["Total built-up area", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`]].map(([k, v]) => <div key={k} className="grid grid-cols-[8.5rem_1fr] gap-3 py-2.5"><dt className="text-soft">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>)}
           </dl>
           {plan.notes.map((n) => <p key={n} className="mt-2 text-soft">{n}</p>)}
         </section>
         <section aria-labelledby="take">
           <h2 id="take" className="text-2xl">Take it to your architect</h2>
           <label htmlFor="project-name" className="mb-1 mt-3 block font-semibold">Project name</label>
-          <input id="project-name" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3" />
-          <Button look="main" className="mt-3 w-full text-lg" onClick={pdf} disabled={busy === "PDF"}><Icon name="file" />{busy === "PDF" ? "Making the PDF..." : "Download PDF"}</Button>
+          <input id="project-name" value={name} maxLength={80} autoComplete="off" name="project" onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-sm border-[1.5px] border-soft bg-sheet px-3" />
+          <Button look="main" className="mt-3 w-full text-lg" onClick={pdf} disabled={busy === "PDF"}><Icon name="file" />{busy === "PDF" ? "Making the PDF…" : "Download PDF"}</Button>
           <button type="button" onClick={whatsapp} className={buttonClass("green", "mt-2 w-full")}><Icon name="chat" />Share on WhatsApp</button>
           <div className="mt-2 grid grid-cols-2 gap-2">{tool("Copy link", "link", copy, "link")}{tool("Save here", "save", save)}{tool("Image", "image", png, "image")}{tool("Project file", "folder", file, "project file")}</div>
           <p role={msg?.bad ? "alert" : "status"} className={`mt-3 min-h-6 font-semibold ${msg?.bad ? "text-oxide-deep" : "text-roof"}`}>{msg?.text}</p>

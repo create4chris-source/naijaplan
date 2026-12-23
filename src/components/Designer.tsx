@@ -29,10 +29,13 @@ function readDraft(): { brief: Brief; confirmed: boolean } {
   return { brief: START, confirmed: false };
 }
 
+const noop = () => {};
+
+/** The first step is part of the page itself, so it shows before the script arrives on a slow connection. */
 export function Designer() {
   // The address after # decides what is on screen, so Back, refresh and shared links all work.
   const hash = useSyncExternalStore(subscribe, readHash, () => null);
-  return hash === null ? <Main className="py-6"><div className="h-[70svh]" role="status"><span className="sr-only">Loading</span></div></Main> : <Loaded hash={hash} />;
+  return hash === null ? <Main className="first-form py-6"><BriefForm brief={START} set={noop} confirmed={false} setConfirmed={noop} step={0} setStep={noop} onDone={noop} /></Main> : <Loaded hash={hash} />;
 }
 
 function Loaded({ hash }: { hash: string }) {

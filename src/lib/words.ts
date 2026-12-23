@@ -36,3 +36,6 @@ export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;
 export const sqft = (n: number) => `${Math.round(n / 0.09290304).toLocaleString("en-GB")} sq ft`;
 const COMPASS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 export const compass = (deg: number) => COMPASS[Math.round(deg / 45) % 8]!;
+
+/** Keep a number and its unit on one line. */
+export const nb = (t: string) => t.replace(/(\d) (m²|m|sq ft|ft|cars?)(?=[\s.,)]|$)/g, "$1\u00a0$2");
