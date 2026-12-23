@@ -67,6 +67,7 @@ test("the form makes plans offline, and a file saved offline opens again", async
   await cut(page, site);
   await page.goto(`${site.url}/design/#plan=${CODE}`);
   await page.getByRole("link", { name: "Open plan 2" }).click();
+  await expect(page.getByRole("tab", { name: "Plan", exact: true })).toBeVisible();
   const name = await page.getByRole("heading", { level: 1 }).innerText();
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Project file" }).click()]);
   await page.goto(`${site.url}/saved/`);
