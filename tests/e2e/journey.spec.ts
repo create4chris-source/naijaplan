@@ -235,6 +235,33 @@ test("a family can ask for bigger rooms, and the plan shows it", async ({ page }
   await expect(page.getByText(/You asked for at least: living room 16 x 18.ft, master bedroom 14 x 14.ft/)).toBeVisible();
 });
 
+test("saved plans compare side by side, three at most", async ({ page }) => {
+  await page.goto("/saved/");
+  const compare = page.getByRole("button", { name: "Compare plans" });
+  for (const [i, code] of ["1_50x100ft_b_0_lagos_b3_1_2_5&o=front-back", "1_60x100ft_b_n_anambra_b3_2_2_5&o=front-back", "1_60x120ft_b_0_lagos_d4_1_2_5&o=spine", "1_60x120ft_b_0_lagos_b2_1_2_5&o=front-back"].entries()) {
+    await page.goto(`/design/#plan=${code}`);
+    if (i === 3) await page.getByLabel("Project name").fill("Mama's house");
+    await page.getByRole("button", { name: "Save here" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /saved/i }).first()).toBeVisible();
+    await page.goto("/saved/");
+    // One plan has nothing to be compared with.
+    await expect(compare).toHaveCount(i ? 1 : 0);
+  }
+  await compare.click();
+  const boxes = page.getByRole("checkbox"), go = page.getByRole("button", { name: /^Compare/ });
+  await expect(boxes).toHaveCount(4); await expect(go).toBeDisabled();
+  for (const i of [0, 1, 2]) await boxes.nth(i).check({ force: true });
+  await expect(boxes.nth(3)).toBeDisabled();
+  await page.getByRole("button", { name: "Compare 3 plans" }).click();
+  const table = page.getByRole("dialog").getByRole("table");
+  for (const row of ["House", "Plot", "Rules", "Living room", "Kitchen", "Master bedroom", "Rough building cost"]) await expect(table.getByRole("rowheader", { name: row, exact: true })).toBeVisible();
+  await expect(table.getByText("Anambra", { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => { const d = document.querySelector("dialog[open]")!; return d.scrollWidth - d.clientWidth; })).toBeLessThanOrEqual(0);
+  await table.getByRole("link").first().click();
+  await expect(page).toHaveURL(/#saved=/);
+  await expect(page.getByRole("tab", { name: "Checks" })).toBeVisible();
+});
+
 test("Anambra draws to its own sizes and parks beside the house", async ({ page }) => {
   await page.goto("/design/#plan=1_60x100ft_b_n_anambra_b3_2_2_5&o=front-back");
   await page.getByRole("tab", { name: "Checks" }).click();

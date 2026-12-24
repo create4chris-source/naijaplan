@@ -7,12 +7,15 @@ import { DRAW_FONT, toSvg } from "@/draw/svg";
 import type { Plan } from "@/engine/model";
 import { listProjects, newId, readProjectFile, removeProject, saveProject, type Project } from "@/lib/projects";
 import { houseText, plotText } from "@/lib/words";
-import { Button, Notice } from "./ui";
+import { Compare } from "./Compare";
+import { Button, Notice, Sheet } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon } from "./icons";
 
 let version = 0, snap: { v: number; list: Project[] } | null = null;
 const listeners = new Set<() => void>();
+const MOST = 3;
+const ROW = "press-tone flex min-w-0 flex-1 items-center gap-4 p-3 no-underline hover:bg-hover";
 const changed = () => { version++; listeners.forEach((f) => f()); };
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); if (!listeners.size) snap = null; }; };
 const read = () => { if (!snap || snap.v !== version) snap = { v: version, list: listProjects() }; return snap.list; };
@@ -20,6 +23,9 @@ const read = () => { if (!snap || snap.v !== version) snap = { v: version, list:
 export function SavedList() {
   const list = useSyncExternalStore<Project[] | null>(subscribe, read, () => null), router = useRouter();
   const [error, setError] = useState<string | null>(null), [gone, setGone] = useState<Project | null>(null), input = useRef<HTMLInputElement>(null);
+  /** Null while the list is a list. An array of ids while plans are being ticked for comparison. */
+  const [ticked, setTicked] = useState<string[] | null>(null), [show, setShow] = useState(false);
+  const chosen = (ticked ?? []).flatMap((id) => list?.find((p) => p.id === id) ?? []), full = chosen.length >= MOST;
   const openFile = async (f: File | undefined) => {
     if (!f) return;
     setError(null);
@@ -43,17 +49,46 @@ export function SavedList() {
       {/* Holds the space until the saved plans have been read, so the page does not jump. */}
       {list === null && <div aria-hidden="true" className="h-[8.5rem]" />}
       {list?.length === 0 && <div className="flex min-h-[8.5rem] items-center gap-5 rounded-sheet bg-raised p-5 shadow-rest"><svg viewBox="0 0 120 150" aria-hidden="true" className="h-24 shrink-0 text-line" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="9 7"><path d="M10 10h100v130H10zM10 60h55M65 10v90M65 100h45" /></svg><div><p className="text-xl font-bold tracking-tight">Nothing saved yet</p><p className="mt-1 text-muted">Open any plan and press &quot;Save here&quot;.</p></div></div>}
+      {!!list && list.length > 1 && (
+        <div className="flex min-h-12 items-center justify-between gap-3">
+          <p className="text-muted" aria-live="polite">{!ticked ? `${list.length} plans` : chosen.length < 2 ? "Tick two or three plans" : full ? "Three ticked, the most that fit" : "Two ticked"}</p>
+          {ticked ? <Button onClick={() => setTicked(null)}>Cancel</Button> : <Button onClick={() => { setTicked([]); setGone(null); }}><Icon name="table" />Compare plans</Button>}
+        </div>
+      )}
       {!!list?.length && (
         <ul className="space-y-3">
           {list.map((p) => (
-            <li key={p.id} className="flex items-center overflow-hidden rounded-sheet bg-raised pr-1 shadow-rest">
-              <Link href={`/design/#saved=${p.id}`} className="press-tone flex min-w-0 flex-1 items-center gap-4 p-3 no-underline hover:bg-hover"><Thumb plan={p.plan} /><span className="min-w-0"><span className="block truncate text-lg font-bold leading-snug tracking-tight">{p.name}</span><span className="nums block text-[0.9375rem] leading-snug text-muted">{houseText(p.plan.brief)} on {plotText(p.plan.brief)}</span><span className="nums block text-[0.9375rem] leading-snug text-muted">Saved {new Date(p.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></span></Link>
+            <li key={p.id} className={`flex items-center overflow-hidden rounded-sheet bg-raised shadow-rest ${ticked ? "" : "pr-1"}`}>
+              {ticked ? <Pick p={p} on={ticked.includes(p.id)} off={full && !ticked.includes(p.id)} flip={() => setTicked(ticked.includes(p.id) ? ticked.filter((x) => x !== p.id) : [...ticked, p.id])} /> : <>
+              <Link href={`/design/#saved=${p.id}`} className={ROW}><Thumb plan={p.plan} /><About p={p} /></Link>
               <Button look="quiet" aria-label={`Delete ${p.name}`} className="w-12 shrink-0 px-0" onClick={() => { removeProject(p.id); setGone(p); changed(); }}><Icon name="bin" /></Button>
+              </>}
             </li>
           ))}
         </ul>
       )}
+      {ticked && (
+        <div className="dock sticky bottom-0 z-10 -mx-4 bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over sm:mx-0 sm:rounded-sheet sm:pb-3">
+          <Button look="main" className="w-full" disabled={chosen.length < 2} onClick={() => setShow(true)}>{chosen.length < 2 ? "Compare" : `Compare ${chosen.length} plans`}</Button>
+        </div>
+      )}
+      <Sheet open={show && chosen.length > 1} onClose={() => setShow(false)} title={`Compare ${chosen.length} saved plans`}>
+        {show && chosen.length > 1 && <Compare items={chosen.map((p) => ({ id: p.id, name: p.name, idea: p.plan.concept.name, plan: p.plan, href: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/design/#saved=${p.id}` }))} />}
+      </Sheet>
     </div>
+  );
+}
+
+const About = ({ p }: { p: Project }) => <span className="min-w-0"><span className="block truncate text-lg font-bold leading-snug tracking-tight">{p.name}</span><span className="nums block text-[0.9375rem] leading-snug text-muted">{houseText(p.plan.brief)} on {plotText(p.plan.brief)}</span><span className="nums block text-[0.9375rem] leading-snug text-muted">Saved {new Date(p.savedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</span></span>;
+
+/** The whole row is the checkbox, so it is as easy to hit as the link it replaces. */
+function Pick({ p, on, off, flip }: { p: Project; on: boolean; off: boolean; flip: () => void }) {
+  return (
+    <label className={`${ROW} relative has-[:focus-visible]:outline-3 has-[:focus-visible]:-outline-offset-3 has-[:focus-visible]:outline-fg ${off ? "text-muted" : "cursor-pointer"}`}>
+      <input type="checkbox" checked={on} disabled={off} onChange={flip} className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-default" />
+      <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-control ${on ? "bg-fg text-page" : off ? "shadow-[inset_0_0_0_1.5px_var(--hairline)]" : "bg-raised shadow-[inset_0_0_0_1.5px_var(--edge)]"}`}>{on && <Icon name="tick" size={18} />}</span>
+      <Thumb plan={p.plan} /><About p={p} />
+    </label>
   );
 }
 

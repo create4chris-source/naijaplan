@@ -6,6 +6,7 @@ import { PlanSchema } from "@/engine/schema";
 import { validatePlan } from "@/engine/validate";
 import { SIZE_CHOICES, SIZED_ROOMS, type SizedRoom } from "@/engine/sizes";
 import { FT, type Brief, type Plan } from "@/engine/model";
+import { mainRooms } from "@/lib/schedule";
 import { decodeBrief, encodeBrief } from "@/lib/share";
 import { brief, type O } from "../briefs";
 import { fuzz } from "../fuzz";
@@ -43,6 +44,12 @@ describe("room sizes a family asks for", () => {
     expect(r.reasons.join(" ")).toContain("living room 20 x 22 ft");
     expect(r.suggestions[0]!.label).toBe("Use our usual size for the living room");
     expect(r.suggestions[0]!.brief.roomSizes).toEqual({ master: [12, 14] });
+  });
+  it("lists the same rooms for every plan, so two can sit side by side", () => {
+    const one = mainRooms(plans({ bedrooms: 1 })[0]!), four = mainRooms(plans({ w: 60, d: 120, houseType: "duplex", bedrooms: 4, extra: ["bq"] })[0]!);
+    expect(one.map((r) => r.label)).toEqual(four.map((r) => r.label)); expect(one[3]!.size).toBeNull();
+    // The boys' quarters room is the smallest bedroom on the plot, but it is not in the house.
+    for (const r of four) { const [a, b] = r.size!.split(" x ").map(Number); expect(a! * b!, r.label).toBeGreaterThan(7.9); expect(a!).toBeLessThanOrEqual(b!); }
   });
   it("leaves no trace on the next plan", () => {
     const plain = JSON.stringify(run({})); run({ roomSizes: { living: [18, 20], bedroom: [14, 16] } });

@@ -2,6 +2,17 @@
 
 Last updated 24 December 2026.
 
+## Comparing saved plans
+
+On the Saved page, people tick two or three plans and see them in one table: house, plot, rules, built-up area, main room sizes, checks and rough cost. The table on the results page has the room sizes too. What the plans share is left out. The work is on the `compare-plans` branch. It is not live: the owner has not approved it yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 153 of 153 |
+| Browser tests at 360, 390 and 1280 px | 75 of 75 |
+| First offline download | 598 KB |
+
 ## Asking for room sizes
 
 People can ask for a living room, kitchen, master bedroom or other bedrooms of at least a size they choose, in feet. Only plans that reach the sizes are shown. The sizes travel in the link and the project file, and appear in the checks and the PDF. Merged into `main` on 24 December 2026.

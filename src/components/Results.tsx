@@ -2,22 +2,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Result } from "@/engine/generate";
 import type { Brief, Plan } from "@/engine/model";
-import { checkPlan, countChecks } from "@/engine/checks";
 import { storeySheet } from "@/draw/storey";
 import { DRAW_FONT, toSvg } from "@/draw/svg";
 import { facts } from "@/lib/schedule";
-import { houseText, nb, plotText, plural, sqm, stateText } from "@/lib/words";
-import { useChoices } from "@/lib/costChoices";
-import { costText } from "./Cost";
+import { houseText, nb, plotText, sqm, stateText } from "@/lib/words";
+import { CheckCount, Compare } from "./Compare";
 import { Button, Notice, Sheet } from "./ui";
 import { Safety } from "./Shell";
 import { buttonClass } from "./buttons";
 import { Icon } from "./icons";
-
-export const CheckCount = ({ plan }: { plan: Plan }) => {
-  const c = useMemo(() => countChecks(checkPlan(plan)), [plan]);
-  return <><span className="whitespace-nowrap">{c.pass} pass</span>{c.warning > 0 && <>, <span className="whitespace-nowrap">{plural(c.warning, "warning")}</span></>}{c.fail > 0 && <>, <span className="whitespace-nowrap text-fail">{c.fail} fail</span></>}</>;
-};
 
 const bestOf = (p: Plan) => [["Best feature", p.bestFeature, "tick", "text-pass"], ["Main compromise", p.compromise, "minus", "text-warning"]] as const;
 
@@ -37,24 +30,6 @@ function Option({ plan, n, href, alone }: { plan: Plan; n: number; href: string;
         <a href={href} className={buttonClass("main", "mt-auto w-full")}>Open plan {n}</a>
       </div>
     </li>
-  );
-}
-
-/** One table for all the plans, with the rough cost, so the cards can stay short. */
-function Compare({ plans, hrefs }: { plans: Plan[]; hrefs: string[] }) {
-  const choices = useChoices(), all = plans.map((p) => ({ p, f: facts(p), cost: costText(p, choices) }));
-  const rows: [string, React.ReactNode[]][] = [
-    ["Built-up area", all.map((x) => sqm(x.f.builtUp))], ["Plot covered", all.map((x) => `${(x.f.coverage * 100).toFixed(0)}%`)],
-    ["Checks", all.map((x) => <CheckCount key="c" plan={x.p} />)], ["Rough building cost", all.map((x) => <span key="r" data-testid="compare-cost">{x.cost.range}</span>)],
-  ];
-  return (
-    <>
-      <table className="w-full table-fixed border-collapse text-left text-[0.9375rem] leading-snug">
-        <thead><tr className="align-bottom"><td className="w-[24%]" />{plans.map((p, i) => <th key={p.id} scope="col" className="px-1.5 pb-3 font-bold [overflow-wrap:anywhere]">{p.concept.name}<a href={hrefs[i]} className="link mt-1 flex min-h-11 items-center font-semibold">Open<span className="sr-only"> {p.concept.name}</span></a></th>)}</tr></thead>
-        <tbody>{rows.map(([k, v]) => <tr key={k} className="border-t border-hairline align-top"><th scope="row" className="py-3 pr-1.5 font-normal text-muted">{k}</th>{v.map((x, i) => <td key={i} className="px-1.5 py-3 font-semibold">{x}</td>)}</tr>)}</tbody>
-      </table>
-      <p className="mt-3 text-[0.9375rem] text-muted">{all[0]!.cost.basis}. A rough guide, not a quotation.</p>
-    </>
   );
 }
 
@@ -86,7 +61,7 @@ function Options({ plans, optionHref }: { plans: Plan[]; optionHref: (key: strin
             <button type="button" className={arrow} aria-label="Next plan" disabled={at === n - 1} onClick={() => go(at + 1)}><Icon name="next" /></button>
           </div>
           <Button className="ml-auto lg:ml-0" onClick={() => setCompare(true)}><Icon name="table" />Compare</Button>
-          <Sheet open={compare} onClose={() => setCompare(false)} title={`Compare the ${n} plans`}><Compare plans={plans} hrefs={hrefs} /></Sheet>
+          <Sheet open={compare} onClose={() => setCompare(false)} title={`Compare the ${n} plans`}><Compare items={plans.map((plan, i) => ({ id: plan.id, name: plan.concept.name, plan, href: hrefs[i]! }))} /></Sheet>
         </div>
       )}
     </>

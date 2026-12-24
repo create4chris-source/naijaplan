@@ -13,3 +13,11 @@ export function schedule(p: Plan): ScheduleFloor[] {
   })));
 }
 export const facts = (p: Plan) => ({ builtUp: builtUpArea(p), footprint: footprintArea(p), coverage: coverage(p), plot: p.plot.width * p.plot.depth });
+
+/** The rooms people judge a house by. The same list for every plan, so two plans can sit side by side. */
+export function mainRooms(p: Plan): { label: string; size: string | null }[] {
+  const all = p.buildings.find((b) => b.kind === "main")!.storeys.flatMap((s) => s.rooms.map((r) => { const c = clearRect(s, r); return { type: r.type, w: c.w, h: c.h }; }));
+  const pick = (type: string) => all.filter((r) => r.type === type).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  return ([["Living room", "living"], ["Kitchen", "kitchen"], ["Master bedroom", "master"], ["Smallest other bedroom", "bedroom"]] as const)
+    .map(([label, type]) => { const r = pick(type); return { label, size: r ? `${Math.min(r.w, r.h).toFixed(1)} x ${Math.max(r.w, r.h).toFixed(1)}` : null }; });
+}

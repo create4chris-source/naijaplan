@@ -23,6 +23,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Draws furniture at real sizes on the plan and in 3D, so you can see whether the bed and the sofas fit. You can hide it.
 - Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
+- Compares two or three saved plans side by side: rooms, plot, checks and rough cost.
 - Works with no network after the first visit, and installs on the home screen.
 - Says why when the rooms do not fit, and offers the closest brief that does.
 
