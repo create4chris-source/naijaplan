@@ -95,8 +95,14 @@ export const BriefSchema = z.object({
   roomSizes: z.object({ living: FeetPair, kitchen: FeetPair, master: FeetPair, bedroom: FeetPair }).partial().optional(),
 });
 
-/** One inside wall moved by hand. `by` is in centimetres, and more than zero makes `room` larger. */
+/** One wall moved by hand. `by` is in centimetres, and more than zero makes `room` larger. */
 export const MoveSchema = z.object({ level: z.number().int().min(0).max(3), room: z.string(), side: z.enum(["left", "right", "front", "back"]), by: z.number().int().min(-2000).max(2000) });
+
+/**
+ * One door placed by hand. `side` is the side of the first of its two rooms that it stands on, and `at` is how far its middle is
+ * from the start of that room's side, in centimetres, so the door keeps its place when a wall moves. `into` says which of the two rooms it opens into.
+ */
+export const DoorMoveSchema = z.object({ level: z.number().int().min(0).max(3), door: z.string(), side: z.enum(["left", "right", "front", "back"]), at: z.number().int().min(0).max(6000), hinge: z.enum(["start", "end"]).nullable(), into: z.union([z.literal(0), z.literal(1)]).nullable() });
 
 export const PlanSchema = z.object({
   version: z.literal(PLAN_VERSION),
@@ -114,9 +120,10 @@ export const PlanSchema = z.object({
   bestFeature: z.string(),
   compromise: z.string(),
   notes: z.array(z.string()),
-  /** Walls the family moved, and the house as it was drawn before, so they can go back. */
+  /** Walls and doors the family moved, and the house as it was drawn before, so they can go back. */
   edits: z.object({
-    moves: z.array(MoveSchema).min(1).max(200),
+    moves: z.array(MoveSchema).max(200),
+    doors: z.array(DoorMoveSchema).max(80).optional(),
     /** The stairs and the site are missing in files from before outside walls could move. They had not changed. */
     from: z.object({ storeys: z.array(StoreySchema).min(1), stairs: z.array(StairSchema).optional(), site: z.array(SiteItemSchema).optional(), score: num, bestFeature: z.string(), compromise: z.string(), notes: z.array(z.string()) }),
   }).optional(),

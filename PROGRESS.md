@@ -2,6 +2,21 @@
 
 Last updated 24 December 2026.
 
+## Placing doors
+
+"Move walls and doors" has a Walls and a Doors side. People pick a door from a list or tap it on the drawing. They slide it with the arrows or type how far it is from the corner, swap its hinge, or make it open the other way. A back door can go on another outside wall. The door always joins the same two rooms. Doors in the way move over, and the screen says so. The change goes into the link as `&d=`, and into the file, the saved plan, the PDF, 3D and the checks. It is on the branch `place-doors` and waits for the owner to approve it.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 181 of 181, with doors moved on plans from 24 random briefs |
+| Browser tests at 360, 390 and 1280 px | 87 of 87 |
+| 50 random briefs with no doors moved, before and after | The same plans, and the same result for every wall move |
+| axe scan of both sides at 320, 360, 390, 768 and 1280 px, and a phone held sideways | No findings |
+| First offline download | 617 KB, 5 KB more than before |
+
+Still to do: try it on a real phone.
+
 ## Moving outside walls
 
 "Move walls" now moves every wall except the stairs' own and a court's. Moving an outside wall makes the house larger or smaller. The whole flat face moves, with the floor above or below where the two stand on one line. The wall stops at the setback, the plot coverage limit and 3 m from the boys' quarters. Cars, tanks and the rest stay where they were if they still fit, and are set out again if not. Merged into `main` on 24 December 2026.

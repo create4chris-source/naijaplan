@@ -111,9 +111,9 @@ describe("moving walls", () => {
 
 describe("moved walls in links and files", () => {
   it("a link gives the same plan, wall for wall", () => {
-    const p = duplex(), m = anyMove(p, 15), q = go(p, [m]), code = new URL(shareUrl("https://x.ng", q.brief, q.concept.key, q.edits!.moves)).hash.split("&m=")[1]!;
+    const p = duplex(), m = anyMove(p, 15), q = go(p, [m]), code = new URL(shareUrl("https://x.ng", q.brief, q.concept.key, q.edits!)).hash.split("&m=")[1]!;
     expect(go(duplex(), decodeMoves(code)!)).toEqual(q);
-    expect(shareUrl("https://x.ng", p.brief, p.concept.key, [])).not.toContain("&m=");
+    expect(shareUrl("https://x.ng", p.brief, p.concept.key, { moves: [] })).not.toContain("&m=");
   });
   it("refuses codes that are not moves", () => {
     for (const x of ["", "0.kitchen.b", "0.kitchen.x.10", "9.kitchen.b.10", "0.kitchen.b.0", "0.kitchen.b.9999", "0.<b>.b.10", "0.kitchen.b.10_", Array(201).fill("0.a.l.1").join("_")]) expect(decodeMoves(x), x).toBeNull();
@@ -129,9 +129,9 @@ describe("moved walls in links and files", () => {
     expect((await readProjectFile(JSON.stringify(bad))).ok).toBe(false);
   });
   it("reads lengths the way people type them", () => {
-    for (const [t, n] of [["3.6", 3.6], ["3,60 m", 3.6], ["12 ft", 3.6576], ["12ft 6in", 3.81], ["12'6\"", 3.81], [" 4 M ", 4]] as const) expect(readLength(t), t).toBeCloseTo(n, 6);
+    for (const [t, n] of [["3.6", 3.6], ["3,60 m", 3.6], ["12 ft", 3.6576], ["12ft 6in", 3.81], ["12'6\"", 3.81], ["6 in", 0.1524], [" 4 M ", 4]] as const) expect(readLength(t), t).toBeCloseTo(n, 6);
     for (const t of ["", "abc", "-3", "3.6.1", "3 cm"]) expect(readLength(t), t).toBeNull();
-    expect(feet(3.6576)).toBe("12 ft"); expect(feet(3.81)).toBe("12 ft 6 in");
+    expect(feet(3.6576)).toBe("12 ft"); expect(feet(0.1)).toBe("4 in"); expect(feet(0)).toBe("0 ft"); expect(feet(3.81)).toBe("12 ft 6 in");
   });
 });
 

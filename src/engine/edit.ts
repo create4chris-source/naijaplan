@@ -5,7 +5,7 @@
  * smaller, and then the site plan is checked again too. What comes out must pass the same hard rules as a plan we drew.
  */
 import { carsBesideHouse, effectiveRules, sizeNeeds } from "@/rules";
-import { EPS, OPEN_AIR, r2, type Building, type Feature, type Move, type Plan, type Rect, type Room, type RoomType, type SiteItem, type Storey } from "./model";
+import { EPS, OPEN_AIR, r2, type Building, type Door, type DoorMove, type Feature, type Move, type Plan, type Rect, type Room, type RoomType, type SiteItem, type Storey } from "./model";
 import { buildable, builtUpArea, clearRect, mainBuilding, outerRects, overlaps } from "./geometry";
 import { drawTo, SPEC } from "./rooms";
 import { checkPlan } from "./checks";
@@ -30,6 +30,18 @@ export const roomLabel = (s: Storey, r: Room) => (r.servesRoom ? `${r.name} (${s
 /** A room's name in the middle of a sentence: "the dining room", "Bedroom 2", "the en-suite (Master bedroom)". */
 const said = (s: Storey, r: Room) => (/\d/.test(r.name) ? roomLabel(s, r) : `the ${r.type === "dining" ? "dining room" : r.name === "Visitors' WC" ? "visitors' WC" : roomLabel(s, r).replace(/^\w/, (c) => c.toLowerCase())}`);
 const upper = (t: string) => t.replace(/^\w/, (c) => c.toUpperCase());
+
+/** What people call a door: "Front door", "Kitchen back door", "Hall to Bedroom 2". Two that would sound the same get a number. */
+export function doorLabel(s: Storey, door: Door): string {
+  const name = (d: Door) => {
+    const [a, b] = d.between.map((id) => s.rooms.find((r) => r.id === id));
+    if (d.kind === "entrance") return "Front door";
+    if (!a || !b) return `${(a ?? b)?.name ?? "Outside"} ${d.kind === "sliding" ? "garden door" : "back door"}`;
+    return `${a.name} to ${b.servesRoom === a.id ? b.name : roomLabel(s, b)}`;
+  };
+  const mine = name(door), alike = s.doors.filter((d) => name(d) === mine).map((d) => d.id).sort();
+  return alike.length > 1 ? `${mine}, ${alike.indexOf(door.id) + 1} of ${alike.length}` : mine;
+}
 
 type Level = Pick<Storey, "level" | "rooms">;
 interface Run { /** Rooms that end at the wall, and rooms that start at it, floor by floor. */ before: Set<Room>; after: Set<Room>; outside: boolean }
@@ -167,24 +179,24 @@ const REASON: Record<string, (p: Plan, detail: string) => string> = {
  * The plan with these walls moved, always worked out from the first drawing, so a link that lists the moves gives the
  * same plan on any phone. When it cannot be done, `why` is one plain sentence.
  */
-export function moveWalls(p: Plan, wanted: Move[]): Moved {
+export function moveWalls(p: Plan, wanted: Move[], doors: DoorMove[] = p.edits?.doors ?? []): Moved {
   const base = original(p), moves = tidy(wanted);
-  if (!moves.length) return { ok: true, plan: base };
-  const first = mainBuilding(base).storeys, known = recent.get(first) ?? new Map<string, Moved>(), key = JSON.stringify(moves);
+  if (!moves.length && !doors.length) return { ok: true, plan: base };
+  const first = mainBuilding(base).storeys, known = recent.get(first) ?? new Map<string, Moved>(), key = JSON.stringify([moves, doors]);
   const had = known.get(key);
   if (had) return had;
-  const made = work(base, moves);
+  const made = work(base, moves, doors);
   if (known.size > 60) known.clear();
   recent.set(first, known.set(key, made));
   return made;
 }
 
 /** The one thing that can block a size and not the sizes past it. */
-const DOORS = "The doors would open into each other at that size.";
+export const DOORS = "The doors would open into each other at that size.";
 /** Results for the drawings in use. The screen asks for the same few again and again: the next tap out, and the one back. */
 const recent = new WeakMap<Storey[], Map<string, Moved>>();
 
-function work(base: Plan, moves: Move[]): Moved {
+function work(base: Plan, moves: Move[], doors: DoorMove[]): Moved {
   const set = effectiveRules(base.brief).set;
   drawTo(sizeNeeds(set));
   const main = mainBuilding(base);
@@ -195,11 +207,14 @@ function work(base: Plan, moves: Move[]): Moved {
     if (next.floors.some((f) => f.rooms.some((r) => r.shape.w < 0.5 || r.shape.h < 0.5))) return { ok: false, why: "That is further than the rooms beside it allow." };
     floors = next.floors; outside ||= next.outside;
   }
+  const named = doors.map((m) => { const s = main.storeys.find((q) => q.level === m.level), d = s?.doors.find((q) => q.id === m.door); return s && d && d.kind !== "sliding" ? doorLabel(s, d) : null; });
+  if (named.includes(null)) return { ok: false, why: "That door cannot move." };
   const storeys: Storey[] = [];
   for (const s of main.storeys) {
+    const placed = doors.filter((d) => d.level === s.level);
     const rooms = floors.find((f) => f.level === s.level)!.rooms;
-    if (rooms === s.rooms) { storeys.push(s); continue; }
-    const drawn = redraw(s, rooms, base.frontBearing);
+    if (rooms === s.rooms && !placed.length) { storeys.push(s); continue; }
+    const drawn = redraw(s, rooms, base.frontBearing, placed);
     if (!drawn.ok) {
       const ends = drawn.door?.map((id) => { const r = rooms.find((q) => q.id === id); return r ? said(s, r) : "outside"; });
       return { ok: false, why: ends ? `The door between ${ends[0]} and ${ends[1]} would not fit.` : DOORS };
@@ -218,11 +233,12 @@ function work(base: Plan, moves: Move[]): Moved {
   // The land comes first: "you must leave 3 m" explains more than what it does to the site plan.
   const early = outside && validatePlan(plan).find((v) => v.rule !== "site" && REASON[v.rule]);
   if (early) return { ok: false, why: REASON[early.rule]!(plan, early.detail) };
-  if (outside) { const r = settleSite(plan, base); if ("why" in r) return { ok: false, why: r.why }; plan = r.plan; }
+  const ways = (q: Storey[]) => JSON.stringify(q[0]!.doors.filter((d) => d.between.includes(null)).map((d) => [d.id, d.at]).sort());
+  if (outside || (doors.length && ways(storeys) !== ways(main.storeys))) { const r = settleSite(plan, base); if ("why" in r) return { ok: false, why: r.why }; plan = r.plan; }
   const touched = [...new Set(moves.map((m) => { const s = main.storeys.find((q) => q.level === m.level)!; return said(s, s.rooms.find((q) => q.id === m.room)!); }))];
   plan = {
-    ...plan, notes: [...plan.notes, `You moved ${outside ? "" : "inside "}walls after we drew this plan, to change ${list(touched)}.${outside ? ` The built-up area was ${Math.round(builtUpArea(base))} m² and is now ${Math.round(builtUpArea(plan))} m².` : ""}`],
-    edits: { moves, from: { storeys: main.storeys, stairs: main.stairs, site: base.site, score: base.score, bestFeature: base.bestFeature, compromise: base.compromise, notes: base.notes } },
+    ...plan, notes: [...plan.notes, ...(moves.length ? [`You moved ${outside ? "" : "inside "}walls after we drew this plan, to change ${list(touched)}.${outside ? ` The built-up area was ${Math.round(builtUpArea(base))} m² and is now ${Math.round(builtUpArea(plan))} m².` : ""}`] : []), ...(doors.length ? [`You placed ${doors.length > 1 ? "these doors" : "this door"} after we drew this plan: ${named.join(", ")}.`] : [])],
+    edits: { moves, ...(doors.length ? { doors } : {}), from: { storeys: main.storeys, stairs: main.stairs, site: base.site, score: base.score, bestFeature: base.bestFeature, compromise: base.compromise, notes: base.notes } },
   };
   const bad = validatePlan(plan)[0];
   if (bad) return { ok: false, why: REASON[bad.rule]?.(plan, bad.detail) ?? "That breaks one of our layout rules, such as room for a door to open." };

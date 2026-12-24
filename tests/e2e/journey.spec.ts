@@ -208,8 +208,8 @@ test("walls move by a tap or an exact size, and the change travels in the link, 
   await expect(room.locator("option").filter({ hasText: "Master bedroom," })).toHaveCount(1);
   await bench.getByRole("button", { name: "Done" }).click();
   await expect(bench).toBeHidden();
-  await expect(page.getByText("Walls moved. Press Save here to keep this plan.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("1 wall moved");
+  await expect(page.getByText("Plan changed. Press Save here to keep it.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("1 change");
   await expect(page.getByText("You moved inside walls after we drew this plan, to change the kitchen.")).toBeVisible();
 
   const kitchen = page.getByRole("row", { name: /^Kitchen/ });
@@ -262,10 +262,51 @@ test("an outside wall moves too, stops at the setback, and the site plan and the
   await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
 });
 
+test("a door slides, swaps its hinge and opens the other way, and the link keeps it", async ({ page, hasTouch }) => {
+  await openPlan(page);
+  await page.getByRole("button", { name: /^Move walls and doors/ }).click();
+  const bench = page.getByRole("dialog"), door = bench.getByLabel("Door", { exact: true }), away = bench.getByRole("textbox"), says = bench.getByRole("status"), undo = bench.getByRole("button", { name: "Undo" });
+  await bench.getByRole("button", { name: "Doors", exact: true }).click();
+  await door.selectOption({ label: "Kitchen to Store" });
+  const first = await away.inputValue(), plan = () => bench.locator("svg[role=img]").first().evaluate((e) => e.innerHTML), drawn = await plan();
+  await bench.getByRole("button", { name: "Move the door right" }).click();
+  await expect(away).not.toHaveValue(first);
+  await away.fill("1.50"); await away.press("Enter");
+  await expect(away).toHaveValue("1.50");
+  await away.fill("20"); await away.press("Enter");
+  await expect(says).toContainText("That is as far as the wall goes.");
+  await expect(bench.getByRole("button", { name: "Move the door right" })).toHaveAttribute("aria-disabled", "true");
+  await away.fill("1.50"); await away.press("Enter");
+  const opens = await says.innerText();
+  await bench.getByRole("button", { name: "Open other way" }).click();
+  await expect(says).not.toHaveText(opens);
+  await bench.getByRole("button", { name: "Swap hinge side" }).click();
+  // All of that was one door, so one Undo takes it back.
+  const changed = await plan();
+  await undo.click();
+  expect(await plan()).toBe(drawn);
+  await expect(undo).toBeDisabled();
+  await away.fill("1.50"); await away.press("Enter");
+  expect(await plan()).not.toBe(changed);
+  // Tapping a door on the drawing picks it.
+  const arc = (await bench.locator("svg[role=img] text", { hasText: "Foyer" }).first().boundingBox())!;
+  const at = { x: arc.x + arc.width / 2, y: arc.y + arc.height + 34 };
+  if (hasTouch) await page.touchscreen.tap(at.x, at.y); else await page.mouse.click(at.x, at.y);
+  await expect(door.locator("option:checked")).toHaveText("Front door");
+  await bench.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("You placed this door after we drew this plan: Kitchen to Store.")).toBeVisible();
+  await expect(page).toHaveURL(/&d=0\.kitchen-store\.b\.\d+\.[se][ab]$/);
+  const sheet = () => page.locator("#panel svg").first().evaluate((e) => e.innerHTML), kept = await sheet();
+  await page.reload();
+  expect(await sheet()).toBe(kept);
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
+});
+
 test("a link with walls that no longer fit says so, and a damaged one is refused", async ({ page }) => {
   await page.goto(`/design/#plan=${CODE}&o=spine&m=0.kitchen.b.900`);
-  await expect(page.getByText("The walls moved in this link no longer fit")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("Change room sizes");
+  await expect(page.getByText("The walls or doors moved in this link no longer fit")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Move walls/ })).not.toContainText("change");
   await page.goto("/");
   await page.goto(`/design/#plan=${CODE}&o=spine&m=nonsense`);
   await expect(page.getByText("This link is broken")).toBeVisible();

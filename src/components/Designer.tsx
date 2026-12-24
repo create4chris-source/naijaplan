@@ -1,8 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Brief, Move, Plan } from "@/engine/model";
+import type { Brief, Plan } from "@/engine/model";
 import { moveWalls } from "@/engine/edit";
-import { decodeBrief, decodeMoves, encodeBrief, normalise } from "@/lib/share";
+import { decodeBrief, decodeDoors, decodeMoves, encodeBrief, normalise, type Changes } from "@/lib/share";
 import { listProjects } from "@/lib/projects";
 import { useEngine } from "@/lib/useEngine";
 import { BriefForm } from "./BriefForm";
@@ -16,10 +16,10 @@ const DRAFT = "naijaplan.draft.v1";
 const subscribe = (f: () => void) => { window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); };
 const readHash = () => window.location.hash.slice(1);
 
-type Where = { at: "form"; step: number; seed: Brief | null } | { at: "results" | "plan"; brief: Brief; key: string | null; moves: Move[]; older: boolean } | { at: "saved"; id: string } | { at: "bad" };
+type Where = { at: "form"; step: number; seed: Brief | null } | { at: "results" | "plan"; brief: Brief; key: string | null; by: Required<Changes>; older: boolean } | { at: "saved"; id: string } | { at: "bad" };
 function parse(hash: string): Where {
   const q = new Map(hash.split("&").filter(Boolean).map((p) => { const i = p.indexOf("="); return i < 0 ? [p, ""] : [p.slice(0, i), decodeURIComponent(p.slice(i + 1))]; }) as [string, string][]);
-  if (q.has("plan")) { const d = decodeBrief(q.get("plan")!); if (!d) return { at: "bad" }; const key = q.get("o") ?? null, moves = key && q.has("m") ? decodeMoves(q.get("m")!) : []; if (!moves) return { at: "bad" }; return { at: key ? "plan" : "results", brief: d.brief, key, moves, older: d.olderEngine }; }
+  if (q.has("plan")) { const d = decodeBrief(q.get("plan")!); if (!d) return { at: "bad" }; const key = q.get("o") ?? null, moves = key && q.has("m") ? decodeMoves(q.get("m")!) : [], doors = key && q.has("d") ? decodeDoors(q.get("d")!) : []; if (!moves || !doors) return { at: "bad" }; return { at: key ? "plan" : "results", brief: d.brief, key, by: { moves, doors }, older: d.olderEngine }; }
   if (q.has("saved")) return { at: "saved", id: q.get("saved")! };
   const seed = q.has("from") ? (decodeBrief(q.get("from")!)?.brief ?? null) : null;
   return { at: "form", step: Math.min(2, Math.max(0, Number(q.get("step") ?? 1) - 1 || 0)), seed };
@@ -31,10 +31,10 @@ function readDraft(): { brief: Brief; confirmed: boolean } {
 
 const noop = () => {};
 
-/** The plan with the walls a link asks for. When they no longer fit, the plan as drawn, and a word about it. */
-function withMoves(plan: Plan, moves: Move[]): { plan: Plan; lost: boolean } {
-  if (!moves.length) return { plan, lost: false };
-  try { const r = moveWalls(plan, moves); if (r.ok) return { plan: r.plan, lost: false }; } catch { /* fall through to the plan as drawn */ }
+/** The plan with the walls and doors a link asks for. When they no longer fit, the plan as drawn, and a word about it. */
+function withMoves(plan: Plan, { moves, doors }: Required<Changes>): { plan: Plan; lost: boolean } {
+  if (!moves.length && !doors.length) return { plan, lost: false };
+  try { const r = moveWalls(plan, moves, doors); if (r.ok) return { plan: r.plan, lost: false }; } catch { /* fall through to the plan as drawn */ }
   return { plan, lost: true };
 }
 
@@ -80,7 +80,7 @@ function Loaded({ hash }: { hash: string }) {
   if (engine.status === "idle" || engine.status === "working") return <Main className="py-5"><Working /></Main>;
   if (engine.status === "error") return <Main className="py-10"><Notice tone="bad" role="alert" title="Something went wrong while drawing"><p>Your details are safe. Try again, and if it keeps failing, change one choice and draw again.</p><div className="flex flex-wrap gap-2"><Button look="main" onClick={retry}>Try again</Button><Button onClick={() => edit(0)}>Change my details</Button></div></Notice></Main>;
   const r = engine.result, drawn = where.at === "plan" && r.ok ? r.plans.find((p) => p.concept.key === where.key) : null;
-  if (drawn) { const { plan, lost } = withMoves(drawn, where.moves); return (
+  if (drawn) { const { plan, lost } = withMoves(drawn, where.by); return (
     <Main className="pb-6 pt-1 lg:pt-4">
       <PlanScreen key={`${plan.id}${code}${visit}`} plan={plan} lostWalls={lost} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
     </Main>

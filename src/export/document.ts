@@ -154,7 +154,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
   }
 
   // Frame and title block, last, because each sheet shows the total.
-  const url = shareUrl(o.origin, b, p.concept.key, p.edits?.moves);
+  const url = shareUrl(o.origin, b, p.concept.key, p.edits);
   const date = o.date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
   pages.forEach(({ page: g, title, scale }, i) => {
     g.rect(M, M, W - 2 * M, H - 2 * M, { stroke: INK, width: 1 });

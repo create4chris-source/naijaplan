@@ -41,6 +41,7 @@ export type Setbacks = z.infer<typeof S.SetbacksSchema>;
 export type Brief = z.infer<typeof S.BriefSchema>;
 export type Plan = z.infer<typeof S.PlanSchema>;
 export type Move = z.infer<typeof S.MoveSchema>;
+export type DoorMove = z.infer<typeof S.DoorMoveSchema>;
 
 export const FT = 0.3048;
 export const r2 = (n: number) => Math.round(n * 100) / 100;

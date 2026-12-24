@@ -41,12 +41,14 @@ export const compass = (deg: number) => COMPASS[Math.round(deg / 45) % 8]!;
 export const nb = (t: string) => t.replace(/(\d) (m²|m|sq ft|ft|cars?)(?=[\s.,)]|$)/g, "$1\u00a0$2");
 
 /** "13 ft 2 in" */
-export const feet = (metres: number) => { const i = Math.round(metres / 0.0254); return `${Math.floor(i / 12)} ft${i % 12 ? ` ${i % 12} in` : ""}`; };
-/** A length someone typed, in metres: "3.6", "3,60 m", "12 ft", "12ft 6in" or 12'6". Null when it is not a length. */
+export const feet = (metres: number) => { const i = Math.round(metres / 0.0254); return i > 0 && i < 12 ? `${i} in` : `${Math.floor(i / 12)} ft${i % 12 ? ` ${i % 12} in` : ""}`; };
+/** A length someone typed, in metres: "3.6", "3,60 m", "12 ft", "12ft 6in" or 12'6" or "6 in". Null when it is not a length. */
 export function readLength(text: string): number | null {
   const t = text.trim().toLowerCase().replace(",", ".");
   const m = /^(\d+(?:\.\d+)?)\s*(?:m|metres?)?$/.exec(t);
   if (m) return Number(m[1]);
+  const n = /^(\d+(?:\.\d+)?)\s*(?:in|inch|inches|"|\u201d)$/.exec(t);
+  if (n) return Number(n[1]) * 0.0254;
   const f = /^(\d+(?:\.\d+)?)\s*(?:ft|feet|foot|'|\u2019)\s*(?:(\d+(?:\.\d+)?)\s*(?:in|inch|inches|"|\u201d)?)?$/.exec(t);
   return f ? (Number(f[1]) * 12 + Number(f[2] ?? 0)) * 0.0254 : null;
 }

@@ -2,7 +2,7 @@
  * A brief as a short code for links: 1_50x100ft_b_0_lagos_b3_1_2_5
  * The engine always gives the same plans for the same brief, so the link only needs the brief.
  */
-import { FEATURES, FT, type Brief, type Feature, type Move } from "@/engine/model";
+import { FEATURES, FT, type Brief, type DoorMove, type Feature, type Move } from "@/engine/model";
 import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
@@ -97,5 +97,20 @@ export function decodeMoves(code: string): Move[] | null {
   return out;
 }
 
-export const planHash = (brief: Brief, concept?: string, moves?: Move[]) => `#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}${concept && moves?.length ? `&m=${encodeMoves(moves)}` : ""}`;
-export const shareUrl = (origin: string, brief: Brief, concept?: string, moves?: Move[]) => `${origin}/design/${planHash(brief, concept, moves)}`;
+/** Doors placed by hand: 0.hall-bed2.r.145.sa is floor, the two rooms, side, centimetres, then hinge at the start or end, and which room it opens into. */
+export const encodeDoors = (doors: DoorMove[]) => doors.map((d) => `${d.level}.${d.door.replace(/^d-/, "")}.${d.side[0]}.${d.at}.${d.hinge?.[0] ?? "n"}${d.into === null ? "n" : "ab"[d.into]}`).join("_");
+export function decodeDoors(code: string): DoorMove[] | null {
+  const parts = code.split("_"), out: DoorMove[] = [];
+  if (parts.length > 80) return null;
+  for (const p of parts) {
+    const q = /^([0-3])\.([a-zA-Z0-9-]{3,60})\.([lrfb])\.(\d{1,4})\.([sen])([abn])$/.exec(p), at = Number(q?.[4]);
+    if (!q || at > 6000) return null;
+    out.push({ level: Number(q[1]), door: `d-${q[2]}`, side: WALL_SIDES[q[3] as keyof typeof WALL_SIDES], at, hinge: q[5] === "s" ? "start" : q[5] === "e" ? "end" : null, into: q[6] === "a" ? 0 : q[6] === "b" ? 1 : null });
+  }
+  return new Set(out.map((d) => `${d.level} ${d.door}`)).size === out.length ? out : null;
+}
+
+/** What people changed by hand on a plan. */
+export interface Changes { moves: Move[]; doors?: DoorMove[] }
+export const planHash = (brief: Brief, concept?: string, by?: Changes) => `#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}${concept && by?.moves.length ? `&m=${encodeMoves(by.moves)}` : ""}${concept && by?.doors?.length ? `&d=${encodeDoors(by.doors)}` : ""}`;
+export const shareUrl = (origin: string, brief: Brief, concept?: string, by?: Changes) => `${origin}/design/${planHash(brief, concept, by)}`;

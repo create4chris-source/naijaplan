@@ -7,8 +7,8 @@ import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from
 const thin = { stroke: INK.line, width: 0.022 };
 const hair = { stroke: INK.soft, width: 0.014 };
 
-/** What is being changed: the room, and the walls that will move. */
-export interface Mark { room: string; walls: string[] }
+/** What is being changed: a room and the walls that will move, or a door. */
+export interface Mark { room?: string; walls?: string[]; door?: string }
 
 function fills(pen: Pen, s: Storey, picked?: string) {
   for (const r of s.rooms) {
@@ -23,13 +23,14 @@ function fills(pen: Pen, s: Storey, picked?: string) {
   }
 }
 
-function doorMark(pen: Pen, d: Door, t: number) {
+function doorMark(pen: Pen, d: Door, t: number, hot = false) {
+  const ink = hot ? INK.red : INK.line, bold = hot ? 1.7 : 1;
   const along = d.axis === "x", h = d.width / 2;
   const P = (q: number, off: number): [number, number] => (along ? [d.at.x + q, d.at.y + off] : [d.at.x + off, d.at.y + q]);
   const hole = (fill: string) => pen.poly([P(-h, -t / 2 - 0.005), P(h, -t / 2 - 0.005), P(h, t / 2 + 0.005), P(-h, t / 2 + 0.005)], { fill });
-  hole(INK.paper);
+  hole(hot ? INK.picked : INK.paper);
   if (d.kind === "opening") {
-    for (const o of [-t / 2, t / 2]) pen.poly([P(-h, o), P(h, o)], { ...hair, dash: [0.12, 0.1] }, false);
+    for (const o of [-t / 2, t / 2]) pen.poly([P(-h, o), P(h, o)], { stroke: hot ? INK.red : hair.stroke, width: hair.width * (hot ? 4 : 1), dash: [0.12, 0.1] }, false);
     return;
   }
   if (d.kind === "sliding") {
@@ -43,14 +44,14 @@ function doorMark(pen: Pen, d: Door, t: number) {
     // Hinge at `hinge`, closed leaf points towards the middle of the opening.
     const [x, y] = P(hinge, (dir * t) / 2), sign = hinge < 0 ? 1 : -1;
     const tip = P(hinge, (dir * t) / 2 + dir * len);
-    pen.line(x, y, tip[0], tip[1], { stroke: INK.line, width: 0.045 });
+    pen.line(x, y, tip[0], tip[1], { stroke: ink, width: 0.045 * bold });
     const closed = along ? (sign > 0 ? 0 : 180) : sign > 0 ? 90 : 270;
     const open = along ? (dir > 0 ? 90 : 270) : dir > 0 ? 0 : 180;
     const a0 = closed;
     let a1 = open;
     if (a1 - a0 > 180) a1 -= 360;
     if (a0 - a1 > 180) a1 += 360;
-    pen.arc(x, y, len, Math.min(a0, a1), Math.max(a0, a1), hair);
+    pen.arc(x, y, len, Math.min(a0, a1), Math.max(a0, a1), hot ? { stroke: ink, width: 0.03 } : hair);
   };
   if (d.kind === "entrance") { leaf(-h, h); leaf(h, h); }
   else leaf(d.swing.hinge === "start" ? -h : h, d.width);
@@ -143,7 +144,10 @@ function label(pen: Pen, s: Storey, r: Room, items: Item[]) {
 /** Draw one floor's building without the sheet around it. `loose` adds furniture to the fittings. */
 export function drawFloor(pen: Pen, b: Building, s: Storey, detail: boolean, loose = false, mark?: Mark) {
   fills(pen, s, mark?.room);
-  const hot = (w: Storey["walls"][number]) => !!mark?.walls.includes(w.id);
+  // Under the walls, so the drawing stays whole.
+  const door = s.doors.find((d) => d.id === mark?.door);
+  if (door) pen.circle(door.at.x, door.at.y, Math.max(1, door.width / 2 + 0.35), { fill: INK.picked });
+  const hot = (w: Storey["walls"][number]) => !!mark?.walls?.includes(w.id);
   const items = detail ? furnish(s).filter((i) => loose || !i.loose) : [];
   for (const i of items) drawItem(pen, i);
   for (const w of mark ? [...s.walls].sort((a, b) => Number(hot(a)) - Number(hot(b))) : s.walls) {
@@ -156,7 +160,7 @@ export function drawFloor(pen: Pen, b: Building, s: Storey, detail: boolean, loo
     pen.rect(x ? w.at.x - h : w.at.x - t, x ? w.at.y - t : w.at.y - h, x ? w.width : 2 * t, x ? 2 * t : w.width, { fill: INK.paper, ...thin });
     if (x) pen.line(w.at.x - h, w.at.y, w.at.x + h, w.at.y, thin); else pen.line(w.at.x, w.at.y - h, w.at.x, w.at.y + h, thin);
   }
-  for (const d of s.doors) doorMark(pen, d, s.walls.find((w) => w.id === d.wallId)!.thickness);
+  for (const d of mark?.door ? [...s.doors].sort((a, b) => Number(a.id === mark.door) - Number(b.id === mark.door)) : s.doors) doorMark(pen, d, s.walls.find((w) => w.id === d.wallId)!.thickness, d.id === mark?.door);
   if (detail) { stairs(pen, b, s); for (const r of s.rooms) label(pen, s, r, loose ? items.filter((i) => i.room === r.id) : []); }
 }
 
