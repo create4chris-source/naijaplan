@@ -1,10 +1,10 @@
 /** Validation for the rule files. Runs in the tests, so a mistake in a rule file fails the build. */
 import { z } from "zod";
-import { RULE_KEYS, type RuleKey } from "./index";
+import { EXTRA_KEYS, RULE_KEYS, type ExtraKey, type RuleKey } from "./index";
 
 export const RuleSchema = z.object({
   value: z.number().nonnegative(),
-  unit: z.enum(["m", "m2", "ratio", "spaces"]),
+  unit: z.enum(["m", "m2", "ratio", "spaces", "toilets"]),
   status: z.enum(["verified", "unverified"]),
   source: z.string().min(3),
   url: z.url(),
@@ -19,5 +19,8 @@ export const RuleSetSchema = z.object({
   /** The document the verified figures come from, as it reads after "Figures from". */
   regulation: z.string().optional(),
   note: z.string(),
-  rules: z.object(Object.fromEntries(RULE_KEYS.map((k) => [k, RuleSchema])) as Record<RuleKey, typeof RuleSchema>),
+  rules: z.object({
+    ...(Object.fromEntries(RULE_KEYS.map((k) => [k, RuleSchema])) as Record<RuleKey, typeof RuleSchema>),
+    ...(Object.fromEntries(EXTRA_KEYS.map((k) => [k, RuleSchema.optional()])) as Record<ExtraKey, z.ZodOptional<typeof RuleSchema>>),
+  }).strict(),
 });

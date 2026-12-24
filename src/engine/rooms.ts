@@ -1,5 +1,5 @@
 /** Room sizes the engine aims for. Clear internal metres. Minimums meet the Lagos figures and add comfort. */
-import type { RoomType } from "./model";
+import { EXT, type RoomType } from "./model";
 
 export interface RoomSpec { minArea: number; minSide: number; pref: number; maxArea: number; maxAspect: number }
 
@@ -26,17 +26,59 @@ export const SPEC: Record<RoomType, RoomSpec> = {
   court: { minArea: 6, minSide: 2.2, pref: 16, maxArea: 90, maxAspect: 5 },
 };
 
-/** Hall width on centre lines: 1.2 m clear. */
-export const HALL = 1.35;
+/** Hall width on centre lines: 1.2 m clear, or more where the state asks for it. */
+export let HALL = 1.35;
 /** Wall allowance between a centre-line size and the clear size. Covers one outside and one inside wall. */
 export const WALL_ALLOW = 0.19;
 /** U-shaped stair cell on centre lines: 2.25 m clear for two 1.05 m flights and a gap. */
 export const STAIR_W = 2.4;
 export const STAIR_MIN_RUN = 3.5;
 
-export const STAIR = { floorToFloor: 3.15, risers: 18, going: 0.27, ceiling: 3.0 };
+export let STAIR = { floorToFloor: 3.15, risers: 18, going: 0.27, ceiling: 3.0 };
 
 const up5 = (n: number) => Math.ceil(n * 20 - 1e-6) / 20;
+/** The least a state allows. Zero means it says nothing. */
+export interface SizeNeeds {
+  room: { area: number; side: number }; kitchen: { area: number; side: number }; store: { area: number; side: number };
+  bath: number; wc: number; hall: number; tread: number; ceiling: number;
+}
+const BASE = { spec: { ...SPEC }, hall: HALL, stair: STAIR };
+const MAIN: RoomType[] = ["living", "dining", "master", "bedroom", "study", "prayer", "lounge"];
+const forget: (() => void)[] = [];
+/** Sizes worked out for one state must not be reused for the next. */
+export const onNewSizes = (f: () => void) => { forget.push(f); };
+let current = "";
+
+/**
+ * Raise our own sizes to what the state asks. Never lowers them, so a state with looser rules
+ * than ours still gets comfortable rooms. Called at the start of every run: the engine is synchronous.
+ */
+export function drawTo(n: SizeNeeds) {
+  const key = JSON.stringify(n);
+  if (key === current) return;
+  current = key;
+  const raise = (t: RoomType, area: number, side = 0) => {
+    const b = BASE.spec[t], minArea = area > b.minArea ? area + 0.05 : b.minArea, minSide = side > b.minSide ? side + 0.01 : b.minSide;
+    SPEC[t] = { ...b, minArea, minSide, pref: Math.max(b.pref, minArea), maxArea: Math.max(b.maxArea, minArea > b.minArea ? minArea * 1.4 : 0, minSide > b.minSide ? minSide * 4.6 : 0) };
+  };
+  for (const t of MAIN) raise(t, n.room.area, n.room.side);
+  raise("kitchen", n.kitchen.area, n.kitchen.side); raise("store", n.store.area, n.store.side); raise("bath", n.bath); raise("wc", n.wc);
+  // A hall can have an outside wall on both sides, where it links two blocks.
+  HALL = Math.max(BASE.hall, up5(n.hall + EXT));
+  const ceiling = Math.max(BASE.stair.ceiling, up5(n.ceiling)), slab = BASE.stair.floorToFloor - BASE.stair.ceiling;
+  STAIR = { ...BASE.stair, ceiling, floorToFloor: Math.round((ceiling + slab) * 100) / 100, going: Math.max(BASE.stair.going, n.tread) };
+  lengthCache.clear();
+  for (const f of forget) f();
+}
+
+/** True where the state asks for a larger room than we would draw. */
+export const raised = (t: RoomType) => SPEC[t].minArea > BASE.spec[t].minArea;
+/** Keep a row short, unless the state's sizes mean it has to be longer. */
+export const cap = (r: Range, longest: number, t: RoomType) => { const m = Math.min(r.max, longest); return raised(t) ? Math.max(r.min, m) : m; };
+
+/** Narrowest centre-line width a room can take. */
+export const leastWidth = (t: RoomType) => up5(SPEC[t].minSide + WALL_ALLOW);
+
 const dn5 = (n: number) => Math.floor(n * 20 + 1e-6) / 20;
 
 export interface Range { min: number; pref: number; max: number }

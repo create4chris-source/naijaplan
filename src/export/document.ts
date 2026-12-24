@@ -1,7 +1,6 @@
 /** The PDF pack: site plan, floor plans, room schedule, rough cost, checks and assumptions, on A4. */
 import type { Plan } from "@/engine/model";
 import { checkPlan } from "@/engine/checks";
-import { STAIR } from "@/engine/rooms";
 import { siteSheet } from "@/draw/site";
 import { storeySheet } from "@/draw/storey";
 import type { Drawing } from "@/draw/list";
@@ -138,7 +137,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
       `Setbacks used: ${S.front} m front, ${S.rear} m rear, ${S.left} m left, ${S.right} m right. Coverage limit used: ${Math.round(p.maxCoverage * 100)}%.`,
       `Rules used: ${rules.set.label}. ${rules.set.note}`,
       ...(b.northKnown ? [] : ["North was not set, so sun and breeze have not been judged."]),
-      `Walls drawn at 225 mm outside and 150 mm inside. Ceilings ${STAIR.ceiling.toFixed(1)} m.${b.houseType === "duplex" ? ` Stairs drawn with ${STAIR.risers} risers of ${Math.round((STAIR.floorToFloor / STAIR.risers) * 1000)} mm and ${STAIR.going * 1000} mm treads.` : ""}`,
+      `Walls drawn at 225 mm outside and 150 mm inside. Ceilings ${+p.buildings[0]!.storeys[0]!.ceiling.toFixed(2)} m.${p.buildings[0]!.stairs.map((x) => ` Stairs drawn with ${x.risers} risers of ${Math.round(x.riser * 1000)} mm and ${Math.round(x.going * 1000)} mm treads.`).join("")}`,
       ...(p.site.some((i) => ["borehole", "septic", "soakaway", "generator"].includes(i.kind)) ? ["The positions of the borehole, septic tank, soakaway and generator are suggestions. Soil, water table and neighbours' wells decide the real ones."] : []),
       "No structure is shown. A structural engineer decides how the building stands up.",
       ...p.notes,

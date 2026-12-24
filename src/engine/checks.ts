@@ -1,8 +1,9 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
-import { getRuleSet, type Rule, type RuleKey, type RuleSet } from "@/rules";
+import { carsBesideHouse, getRuleSet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
 import { HABITABLE, isBed, type Plan, type Rect } from "./model";
 import { clearArea, clearRect, coverage, covered, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { measure } from "./score";
+import { tooSmall } from "./validate";
 
 export type CheckStatus = "pass" | "warning" | "fail";
 export interface Check {
@@ -31,8 +32,10 @@ export function checkPlan(p: Plan): Check[] {
   const set: RuleSet = getRuleSet(p.brief.ruleSet), out: Check[] = [], x = measure(p), main = mainBuilding(p);
   const place = p.brief.ruleSet.startsWith("other") ? set.label : "this area";
   /** A rule check. Meeting a figure we could not verify is a warning, not a pass. */
-  const rule = (key: RuleKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key) => {
-    const r = set.rules[key], sure = r.status === "verified" && !edited;
+  const rule = (key: RuleKey | ExtraKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key) => {
+    const r = set.rules[key];
+    if (!r) return;
+    const sure = r.status === "verified" && !edited;
     out.push({
       id, group: "planning", label, // A figure nobody has confirmed cannot fail a plan, only raise a question.
       status: !ok ? (sure || edited ? "fail" : "warning") : sure ? "pass" : "warning",
@@ -42,25 +45,45 @@ export function checkPlan(p: Plan): Check[] {
   };
   const e = p.brief.ruleOverrides, have = actualSetbacks(p), need = p.setbacks, t = 0.02;
   const same = (key: RuleKey, v: number) => Math.abs(set.rules[key].value - v) < 0.001;
+  const wide = set.rules.setbackSideWide?.value ?? set.rules.setbackSide.value;
   rule("setbackFront", "Front setback", have.front >= need.front - t, `The house starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !!e && !same("setbackFront", need.front));
   const side = Math.min(have.left - need.left, have.right - need.right) >= -t;
-  rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !!e && !(same("setbackSide", need.left) && same("setbackSide", need.right)));
+  rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !!e && !(same("setbackSide", need.left) && Math.abs(wide - need.right) < 0.001));
   rule("setbackRear", "Rear setback", have.rear >= need.rear - t, `${m(have.rear)} is left at the back. At least ${m(need.rear)} is needed.`, `Only ${m(have.rear)} at the back. At least ${m(need.rear)} is needed.`, !!e && !same("setbackRear", need.rear));
   const c = coverage(p), pc = (n: number) => `${Math.round(n * 1000) / 10}%`;
   rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !!e && !same("maxCoverage", p.maxCoverage));
 
-  const cars = p.site.filter((i) => i.kind === "parking").length, wantCars = set.rules.parkingPerDwelling.value;
-  rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m. A home needs ${wantCars}.`, `${s(cars, "space")} drawn, but a home needs ${wantCars}. Go back and add parking.`);
+  const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= have.front - t)).length, wantCars = set.rules.parkingPerDwelling.value, where = beside ? " beside or behind the house" : "";
+  rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m${where}. A home needs ${wantCars}.`, `${s(cars, "space")} drawn${where}, but a home needs ${wantCars}. Go back and add parking.`);
   const rooms = main.storeys.flatMap((st) => st.rooms.filter((r) => HABITABLE.has(r.type) && r.type !== "kitchen").map((r) => ({ name: r.name, area: clearArea(st, r), side: Math.min(clearRect(st, r).w, clearRect(st, r).h) })));
   const small = [...rooms].sort((a, b) => a.area - b.area)[0]!, ma = set.rules.minHabitableArea.value, ms = set.rules.minHabitableSide.value;
   const under = rooms.filter((r) => r.area < ma - 0.02 || r.side < ms - 0.01);
   rule("minHabitableArea", "Room sizes", !under.length, `The smallest main room is the ${small.name === "Dining" ? "dining room" : small.name.toLowerCase()} at ${small.area.toFixed(1)} m². At least ${ma} m² is needed, and ${ms} m on the short side.`, `${list(under.map((r) => r.name))}: smaller than ${ma} m² or narrower than ${ms} m.`);
-  const g = main.storeys[0]!, kit = g.rooms.find((r) => r.type === "kitchen")!, ka = clearArea(g, kit), kn = set.rules.minKitchenArea.value;
-  rule("minKitchenArea", "Kitchen size", ka >= kn, `The kitchen is ${ka.toFixed(1)} m². At least ${kn} m² is needed.`, `The kitchen is ${ka.toFixed(1)} m², under ${kn} m².`);
+  const g = main.storeys[0]!, kit = g.rooms.find((r) => r.type === "kitchen")!, ka = clearArea(g, kit), kn = set.rules.minKitchenArea.value, kr = clearRect(g, kit), kw = Math.min(kr.w, kr.h), ks = set.rules.minKitchenSide?.value ?? 0;
+  rule("minKitchenArea", "Kitchen size", ka >= kn - (ks ? 0.02 : 0) && kw >= ks - 0.01, `The kitchen is ${ka.toFixed(1)} m². At least ${kn} m² is needed${ks ? `, and ${m(ks)} on the short side` : ""}.`, `The kitchen is ${ka.toFixed(1)} m², under ${kn} m²${ks ? ` or narrower than ${m(ks)}` : ""}.`);
+  const tight = tooSmall(p, set), names = (...why: (typeof tight)[number]["why"][]) => list(tight.filter((r) => why.includes(r.why)).map((r) => r.name));
+  const all = main.storeys.flatMap((st) => st.rooms.map((r) => ({ type: r.type, area: clearArea(st, r), side: Math.min(clearRect(st, r).w, clearRect(st, r).h) })));
+  const least = (type: string, k: "area" | "side") => Math.min(...all.filter((r) => r.type === type).map((r) => r[k]));
+  const x2 = set.rules, halls = all.some((r) => r.type === "hall"), steps = main.stairs[0]?.going;
+  if (halls && x2.minHallWidth) rule("minHallWidth", "Hall width", !names("hall"), `The narrowest hall is ${m(least("hall", "side"))}. At least ${m(x2.minHallWidth.value)} is needed.`, `The hall is ${m(least("hall", "side"))}, under ${m(x2.minHallWidth.value)}.`);
+  if (steps && x2.minTread) rule("minTread", "Stair treads", steps >= x2.minTread.value - 1e-6, `Each step is ${Math.round(steps * 1000)} mm deep. At least ${x2.minTread.value * 1000} mm is needed.`, `Each step is ${Math.round(steps * 1000)} mm deep, under ${x2.minTread.value * 1000} mm.`);
+  if (x2.minBathArea && x2.minWcArea) rule("minBathArea", "Bathroom sizes", !names("bath", "wc"), `Every bathroom is at least ${x2.minBathArea.value} m², and every toilet on its own at least ${x2.minWcArea.value} m².`, `${names("bath", "wc")}: too small. Bathrooms need ${x2.minBathArea.value} m², and a toilet on its own ${x2.minWcArea.value} m².`);
+  const wcKey = main.storeys.length > 1 ? "toiletsDuplex" : "toiletsBungalow", wantWc = x2[wcKey]?.value ?? 0, gotWc = all.filter((r) => r.type === "bath" || r.type === "wc").length;
+  rule(wcKey, "Number of toilets", gotWc >= wantWc, `${s(gotWc, "toilet")}. At least ${wantWc} ${wantWc > 1 ? "are" : "is"} needed.`, `${s(gotWc, "toilet")}, but at least ${wantWc} are needed. Go back and add an en-suite or a visitors' toilet.`);
+  if (x2.minStoreArea && x2.minStoreSide) {
+    const has = all.some((r) => r.type === "store");
+    rule("minStoreArea", "Store", has && !names("store"), `The store is ${least("store", "area").toFixed(1)} m². At least ${x2.minStoreArea.value} m² is needed.`, has ? `The store is ${least("store", "area").toFixed(1)} m². It needs ${x2.minStoreArea.value} m², and ${x2.minStoreSide.value} m on the short side.` : `Every home needs a store of at least ${x2.minStoreArea.value} m². Go back and add one.`);
+  }
   const ceil = Math.min(...main.storeys.map((st) => st.ceiling)), cn = set.rules.minCeiling.value;
-  rule("minCeiling", "Ceiling height", ceil >= cn, `Ceilings are drawn at ${m(ceil)}. At least ${m(cn)} is needed.`, `Ceilings are ${m(ceil)}, under ${m(cn)}.`);
-  const plot = p.plot.width * p.plot.depth;
-  const hard = p.site.filter((i) => ["parking", "path", "tank", "septic", "soakaway", "borehole"].includes(i.kind)).reduce((a, i) => a + i.shape.w * i.shape.h, 0);
+  rule("minCeiling", "Ceiling height", ceil >= cn - 1e-6, `Ceilings are drawn at ${m(ceil)}. At least ${m(cn)} is needed.`, `Ceilings are ${m(ceil)}, under ${m(cn)}.`);
+  const plot = p.plot.width * p.plot.depth, mp = set.rules.minPlotArea;
+  if (mp) {
+    const big = plot >= mp.value - 1;
+    rule("minPlotArea", "Plot size", big, `Your plot is ${Math.round(plot)} m². The smallest home plot in the regulations is ${mp.value} m².`, `Your plot is ${Math.round(plot)} m², and the smallest home plot in the regulations is ${mp.value} m². Many older plots are smaller, so ask the planning office if yours can be built on.`);
+    // The land is what it is, and the office decides. That is a question to ask, not a fault in the plan.
+    if (!big) out[out.length - 1]!.status = "warning";
+  }
+  const hard = p.site.filter((i) => ["parking", "path", "drive", "tank", "septic", "soakaway", "borehole"].includes(i.kind)).reduce((a, i) => a + i.shape.w * i.shape.h, 0);
   const soft = (plot - footprintArea(p) - hard) / plot, sn = set.rules.softLandscaping.value;
   rule("softLandscaping", "Space for planting", soft >= sn, `Up to ${pc(soft)} of the plot can stay unpaved. At least ${pc(sn)} is needed.`, `Only ${pc(soft)} can stay unpaved. At least ${pc(sn)} is needed.`);
   const outer = covered(g).map((r) => grow(r.shape, EXT / 2));

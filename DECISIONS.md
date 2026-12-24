@@ -10,6 +10,8 @@ Choices made while building v0.1, with the reason for each.
 | Up to three options, sometimes one or two | On tight plots we would rather show one good plan and say so than pad with a mirrored copy |
 | Unverified figures give a Warning, never Pass or Fail | We should not tell someone they pass a rule we have not confirmed |
 | A state gets its own rules only when the engine can draw to all of them | Correct setbacks with a kitchen that is too small would still be a plan the office refuses |
+| State rules can raise the engine's room sizes but never lower them | A looser state still gets comfortable rooms, and plans in other states stay the same |
+| A plot under the state's smallest size is a warning, not a fail | Many older plots are smaller, and only the office can say if one can be built on |
 | Where a regulation contradicts itself, use the stricter figure and say so | Ekiti gives 30% and 50% coverage for GRAs. A plan that meets 30% meets both |
 | "Verified" for Lagos means we found the figure quoted from the 2019 regulation | The full PDF was blocked. The app and the docs both say this |
 | The house keeps to the setbacks. Parking, generator, tanks and soakaway may sit inside them | The Lagos extracts allow parking there. Users should still confirm the others |

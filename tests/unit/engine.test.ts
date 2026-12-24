@@ -89,7 +89,7 @@ describe("rules files", () => {
   it.each(RULE_SETS.map((r) => [r.id, r] as const))("%s is valid", (_, r) => { expect(() => RuleSetSchema.parse(r)).not.toThrow(); });
   it("lists every state and marks the assumed ones", () => {
     expect(new Set(STATE_OPTIONS.map((s) => s.value)).size).toBe(STATE_OPTIONS.length);
-    expect(STATE_OPTIONS.filter((s) => s.value.startsWith("other:"))).toHaveLength(35);
+    expect(STATE_OPTIONS.filter((s) => s.value.startsWith("other:"))).toHaveLength(34);
     expect(Object.values(getRuleSet("other:Kano").rules).every((r) => r.status === "unverified")).toBe(true);
   });
   it("never passes a check on an unverified figure", () => {

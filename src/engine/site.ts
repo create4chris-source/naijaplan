@@ -7,7 +7,29 @@ export const BAY = { w: 2.5, h: 5 };
 
 const item = (id: string, kind: SiteItem["kind"], name: string, r: Rect, note?: string): SiteItem => ({ id, kind, name, shape: { kind: "rect", x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) }, ...(note ? { note } : {}) });
 
-export function placeSite(d: Draft, full = true): { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" } {
+/** Cars beside or behind the house, one behind another, each line with its own clear drive from the road. */
+function sideBays(n: number, W: number, D: number, front: number, fits: (r: Rect) => boolean, open: (r: Rect) => boolean): { bays: Rect[]; drives: Rect[] } | null {
+  const line = (x: number) => {
+    const bays: Rect[] = [];
+    for (let y = r2(front); y + BAY.h <= D - 0.3 && bays.length < n; ) {
+      const r = { x, y, w: BAY.w, h: BAY.h };
+      if (!open({ x, y: 0, w: BAY.w, h: y + BAY.h })) break;
+      if (fits(r)) { bays.push(r); y = r2(y + BAY.h + 0.2); } else y = r2(y + 0.2);
+    }
+    return bays;
+  };
+  const drive = (b: Rect[]) => ({ x: b[0]!.x, y: 0, w: BAY.w, h: b[0]!.y });
+  const end = (b: Rect[]) => (b.length ? b[b.length - 1]!.y : 0);
+  // The wider side is on the right unless the figures were changed, so it goes first.
+  const [a, b] = [line(r2(W - 0.3 - BAY.w)), line(0.3)];
+  const full = [a, b].filter((x) => x.length === n).sort((x, y) => end(x) - end(y))[0];
+  if (full) return { bays: full, drives: [drive(full)] };
+  if (a.length + b.length < n || W < 2 * BAY.w + 1) return null;
+  const left = b.slice(0, Math.max(n - a.length, Math.min(b.length, Math.floor(n / 2)))), right = a.slice(0, n - left.length);
+  return { bays: [...right, ...left], drives: [drive(right), drive(left)] };
+}
+
+export function placeSite(d: Draft, full = true, besideHouse = false): { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" } {
   const { width: W, depth: D } = d.plot;
   const has = (f: Feature) => d.brief.features.includes(f);
   const items: SiteItem[] = [];
@@ -28,9 +50,15 @@ export function placeSite(d: Draft, full = true): { items: SiteItem[]; notes: st
 
   const free = (r: Rect, pad = 0) => inside(r, { x: 0, y: 0, w: W, h: D }) && !solids.some((s) => overlaps(grow(r, pad), s, 0.001)) && !blocked.some((s) => overlaps(r, s)) && !overlaps(r, path) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
 
-  // Parking: bays behind the gate first, then beside the house one behind another.
   const n = d.brief.parking;
-  if (n) {
+  if (n && besideHouse) {
+    const s = sideBays(n, W, D, d.setbacks.front, (r) => free(r, 0.15), (r) => !solids.some((o) => overlaps(r, o, 0.001)) && !overlaps(r, path));
+    if (!s) return { fail: "parking" };
+    s.bays.forEach((r, i) => items.push(item(`car${i + 1}`, "parking", `Car ${i + 1}`, r)));
+    s.drives.forEach((r, i) => { items.push(item(`drive${i + 1}`, "drive", "Drive", r), item(i ? `gate${i + 1}` : "gate", "gate", "Car gate", { x: r.x, y: -0.05, w: r.w, h: 0.1 })); });
+    if (n > s.drives.length) notes.push("Cars park one behind another beside the house, so the first one in has to wait for the others to leave.");
+  } else if (n) {
+    // Parking: bays behind the gate first, then beside the house one behind another.
     const cols: number[] = [];
     const leftRoom = path.x, rightRoom = W - path.x - path.w;
     const fromLeft = Array.from({ length: Math.floor((leftRoom - 0.3) / BAY.w) }, (_, i) => 0.3 + i * BAY.w);

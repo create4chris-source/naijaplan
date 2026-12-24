@@ -6,7 +6,7 @@
  * strip; cells in a row are listed from the outer side to the inner side.
  */
 import type { RoomType } from "./model";
-import { HALL, lengthFor, allocate, type Range } from "./rooms";
+import { cap, HALL, leastWidth, lengthFor, allocate, onNewSizes, type Range } from "./rooms";
 
 export type LinkKind = "entrance" | "door" | "opening" | "back" | "sliding";
 export interface Link { a: string; b: string; kind: LinkKind; optional?: boolean }
@@ -65,10 +65,10 @@ export function ensuiteRow(unit: Unit, cw: number): Row | null {
   const links: Link[] = [{ a: unit.id, b: bathId, kind: "door" }];
   if (cw >= 3.5) {
     const r = row([{ ...bath, w: cw - WARD }, { id: wardId, type: "wardrobe", name: "Wardrobe", w: WARD, servesRoom: unit.id }], [...links, { a: unit.id, b: wardId, kind: "door" }]);
-    if (r) return { ...r, pref: Math.max(r.min, 1.75), max: Math.min(r.max, 2.2) };
+    if (r) return { ...r, pref: Math.max(r.min, 1.75), max: cap(r, 2.2, "bath") };
   }
   const r = row([{ ...bath, w: cw }], links);
-  return r && { ...r, pref: r.min, max: Math.min(r.max, 2.2) };
+  return r && { ...r, pref: r.min, max: cap(r, 2.2, "bath") };
 }
 
 /**
@@ -86,6 +86,7 @@ export function stripRows(units: Unit[], cw: number, hall: string, opts: { corne
   return r && [...r];
 }
 const stripCache = new Map<string, Row[] | null>();
+onNewSizes(() => stripCache.clear());
 
 function buildStrip(units: Unit[], cw: number, hall: string, opts: { cornerAtStart?: boolean }): Row[] | null {
   const n = units.length;
@@ -161,11 +162,11 @@ export function serviceRow(cw: number, f: { store: boolean; laundry: boolean; in
   const links: Link[] = [];
   if (f.inverter) { list.push({ id: "inverter", type: "inverter", name: "Inverter", w: 1.3 }); links.push({ a: OUT, b: "inverter", kind: "back" }); }
   if (f.laundry) { list.push({ id: "laundry", type: "laundry", name: "Laundry", w: 1.65 }); links.push({ a: "kitchen", b: "laundry", kind: "door" }); }
-  if (f.store) { list.push({ id: "store", type: "store", name: "Store", w: 1.35 }); links.push({ a: "kitchen", b: "store", kind: "door" }); }
+  if (f.store) { list.push({ id: "store", type: "store", name: "Store", w: Math.max(1.35, leastWidth("store")) }); links.push({ a: "kitchen", b: "store", kind: "door" }); }
   if (!list.length) return "none";
   if (list.length === 1 && list[0]!.type === "inverter") {
     // An inverter room alone would be too wide, so it shares the row with a kitchen store.
-    list.push({ id: "store-k", type: "store", name: "Store", w: 1.35 });
+    list.push({ id: "store-k", type: "store", name: "Store", w: Math.max(1.35, leastWidth("store")) });
     links.push({ a: "kitchen", b: "store-k", kind: "door" });
   }
   const spare = cw - list.reduce((s, c) => s + c.w, 0);
@@ -174,7 +175,7 @@ export function serviceRow(cw: number, f: { store: boolean; laundry: boolean; in
   list.forEach((c) => (c.w += share));
   list[list.length - 1]!.w = cw - list.slice(0, -1).reduce((s, c) => s + c.w, 0);
   const r = row(list, links);
-  return r && { ...r, pref: Math.max(r.min, 1.65), max: Math.min(r.max, 2.4) };
+  return r && { ...r, pref: Math.max(r.min, 1.65), max: cap(r, 2.4, "store") };
 }
 
 export const cell = (id: string, type: RoomType, name: string, level: number, u0: number, u1: number, v0: number, v1: number): Cell => ({ id, type, name, level, u0, u1, v0, v1 });

@@ -2,10 +2,10 @@
  * Hard rules. This file does not trust the templates: it checks the finished plan object from
  * scratch. A plan that breaks any rule here is never shown.
  */
-import { EPS, EXT, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
+import { EPS, EXT, HABITABLE, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
 import { buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength } from "./geometry";
 import { swingRect } from "./realise";
-import { STAIR } from "./rooms";
+import { sizeNeeds, type RuleSet } from "@/rules";
 
 export interface Violation { rule: string; detail: string }
 const OUT = "@out";
@@ -84,6 +84,19 @@ function checkStorey(s: Storey, staff: boolean, out: Violation[]) {
   }
 }
 
+/** Rooms in the main house that are smaller than the state allows. Kept apart from the hard rules, which are the same everywhere. */
+export function tooSmall(p: Plan, set: RuleSet): { name: string; why: "room" | "kitchen" | "store" | "bath" | "wc" | "hall" }[] {
+  const n = sizeNeeds(set), out: ReturnType<typeof tooSmall> = [];
+  for (const s of p.buildings.find((b) => b.kind === "main")!.storeys) for (const r of s.rooms) {
+    const c = clearRect(s, r), area = c.w * c.h, side = Math.min(c.w, c.h);
+    const why = r.type === "kitchen" || r.type === "store" || r.type === "bath" || r.type === "wc" || r.type === "hall" ? r.type : HABITABLE.has(r.type) ? "room" : null;
+    if (!why) continue;
+    const [a, w] = why === "hall" ? [0, n.hall] : why === "bath" || why === "wc" ? [n[why], 0] : [n[why].area, n[why].side];
+    if (area < a - 0.02 || side < w - 0.01) out.push({ name: r.name, why });
+  }
+  return out;
+}
+
 export function validatePlan(p: Plan): Violation[] {
   const out: Violation[] = [];
   const fail = (rule: string, detail: string) => out.push({ rule, detail });
@@ -125,7 +138,7 @@ export function validatePlan(p: Plan): Violation[] {
       const run = (st.risers / 2 - 1) * st.going + st.landing;
       const s0 = b.storeys[st.fromLevel]!;
       if (a && clearRect(s0, a).w < run - EPS) fail("stairs", "Stairs do not fit their space");
-      if (Math.abs(st.riser * st.risers - STAIR.floorToFloor) > 0.01) fail("stairs", "Risers do not add up to the floor height");
+      if (Math.abs(st.riser * st.risers - (b.storeys[st.toLevel]!.elevation - s0.elevation)) > 0.01) fail("stairs", "Risers do not add up to the floor height");
     }
     for (let i = 1; i < b.storeys.length; i++) {
       const below = covered(b.storeys[i - 1]!);
@@ -147,6 +160,7 @@ export function validatePlan(p: Plan): Violation[] {
     for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `${i.name} overlaps the ${r.name}`);
     for (const j of solid) if (i.id < j.id && overlaps(i.shape, j.shape)) fail("site", `${i.name} overlaps ${j.name}`);
   }
+  for (const i of p.site) if (i.kind === "drive") for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `The drive runs into the ${r.name}`);
   const want = p.site.filter((i) => i.kind === "parking").length;
   if (want < p.brief.parking) fail("brief", `Only ${want} parking spaces`);
   return out;

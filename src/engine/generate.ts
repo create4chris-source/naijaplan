@@ -7,15 +7,15 @@
  * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
  */
 import { EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
-import { effectiveRules } from "@/rules";
-import { STAIR, sizeCost } from "./rooms";
+import { carsBesideHouse, effectiveRules, sizeNeeds } from "@/rules";
+import { drawTo, STAIR, sizeCost } from "./rooms";
 import { programFrom, type Program } from "./program";
 import { cell, OUT, type Cell, type Link, type Raw } from "./strips";
 import * as B from "./templates/bungalow";
 import * as X from "./templates/duplex";
 import { realiseStorey, type Place } from "./realise";
 import { placeSite } from "./site";
-import { validatePlan } from "./validate";
+import { tooSmall, validatePlan } from "./validate";
 import { describe, measure, scoreOf, type Metrics } from "./score";
 
 export interface ConceptInfo { name: string; idea: string }
@@ -61,6 +61,7 @@ interface Frame { bqAt: BqAt; zone: Rect; lim: B.Limits; maxFootprint: number; f
 /** The boys' quarters goes behind the house, or beside it where the plot is wide enough. */
 function frameFor(brief: Brief, at: "rear" | "side" = "rear"): Frame {
   const rules = effectiveRules(brief);
+  drawTo(sizeNeeds(rules.set));
   const { width, depth } = brief.plot, s = rules.setbacks;
   const zone = { x: s.left, y: s.front, w: width - s.left - s.right, h: depth - s.front - s.rear };
   const bqAt: BqAt = brief.features.includes("bq") ? at : null, bq = bqAt !== null;
@@ -136,7 +137,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
     buildings.push(bq);
   }
   const base = { plot: { kind: "rect" as const, width: brief.plot.width, depth: brief.plot.depth }, setbacks: f.rules.setbacks, brief, buildings };
-  const site = placeSite(base, withSite);
+  const site = placeSite(base, withSite, carsBesideHouse(f.rules.set));
   if ("fail" in site) return bad(`site:${site.fail}`);
   const info = conceptInfo(raw.concept);
   const plan: Plan = {
@@ -145,6 +146,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
   };
   const v = validatePlan(plan).filter((x) => withSite || !x.detail.includes("parking spaces"));
   if (v.length) return bad(v[0]!.rule);
+  if (tooSmall(plan, f.rules.set).length) return bad("small-room");
   const m = measure(plan);
   plan.score = scoreOf(m, plan);
   return { plan, m };
@@ -255,10 +257,12 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
     if (Number.isFinite(need.depth) && need.depth > f.lim.D) reasons.push(`At this width, the smallest layout for your rooms is ${m(need.depth + EXT)} deep. You have ${m(Math.max(0, f.lim.D + EXT))}${bq}.`);
     if (Number.isFinite(need.width) && need.width > f.lim.W) reasons.push(`At this depth, it would need to be ${m(need.width + EXT)} wide. You have ${m(f.lim.W + EXT)}.`);
     if (reasons.length === 1) reasons.push("The rooms you asked for need more floor area than this plot allows without making them too small.");
+    const small = f.rules.set.rules.minPlotArea, area = brief.plot.width * brief.plot.depth;
+    if (small && area < small.value - 1) reasons.push(`Your plot is ${Math.round(area)} m². ${f.rules.set.state} sets ${small.value} m² as the smallest plot for a home, and its room sizes are made for that.`);
     reasons.push("We do not shrink rooms below a comfortable size to force a fit.");
   } else {
     const worst = [...siteFails].sort((a, b) => b[1] - a[1])[0];
-    if (worst?.[0] === "parking") reasons.push(`The house fits, but ${brief.parking} parking spaces of 2.5 x 5 m do not fit around it.`);
+    if (worst?.[0] === "parking") reasons.push(`The house fits, but ${brief.parking} parking spaces of 2.5 x 5 m do not fit ${carsBesideHouse(f.rules.set) ? "beside or behind it, where this state counts them" : "around it"}.`);
     else if (worst) reasons.push(`The house fits, but there is no good place left for ${FEATURE_WORDS[worst[0] as Brief["features"][number]] ?? "everything outside"}.`);
     else reasons.push("We could not arrange these rooms without breaking a layout rule, such as a bedroom that opens off the kitchen.");
   }

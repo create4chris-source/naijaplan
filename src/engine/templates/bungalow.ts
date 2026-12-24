@@ -1,5 +1,5 @@
 /** Bungalow templates. House coordinates: u across the front, v back from the road. */
-import { HALL, lengthFor } from "../rooms";
+import { cap, HALL, leastWidth, lengthFor, raised } from "../rooms";
 import { sharedBath, splits, type Program } from "../program";
 import {
   cell, ensuiteRow, entryRows, hallCell, lengthsToTry, OUT, placeRows, row, serviceRow, stripRows, sumMax, sumMin, sumPref,
@@ -27,7 +27,7 @@ export function kitchenRows(cw: number, p: Program, order: "kitchenFirst" | "ser
 export function sideKitchenRows(cw: number, p: Program): Row[] | null {
   const side = p.service.store ? "store" : p.service.laundry ? "laundry" : null;
   if (!side) return kitchenRows(cw, p, "kitchenFirst");
-  const w = side === "store" ? 1.65 : 1.8;
+  const w = side === "store" ? Math.max(1.65, leastWidth("store")) : 1.8;
   const k = row([{ id: "kitchen", type: "kitchen", name: "Kitchen", w: r5(cw - w) }, { id: side, type: side, name: side === "store" ? "Store" : "Laundry", w }],
     [{ a: "dining", b: "kitchen", kind: "door" }, { a: OUT, b: "kitchen", kind: "back" }, { a: "kitchen", b: side, kind: "door" }]);
   const s = serviceRow(cw, { ...p.service, [side]: false });
@@ -247,12 +247,12 @@ export function insideWc(p: Program, b: number, hall = "hall"): Row[] | null {
   if (!p.wc) return [];
   const wcw = 1.5;
   const r = row([{ id: "store", type: "store", name: "Store", w: r5(b - wcw) }, { id: "vwc", type: "wc", name: "Visitors' WC", w: wcw }], [{ a: hall, b: "vwc", kind: "door" }]);
-  return r && [{ ...r, pref: Math.max(r.min, 1.5), max: Math.min(r.max, 1.9), links: [...r.links, { a: "kitchen", b: "store", kind: "door" }] }];
+  return r && [{ ...r, pref: Math.max(r.min, 1.5), max: cap(r, 1.9, "store"), links: [...r.links, { a: "kitchen", b: "store", kind: "door" }] }];
 }
 
 /** Porch and visitors' toilet that project from the garden side into a foyer. */
 export function sideEntry(p: Program, x: { cells: Cell[]; links: Link[] }, b: number, w: number, v: number, D: number, hall: string, between: "door" | "opening" = "door") {
-  const porchL = 1.95, wcL = 1.35;
+  const porchL = 1.95, wcL = raised("wc") ? (lengthFor("wc", POD)?.min ?? 1.35) : 1.35;
   const foyerEnd = r5(v + (p.wc ? porchL + wcL : porchL + 0.3));
   const cells = [...x.cells, cell("foyer", "foyer", "Foyer", 0, b, w, v, foyerEnd), cell(hall, "hall", "Hall", 0, b, w, foyerEnd, D), cell("porch", "porch", "Porch", 0, w, r5(w + POD), v, r5(v + porchL))];
   const links: Link[] = [...x.links, { a: OUT, b: "foyer", kind: "entrance" }, { a: "foyer", b: "living", kind: "opening" }, { a: "foyer", b: "dining", kind: "opening", optional: true }, { a: "foyer", b: hall, kind: between }];

@@ -5,7 +5,7 @@ import { EXT, OPEN_AIR } from "@/engine/model";
 import { drawing } from "@/theme/colours";
 import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
-const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: drawing.path, gatehouse: drawing.gatehouse, generator: drawing.generator, borehole: drawing.water, tank: drawing.water, septic: drawing.septic, soakaway: drawing.septic, outdoorKitchen: drawing.outdoorKitchen };
+const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: drawing.path, drive: drawing.path, gatehouse: drawing.gatehouse, generator: drawing.generator, borehole: drawing.water, tank: drawing.water, septic: drawing.septic, soakaway: drawing.septic, outdoorKitchen: drawing.outdoorKitchen };
 
 export function siteSheet(p: Plan): Drawing {
   const pen = new Pen(), { width: W, depth: D } = p.plot;
@@ -16,11 +16,11 @@ export function siteSheet(p: Plan): Drawing {
   const z = buildable(p);
   pen.rect(z.x, z.y, z.w, z.h, { fill: INK.site, stroke: INK.red, width: 0.05, dash: [0.4, 0.22] });
   const drawItems = (ground: boolean) => p.site.forEach((i) => {
-    if ((i.kind === "path" || i.kind === "parking") !== ground) return;
+    if ((i.kind === "path" || i.kind === "drive" || i.kind === "parking") !== ground) return;
     const q = i.shape;
     if (i.kind === "gate" || i.kind === "pedestrianGate") return;
     if (i.kind === "soakaway") pen.circle(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, { fill: FILL.soakaway!, stroke: INK.line, width: 0.03 });
-    else pen.rect(q.x, q.y, q.w, q.h, { fill: FILL[i.kind], ...(i.kind === "path" ? {} : { stroke: INK.line, width: 0.03, ...(i.kind === "parking" ? { dash: [0.25, 0.15] } : {}) }) });
+    else pen.rect(q.x, q.y, q.w, q.h, { fill: FILL[i.kind], ...(i.kind === "path" || i.kind === "drive" ? {} : { stroke: INK.line, width: 0.03, ...(i.kind === "parking" ? { dash: [0.25, 0.15] } : {}) }) });
   });
   drawItems(true);
   // Fence, with gaps at the gates.
@@ -43,7 +43,7 @@ export function siteSheet(p: Plan): Drawing {
   }
   for (const i of p.site) {
     const q = i.shape;
-    if (i.kind === "path" || i.kind === "gate" || i.kind === "pedestrianGate") continue;
+    if (i.kind === "path" || i.kind === "drive" || i.kind === "gate" || i.kind === "pedestrianGate") continue;
     const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
     const tall = q.h > q.w * 1.4, room = Math.max(q.w, q.h) - 0.15;
     let words = [i.name];

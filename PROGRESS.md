@@ -2,6 +2,20 @@
 
 Last updated 24 December 2026.
 
+## Checked rules for Anambra
+
+Anambra has its own rules from the 2015 state regulations. A state file can now ask for larger rooms, wider halls, deeper stairs, higher ceilings, a store, more toilets, a different setback on each side, and cars beside or behind the house. The engine draws to all of these. The work is on the `anambra-rules` branch, which also holds Ekiti and the furniture. It is not live: the owner has not approved it yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 143 of 143, with 80 random Anambra briefs |
+| Browser tests at 360, 390 and 1280 px | 69 of 69 |
+| 150 random briefs in Lagos, Ekiti and an unchecked state, before and after | The same plans, byte for byte |
+| First offline download | 589 KB, 14 KB more than before |
+
+Next: check the Lagos figures against the full PDF, once someone can download it.
+
 ## Checked rules for Ekiti
 
 Ekiti now has its own setbacks and coverage, read from the 2017 state regulations, with a second set for GRAs. Old Ekiti links still open and say the plan may differ. The work is on the `state-rules` branch, which also holds the furniture. It is not live: the owner has not approved it yet.
@@ -12,8 +26,6 @@ Ekiti now has its own setbacks and coverage, read from the 2017 state regulation
 | Unit tests | 135 of 135 |
 | Browser tests at 360, 390 and 1280 px | 66 of 66 |
 | First offline download | 575 KB |
-
-Next: Anambra. Its regulations are read and the figures are in `docs/RESEARCH.md`. The engine must first draw 1.5 m halls, 280 mm stair treads, 3.05 m ceilings, 11 m² kitchens, a different setback on each side, and parking beside or behind the house. The Lagos PDF still will not download from the build machine.
 
 ## Furnished interiors
 

@@ -41,30 +41,34 @@ Source: [Ekiti State Building Regulations 2017](https://www.ekitistate.gov.ng/wp
 | Kitchen | Regulation 35(7), page 18: "1.8 metres x 1.3 metres (5.4m2)", a misprint for 1.8 x 3 m | 5.4 m², verified |
 | Ceiling | Regulation 35(9), page 18: 2.7 m | verified |
 | Planting | Regulation 19, page 14: every undeveloped space, with no percentage | 10%, unverified |
+| Smallest plot | Schedule 5, page 44: 648 m² high density, 864 m² medium, 1,000 m² low | 648 m². A smaller plot gets a warning |
 | Gap to outbuildings | Nothing found | 3 m, unverified |
 
 Not checked by the app: one toilet and bathroom for every 3 main rooms, distances from roads, power lines, pipelines and water, and the most homes allowed per hectare.
 
-### Anambra, read but not in the app yet
+### Anambra
 
-Source: [Anambra State Physical Planning Board (Building) Regulations 2015](https://anambrastate.gov.ng/wp-content/uploads/ANSPPB-GAZETTE.pdf), gazetted 8 September 2016. Page numbers are the PDF's.
+Source: [Anambra State Physical Planning Board (Building) Regulations 2015](https://anambrastate.gov.ng/wp-content/uploads/ANSPPB-GAZETTE.pdf), gazetted 8 September 2016. We read the clauses in the document. Page numbers are the PDF's.
 
-| Subject | What it says | What the app draws today |
+| Subject | What it says | Used as |
 |---|---|---|
-| Setbacks, homes up to 3 floors | Regulation 10, page 11: 4.5 m front, 3 m on one side and 3.6 m on the other, 3 m rear | Needs one figure for each side |
-| Coverage | Regulation 11, page 12: 45%. The table on page 37 gives 30 to 45% by density | Can do |
-| Parking | Regulation 12, page 12: 2 per home (1.5 in high density), counted only at the sides and back | Cars go at the front |
-| Main rooms | Regulation 4(1), page 5: 11 m², shortest side 3 m | 10.8 m² and 2.7 m |
-| Kitchen | Regulation 4(4), page 5: 11 m², shortest side 3.048 m in a single house | From 8 m² and 2.4 m |
-| Ceiling | Regulation 4(7), page 6: 3.048 m | 3 m |
-| Halls | Regulation 4(11), page 6: 1.5 m | 1.2 m |
-| Stairs | Regulation 4(9), page 6: treads of at least 280 mm | 270 mm |
+| Setbacks, homes up to 3 floors | Regulation 10, page 11: 4.5 m front, 3 m on one side and 3.6 m on the other, 3 m rear | verified. The wider side is on the right |
+| Coverage | Regulation 11, page 12: 45%. The table on page 37 gives 30 to 45% by density | 45%, verified |
+| Parking | Regulation 12, page 12: 2 per home (1.5 in high density), counted only at the sides and back | 2, verified. Cars go beside or behind the house |
+| Main rooms | Regulation 4(1), page 5: 11 m², shortest side 3 m | verified |
+| Kitchen | Regulation 4(4), page 5: 11 m², shortest side 3.048 m in a single home | verified |
+| Store | Regulation 4(2), page 5: 5 m², shortest side 2 m, and every bungalow and duplex must have one | verified |
+| Toilets | Regulation 4(5) and (6), pages 5 and 6: 2 in a bungalow, 3 in a duplex. Bathroom 4 m², toilet on its own 2.88 m² | verified |
+| Ceiling | Regulation 4(7), page 6: 3.048 m | verified. We draw 3.05 m |
+| Stairs | Regulation 4(9), page 6: at least 900 mm wide, rise up to 200 mm, tread at least 280 mm | verified. We draw 178 mm and 280 mm |
+| Halls | Regulation 4(11), page 6: 1.5 m | verified |
+| Smallest plot | Regulation 13, page 13: 557 m² high density, 1,115 m² medium, 1,394 m² low | 557 m². A smaller plot gets a warning |
 
-Adding only the setbacks would give people plans that break the other rules, so Anambra waits until the engine can draw to all of these. In a trial with the larger rooms, all 16 test briefs still got plans.
+Not checked by the app: window sizes, balcony width, distances from highways, power lines and streams, and the most homes allowed per hectare.
 
 ### Other states
 
-We found no figures we could quote for the FCT, and heard of regulations for Niger (2023) and Ogun (2025) without seeing the numbers. A Federal Housing Authority table gives 30 to 35%, 40% and 45% coverage for low, medium and high density, but it covers FHA estates only. So every state except Lagos and Ekiti starts from the Lagos numbers, marked "unverified", and users can type the right ones.
+We found no figures we could quote for the FCT, and heard of regulations for Niger (2023) and Ogun (2025) without seeing the numbers. A Federal Housing Authority table gives 30 to 35%, 40% and 45% coverage for low, medium and high density, but it covers FHA estates only. So every state except Lagos, Ekiti and Anambra starts from the Lagos numbers, marked "unverified", and users can type the right ones.
 
 ### Borehole, septic tank and soakaway
 

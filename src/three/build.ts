@@ -113,7 +113,7 @@ export function buildModel(p: Plan): Model {
       site.boxes.push(box("paving", q, -0.12, -0.08));
       const c = { x: q.x + 0.35, y: q.y + 0.4, w: 1.8, h: 4.2 };
       site.boxes.push(box("car", c, 0.1, 0.75), box("glass", { x: c.x + 0.12, y: c.y + 0.9, w: 1.56, h: 2.2 }, 0.75, 1.35));
-    } else if (i.kind === "path") site.boxes.push(box("paving", q, -0.12, -0.06));
+    } else if (i.kind === "path" || i.kind === "drive") site.boxes.push(box("paving", q, -0.12, -0.06));
     else if (i.kind === "generator") site.boxes.push(box("metal", { x: q.x + 0.1, y: q.y + 0.1, w: q.w - 0.2, h: q.h - 0.2 }, -0.1, 1.1));
     else if (i.kind === "tank") site.boxes.push(box("metal", { x: q.x + 0.1, y: q.y + 0.1, w: q.w - 0.2, h: q.h - 0.2 }, -0.12, 2.9), box("tank", { x: q.x + 0.15, y: q.y + 0.15, w: q.w - 0.3, h: q.h - 0.3 }, 2.9, 4.3));
     else if (i.kind === "gatehouse" || i.kind === "outdoorKitchen") {

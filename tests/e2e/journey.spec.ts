@@ -219,6 +219,15 @@ test("Ekiti uses its own rules, and old Ekiti links still open", async ({ page }
   await expect(page.getByRole("link", { name: /Source for side setback: Ekiti State Building Regulations 2017, regulation 17/ }).first()).toBeVisible();
 });
 
+test("Anambra draws to its own sizes and parks beside the house", async ({ page }) => {
+  await page.goto("/design/#plan=1_60x100ft_b_n_anambra_b3_2_2_5&o=front-back");
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByText("Hall width")).toBeVisible();
+  await page.getByText("Parking", { exact: true }).click();
+  await expect(page.getByText(/2 spaces of 2.5 x 5\sm beside or behind the house/)).toBeVisible();
+  await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
+});
+
 test("the money box says how far a sum goes, and keeps it private", async ({ page }) => {
   await openPlan(page);
   await page.getByRole("tab", { name: "Cost" }).click();

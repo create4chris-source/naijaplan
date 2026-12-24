@@ -32,6 +32,7 @@ describe("share links", () => {
   it("still open after a state gets its own rules, and say the plan may differ", () => {
     const old = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5")!, typed = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5_4x2x2x2x50")!;
     expect([old.brief.ruleSet, old.olderEngine]).toEqual(["ekiti", true]);
+    expect(decodeBrief("1_50x100ft_b_n_other-Anambra_b3_1_2_5")!.brief.ruleSet).toBe("anambra");
     expect([typed.brief.ruleSet, typed.brief.ruleOverrides?.setbacks.front, typed.olderEngine]).toEqual(["ekiti", 4, false]);
   });
   it("say when a link came from an older engine", () => expect(decodeBrief("0_50x100ft_b_n_lagos_b3_1_2_5")?.olderEngine).toBe(true));
