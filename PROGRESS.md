@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Asking for room sizes
 
-People can ask for a living room, kitchen, master bedroom or other bedrooms of at least a size they choose, in feet. Only plans that reach the sizes are shown. The sizes travel in the link and the project file, and appear in the checks and the PDF. The work is on the `room-sizes` branch, on top of `anambra-rules`. It is not live: the owner has not approved it yet.
+People can ask for a living room, kitchen, master bedroom or other bedrooms of at least a size they choose, in feet. Only plans that reach the sizes are shown. The sizes travel in the link and the project file, and appear in the checks and the PDF. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
@@ -16,7 +16,7 @@ People can ask for a living room, kitchen, master bedroom or other bedrooms of a
 
 ## Checked rules for Anambra
 
-Anambra has its own rules from the 2015 state regulations. A state file can now ask for larger rooms, wider halls, deeper stairs, higher ceilings, a store, more toilets, a different setback on each side, and cars beside or behind the house. The engine draws to all of these. The work is on the `anambra-rules` branch, which also holds Ekiti and the furniture. It is not live: the owner has not approved it yet.
+Anambra has its own rules from the 2015 state regulations. A state file can now ask for larger rooms, wider halls, deeper stairs, higher ceilings, a store, more toilets, a different setback on each side, and cars beside or behind the house. The engine draws to all of these. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
@@ -30,7 +30,7 @@ Next: check the Lagos figures against the full PDF, once someone can download it
 
 ## Checked rules for Ekiti
 
-Ekiti now has its own setbacks and coverage, read from the 2017 state regulations, with a second set for GRAs. Old Ekiti links still open and say the plan may differ. The work is on the `state-rules` branch, which also holds the furniture. It is not live: the owner has not approved it yet.
+Ekiti now has its own setbacks and coverage, read from the 2017 state regulations, with a second set for GRAs. Old Ekiti links still open and say the plan may differ. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
@@ -41,7 +41,7 @@ Ekiti now has its own setbacks and coverage, read from the 2017 state regulation
 
 ## Furnished interiors
 
-Every plan is drawn with furniture at real sizes, in 2D, 3D and the PDF. One button hides it. The Rooms tab lists what fits in each room. The work is in `src/engine/furniture.ts`. It is on the `furniture` branch and is not live: the owner has not approved it yet.
+Every plan is drawn with furniture at real sizes, in 2D, 3D and the PDF. One button hides it. The Rooms tab lists what fits in each room. The work is in `src/engine/furniture.ts`. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
