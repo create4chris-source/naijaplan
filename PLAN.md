@@ -16,14 +16,15 @@
 
 1. Offline use and installing on the phone. Done
 2. Naira cost estimate, with prices in dated data files like the rules. Done
-3. Building budget split into phases
-4. Furnished interiors
+3. Building budget split into phases. Done
+4. Furnished interiors. Done
 
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
 | `src/engine` | Data model, templates, search, validation, scoring, checks. No browser code |
+| `src/engine/furniture.ts` | Places furniture and fittings in a finished plan. `src/draw/furniture.ts` and `src/three/furniture.ts` draw them |
 | `src/rules/states` | Planning rules, one JSON file per set |
 | `src/cost/prices` | Building prices, one dated JSON file. `quantities.ts` measures the plan, `estimate.ts` multiplies, `phases.ts` puts the cost in building order |
 | `src/draw` | Turns a plan into lines and text for SVG, image and PDF |

@@ -19,6 +19,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
 - Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
+- Draws furniture at real sizes on the plan and in 3D, so you can see whether the bed and the sofas fit. You can hide it.
 - Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
 - Works with no network after the first visit, and installs on the home screen.
@@ -54,7 +55,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 
 ## How offline use works
 
-`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 570 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 580 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 

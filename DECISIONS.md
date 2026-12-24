@@ -74,3 +74,19 @@ Choices made while building v0.1, with the reason for each.
 | "Do the fence first" also moves the gate and the borehole. It is off at the start | Guides suggest both before building, but the land may be fenced already. The total never changes |
 | The money someone types stays on their device. It is not in links, messages, the PDF or project files | Those are sent to builders, who should not see the budget |
 | No saving plan by month yet | It would need a guess about how fast prices rise |
+
+## Furniture
+
+| Decision | Why |
+|---|---|
+| Furniture is worked out from the finished plan and never saved | Old links and project files get it too, and the plans themselves do not change |
+| Beds are named by mattress size in feet, such as 6 x 6 ft | That is how they are sold here |
+| Nothing is placed in a door's way, and there is always a way at least 55 cm wide from door to door | Furniture that blocks a door would make a good plan look bad, or hide a bad one |
+| Wardrobes, shelves and fridges are kept off windows | They would block light and air |
+| A bedroom gets a smaller bed only when that makes room for a proper wardrobe | People need both |
+| When nothing fits, the item is left out | An honest gap says more than a squeezed-in fridge |
+| Furniture is on at the start, with one button to hide it. The PDF and the image follow the button | Most people read a room by its furniture. An architect may want it bare |
+| The small pictures and the landing page show fittings only | Furniture is too fine to read at that size, and it would add weight |
+| Room names move to empty floor, and shrink a little if they must | A name on top of a bed is hard to read |
+| 3D shows furniture only with the roof off, on the floor you can see into | It is hidden otherwise, and phones would still have to draw it |
+| No furniture in the cost | The estimate already says so. Kitchen worktops and wardrobes were priced before and have not changed |

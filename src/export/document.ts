@@ -21,7 +21,7 @@ const PT = 72 / 0.0254; // points in a real metre
 const SCALES = [50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000];
 const TINT = { pass: status.pass, warning: status.warning, fail: status.fail };
 
-export interface PackOptions { name: string; origin: string; date: Date; cost?: Choices }
+export interface PackOptions { name: string; origin: string; date: Date; cost?: Choices; /** Draw the furniture on the floor plans. */ loose?: boolean }
 
 export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<ArrayBuffer>> {
   const pages: { page: Page; title: string; scale: string }[] = [];
@@ -59,7 +59,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     s1.draw();
   }
 
-  for (const bl of p.buildings) for (const s of bl.storeys) plan(bl.kind === "bq" ? "Boys' quarters" : s.name, storeySheet(p, bl, s), top).draw();
+  for (const bl of p.buildings) for (const s of bl.storeys) plan(bl.kind === "bq" ? "Boys' quarters" : s.name, storeySheet(p, bl, s, false, o.loose), top).draw();
 
   // Room schedule, in two columns when there are many rooms.
   {

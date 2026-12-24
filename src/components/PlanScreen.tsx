@@ -37,7 +37,7 @@ class Guard extends Component<{ onFail: () => void; children: ReactNode }, { bad
   override render() { return this.state.bad ? null : this.props.children; }
 }
 
-interface View3DProps { plan: Plan; roof: boolean; level: number; onFail: () => void }
+interface View3DProps { plan: Plan; roof: boolean; level: number; loose: boolean; onFail: () => void }
 /** The 3D code is large, so it is fetched on request. A dropped connection gets its own message and a retry. */
 function Lazy3D(props: View3DProps) {
   const [View, setView] = useState<ComponentType<View3DProps> | null>(null), [round, setRound] = useState(0), [bad, setBad] = useState(false);
@@ -59,6 +59,8 @@ function Switch<T extends string>({ label, value, options, onChange }: { label: 
     </div>
   );
 }
+/** Furniture on or off. One icon, because the bar has no room for words on a phone. */
+const Furniture = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => <button type="button" aria-label="Show furniture" title="Show furniture" aria-pressed={on} onClick={() => set(!on)} className={`press grid size-11 shrink-0 place-items-center rounded-control ${on ? "bg-fg text-page" : "text-muted hover:bg-hover"}`}><Icon name="sofa" /></button>;
 const short = (name: string) => name.replace(" floor", "");
 
 const STATUS: Record<Check["status"], { icon: IconName; label: string; look: string }> = {
@@ -114,12 +116,12 @@ function Rooms({ plan }: { plan: Plan }) {
   return (
     <div className="max-w-3xl">
       <h2 className="text-2xl">Room sizes</h2>
-      <p className="mt-1 text-muted">Clear sizes inside the walls, before plaster and tiles.</p>
+      <p className="mt-1 text-muted">Clear sizes inside the walls, before plaster and tiles. Under each room is the furniture we drew in it, with a clear way left between the doors.</p>
       {schedule(plan).map((fl) => (
         <table key={fl.key} className="mt-6 w-full border-collapse text-left">
           <caption className="border-b-2 border-fg pb-1.5 text-left"><span className="flex items-baseline justify-between gap-3"><span className="text-lg font-bold tracking-tight">{fl.title}</span><span className="nums text-right text-[0.9375rem] text-muted">{sqm(fl.gross)} to the outside walls</span></span></caption>
           <thead className="sr-only"><tr><th scope="col">Room</th><th scope="col">Size</th><th scope="col">Area</th></tr></thead>
-          <tbody>{fl.rows.map((r) => <tr key={r.id} className="border-b border-hairline"><th scope="row" className="py-2 pr-2 font-semibold leading-snug">{r.name}</th><td className="whitespace-nowrap py-2 pr-3 text-right text-[0.9375rem] text-muted">{r.size}</td><td className="whitespace-nowrap py-2 text-right font-semibold">{r.area.toFixed(1)} m²</td></tr>)}</tbody>
+          <tbody>{fl.rows.map((r) => <tr key={r.id} className="border-b border-hairline"><th scope="row" className="py-2 pr-2 font-semibold leading-snug">{r.name}{r.fits && <span className="block text-[0.875rem] font-normal text-muted first-letter:uppercase">{nb(r.fits)}</span>}</th><td className="whitespace-nowrap py-2 pr-3 text-right text-[0.9375rem] text-muted">{r.size}</td><td className="whitespace-nowrap py-2 text-right font-semibold">{r.area.toFixed(1)} m²</td></tr>)}</tbody>
         </table>
       ))}
       <div className="mt-8"><Facts rows={[["Total built-up area, porches included", `${sqm(f.builtUp)} (${sqft(f.builtUp)})`], ["Ground covered by roofs", sqm(f.footprint)], ["Plot covered", `${(f.coverage * 100).toFixed(1)}% of ${sqm(f.plot)}`]]} /></div>
@@ -129,12 +131,12 @@ function Rooms({ plan }: { plan: Plan }) {
 
 export function PlanScreen({ plan, initialName, savedId, back, others, olderEngine }: { plan: Plan; initialName: string; savedId?: string; back: { href: string; label: string }; others?: ReactNode; olderEngine: boolean }) {
   const [tab, setTab] = useState<Tab>("plan"), [byKey, setByKey] = useState(false), [name, setName] = useState(initialName), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState<string | null>(null), [more, setMore] = useState(false);
-  const [no3d, setNo3d] = useState(false), [roof, setRoof] = useState(true), [id] = useState(() => savedId ?? newId());
+  const [no3d, setNo3d] = useState(false), [roof, setRoof] = useState(true), [loose, setLoose] = useState(true), [id] = useState(() => savedId ?? newId());
   const main = plan.buildings[0]!, bq = plan.buildings.find((b) => b.kind === "bq");
   const sheets = useMemo(() => [
-    ...main.storeys.map((s) => ({ id: `f${s.level}`, label: s.name, draw: () => storeySheet(plan, main, s) })),
-    ...(bq ? [{ id: "bq", label: "BQ", draw: () => storeySheet(plan, bq, bq.storeys[0]!) }] : []), { id: "site", label: "Site", draw: () => siteSheet(plan) },
-  ], [plan, main, bq]);
+    ...main.storeys.map((s) => ({ id: `f${s.level}`, label: s.name, draw: () => storeySheet(plan, main, s, false, loose) })),
+    ...(bq ? [{ id: "bq", label: "BQ", draw: () => storeySheet(plan, bq, bq.storeys[0]!, false, loose) }] : []), { id: "site", label: "Site", draw: () => siteSheet(plan) },
+  ], [plan, main, bq, loose]);
   const [sheet, setSheet] = useState(sheets[0]!.id), [level, setLevel] = useState(main.storeys.length - 1);
   const drawing = useMemo(() => (sheets.find((s) => s.id === sheet) ?? sheets[0]!).draw(), [sheets, sheet]);
   const choices = useChoices(), cost = costText(plan, choices);
@@ -147,7 +149,7 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
     try { const text = await fn(); if (text) setMsg({ text }); } catch { setMsg({ bad: true, text: `We could not make the ${what}. Check your data connection and try again.` }); }
     setBusy(null);
   };
-  const pdf = () => act("PDF", async () => { const { planPdf } = await import("@/export/document"); download(new Blob([await planPdf(plan, { name: title, origin: origin(), date: new Date(), cost: choices })], { type: "application/pdf" }), `${fileName(title)}.pdf`); return "PDF saved to your downloads."; });
+  const pdf = () => act("PDF", async () => { const { planPdf } = await import("@/export/document"); download(new Blob([await planPdf(plan, { name: title, origin: origin(), date: new Date(), cost: choices, loose })], { type: "application/pdf" }), `${fileName(title)}.pdf`); return "PDF saved to your downloads."; });
   const png = () => act("image", async () => { const { planPng } = await import("@/export/png"); const s = sheets.find((x) => x.id === sheet)!; download(await planPng(drawing, { name: title, line: `${s.label === "Site" ? "Site plan" : s.label}: ${houseText(brief)} on ${plotText(brief)}` }), `${fileName(title)}-${fileName(s.label)}.png`); return `Image of the ${s.label === "Site" ? "site plan" : s.label === "BQ" ? "BQ" : s.label.toLowerCase()} saved to your downloads.`; });
   const file = () => act("project file", async () => { download(new Blob([JSON.stringify(toFile(title, plan))], { type: "application/json" }), `${fileName(title)}.naijaplan.json`); return "Project file saved. Open it again from the Saved page, on any device."; });
   const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is full or not letting us save. Download the project file instead." }); };
@@ -183,16 +185,19 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
           </div>
           {!drawn && <Safety className="px-4 py-3" />}
           <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {tab === "plan" && <div className={tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} /></div>}
+            {tab === "plan" && <div className={tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} extra={sheet !== "site" && <Furniture on={loose} set={setLoose} />} /></div>}
             {tab === "3d" && (no3d ? (
               <div className="space-y-4 p-4"><Notice tone="warn" role="alert" title="3D does not work on this device">Your browser could not start 3D graphics, so here is the floor plan instead. Everything else still works.</Notice><div className="h-[60svh]"><Viewer2D drawing={drawing} /></div></div>
             ) : (
               <>
                 <div className={`flex flex-col ${tall}`}>
-                  <div className="min-h-0 flex-1 bg-model-sky" data-testid="viewer3d"><Lazy3D plan={plan} roof={roof} level={level} onFail={() => setNo3d(true)} /></div>
+                  <div className="min-h-0 flex-1 bg-model-sky" data-testid="viewer3d"><Lazy3D plan={plan} roof={roof} level={level} loose={loose} onFail={() => setNo3d(true)} /></div>
                   <div className="flex items-center justify-between gap-2 p-1.5">
                     <Switch label="Roof" value={roof ? "on" : "off"} options={[{ id: "on", label: "Roof on" }, { id: "off", label: "Roof off" }]} onChange={(v) => setRoof(v === "on")} />
-                    {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
+                    <div className="flex items-center gap-1.5">
+                      {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
+                      {!roof && <Furniture on={loose} set={setLoose} />}
+                    </div>
                   </div>
                 </div>
               </>

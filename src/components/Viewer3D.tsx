@@ -5,9 +5,12 @@ import { BufferAttribute, BufferGeometry, CanvasTexture, DirectionalLight, Doubl
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { Plan } from "@/engine/model";
 import { light, model } from "@/theme/colours";
+import { furnitureLayers } from "@/three/furniture";
 import { buildModel, type Box, type Layer, type Material, type Mesh } from "@/three/build";
 
 const COLOUR: Record<Material, string> = model;
+
+const SOLID: ReadonlySet<Material> = new Set<Material>(["wall", "inner", "fence", "tank", "car", "metal", "fascia", "timber", "fabric", "unit", "steel"]);
 
 function Boxes({ boxes, m }: { boxes: Box[]; m: Material }) {
   const ref = useRef<InstancedMesh>(null), invalidate = useThree((s) => s.invalidate);
@@ -18,9 +21,8 @@ function Boxes({ boxes, m }: { boxes: Box[]; m: Material }) {
     mesh.computeBoundingSphere();
     invalidate();
   }, [boxes, invalidate]);
-  const solid = m === "wall" || m === "inner" || m === "fence" || m === "tank" || m === "car" || m === "metal" || m === "fascia";
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, boxes.length]} castShadow={solid} receiveShadow={m !== "glass"}>
+    <instancedMesh ref={ref} args={[undefined, undefined, boxes.length]} castShadow={SOLID.has(m)} receiveShadow={m !== "glass"}>
       <boxGeometry />
       <meshLambertMaterial color={COLOUR[m]} transparent={m === "glass"} opacity={m === "glass" ? 0.6 : 1} />
     </instancedMesh>
@@ -81,8 +83,10 @@ function Sun({ w, d, r }: { w: number; d: number; r: number }) {
   return <><primitive object={lamp} /><primitive object={lamp.target} /></>;
 }
 
-export default function Viewer3D({ plan, roof, level, onFail }: { plan: Plan; roof: boolean; level: number; onFail: () => void }) {
-  const scene = useMemo(() => buildModel(plan), [plan]);
+export default function Viewer3D({ plan, roof, level, loose, onFail }: { plan: Plan; roof: boolean; level: number; loose: boolean; onFail: () => void }) {
+  const scene = useMemo(() => buildModel(plan), [plan]), inside = useMemo(() => furnitureLayers(plan, loose), [plan, loose]);
+  /** Only the floor you can see into. With the roof on, nothing inside shows. */
+  const seen = (l: Layer) => !roof && l.level === (l.building === "bq" ? 0 : level);
   const show = (l: Layer) => l.kind === "site" || (l.kind === "roof" ? roof : roof || l.level <= level);
   const size = useMemo<{ target: [number, number, number]; distance: number }>(() => {
     const xs = plan.buildings[0]!.storeys[0]!.rooms.map((r) => r.shape), x0 = Math.min(...xs.map((r) => r.x)), x1 = Math.max(...xs.map((r) => r.x + r.w)), y0 = Math.min(...xs.map((r) => r.y)), y1 = Math.max(...xs.map((r) => r.y + r.h));
@@ -95,7 +99,8 @@ export default function Viewer3D({ plan, roof, level, onFail }: { plan: Plan; ro
       <color attach="background" args={[model.sky]} />
       <hemisphereLight args={[model.light, model.ground, 1.9]} />
       <Sun w={W} d={D} r={r} />
-      {scene.layers.filter(show).map((l) => <LayerView key={l.key} layer={l} labels={!roof && l.kind === "storey" && l.level === (l.building === "bq" ? 0 : level)} />)}
+      {scene.layers.filter(show).map((l) => <LayerView key={l.key} layer={l} labels={l.kind === "storey" && seen(l)} />)}
+      {inside.filter(seen).map((l) => <LayerView key={l.key} layer={l} labels={false} />)}
       <Orbit target={size.target} distance={size.distance} top={!roof} />
     </Canvas>
   );

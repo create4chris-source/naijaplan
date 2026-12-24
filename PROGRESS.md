@@ -1,6 +1,20 @@
 # Progress
 
-Last updated 23 December 2026.
+Last updated 24 December 2026.
+
+## Furnished interiors
+
+Every plan is drawn with furniture at real sizes, in 2D, 3D and the PDF. One button hides it. The Rooms tab lists what fits in each room. The work is in `src/engine/furniture.ts`. It is on the `furniture` branch and is not live: the owner has not approved it yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 129 of 129 |
+| Browser tests at 360, 390 and 1280 px | 63 of 63. The new test failed at first because of a mistake in the test, and passed once that was fixed |
+| Plans from 40 random briefs | A bed in every bedroom, sofas in every living room, a table in every dining room, no blocked doors |
+| First offline download | 582 KB, 11 KB more than before |
+
+Still to do: look at it on a real phone, and ask an interior designer about the layouts. With this, every part of v0.2 is built. Next is checked rules for more states, or v0.3.
 
 ## The cost in stages
 
@@ -39,7 +53,7 @@ Next: check the hero on a real cheap Android phone and an iPhone, then better 3D
 
 ## State of the live app
 
-v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The owner approved the stages, and they went into `main` on 23 December 2026. Next in the plan is furnished interiors, but checked rules for more states would help people more. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
+v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The owner approved the stages, and they went into `main` on 23 December 2026. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
 
 Every push to `main` starts a Cloudflare build and goes live in about a minute (first seen working on 23 December 2026). Cloudflare does not wait for the GitHub tests, so keep unfinished work on another branch.
 

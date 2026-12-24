@@ -6,7 +6,8 @@
 import { EXT, OPEN_AIR, type Plan, type Rect, type Storey, type Wall } from "@/engine/model";
 import { covered, grow, ROOF, wallAxis, wallLength } from "@/engine/geometry";
 
-export type Material = "wall" | "inner" | "floor" | "wet" | "paving" | "grass" | "court" | "road" | "glass" | "frame" | "door" | "step" | "roof" | "fascia" | "tank" | "earth" | "metal" | "fence" | "car";
+export type Material = "wall" | "inner" | "floor" | "wet" | "paving" | "grass" | "court" | "road" | "glass" | "frame" | "door" | "step" | "roof" | "fascia" | "tank" | "earth" | "metal" | "fence" | "car"
+  | "timber" | "fabric" | "cushion" | "linen" | "cover" | "worktop" | "unit" | "ceramic" | "steel" | "screen" | "rug";
 export interface Box { m: Material; x: number; y: number; z: number; w: number; h: number; d: number }
 export interface Mesh { m: Material; positions: number[] }
 export interface Label { text: string; x: number; y: number; z: number }
@@ -17,7 +18,7 @@ export const ROOF_PITCH = Math.tan((ROOF.pitch * Math.PI) / 180);
 const EAVES = ROOF.eaves;
 
 /** A box from plan rectangles: x, y are plot coordinates, z0 to z1 is height. */
-const box = (m: Material, r: Rect, z0: number, z1: number): Box => ({ m, x: r.x + r.w / 2, y: (z0 + z1) / 2, z: -(r.y + r.h / 2), w: r.w, h: z1 - z0, d: r.h });
+export const box = (m: Material, r: Rect, z0: number, z1: number): Box => ({ m, x: r.x + r.w / 2, y: (z0 + z1) / 2, z: -(r.y + r.h / 2), w: r.w, h: z1 - z0, d: r.h });
 
 interface Hole { c: number; w: number; sill: number; head: number; kind: "door" | "window" | "opening" | "sliding" }
 

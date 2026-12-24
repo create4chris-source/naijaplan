@@ -16,7 +16,7 @@ for (const [name, o] of Object.entries(REVIEW) as [string, O][]) {
   if (!r.ok) { console.log(name, "REJECTED", r.title, r.reasons.join(" | ")); continue; }
   const cells: { svg: string; w: number; h: number; row: number }[] = [];
   r.plans.forEach((p, row) => {
-    for (const d of [...p.buildings[0]!.storeys.map((s) => storeySheet(p, p.buildings[0]!, s)), siteSheet(p)]) cells.push({ svg: toSvg(d, { font: "Liberation Sans, DejaVu Sans, Arial" }), w: d.x1 - d.x0, h: d.y1 - d.y0, row });
+    for (const d of [...p.buildings[0]!.storeys.map((s) => storeySheet(p, p.buildings[0]!, s, false, true)), siteSheet(p)]) cells.push({ svg: toSvg(d, { font: "Liberation Sans, DejaVu Sans, Arial" }), w: d.x1 - d.x0, h: d.y1 - d.y0, row });
   });
   const H = 24;
   let x = 0;

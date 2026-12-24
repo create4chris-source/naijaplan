@@ -7,7 +7,7 @@ import { Icon } from "./icons";
 interface View { x: number; y: number; w: number }
 
 /** Pan and zoom by moving the SVG's own view box, so lines and labels stay sharp at any zoom. */
-export function Viewer2D({ drawing, tools }: { drawing: Drawing; tools?: ReactNode }) {
+export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: ReactNode; extra?: ReactNode }) {
   const box = useRef<HTMLDivElement>(null), view = useRef<View>({ x: 0, y: 0, w: 1 }), frame = useRef(0), [zoom, setZoom] = useState(1);
   const W = drawing.x1 - drawing.x0, H = drawing.y1 - drawing.y0;
   const html = useMemo(() => ({ __html: toSvg(drawing, { font: DRAW_FONT }) }), [drawing]);
@@ -102,6 +102,7 @@ export function Viewer2D({ drawing, tools }: { drawing: Drawing; tools?: ReactNo
         className="min-h-0 flex-1 cursor-grab overflow-hidden bg-white select-none focus-visible:-outline-offset-4 active:cursor-grabbing" style={{ touchAction: zoom > 1.02 ? "none" : "pan-y" }} dangerouslySetInnerHTML={html} />
       <div className="flex items-center gap-1 border-t border-hairline p-1.5">
         <div className="min-w-0 flex-1">{tools}</div>
+        {extra}
         <p className="hidden px-2 text-[0.875rem] text-muted xl:block">Scroll or double-tap to zoom. Sizes in metres.</p>
         <button type="button" className={`${btn} max-sm:hidden`} aria-label="Zoom out" disabled={zoom <= 1.01} onClick={() => zoomAt(1 / 1.6, undefined, undefined, true)}><Icon name="minus" /></button>
         <button type="button" className={btn} aria-label="Zoom in" disabled={zoom >= 9.9} onClick={() => zoomAt(1.6, undefined, undefined, true)}><Icon name="plus" /></button>

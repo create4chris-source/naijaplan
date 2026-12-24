@@ -40,7 +40,7 @@ test("from the landing page to a plan, a PDF and back", async ({ page }) => {
   await page.getByRole("tab", { name: "Checks" }).click();
   await expect(page.getByRole("heading", { name: "Front setback" })).toBeVisible();
   await page.getByRole("tab", { name: "Rooms" }).click();
-  await expect(page.getByRole("rowheader", { name: "Master bedroom", exact: true })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: /^Master bedroom/ }).first()).toBeVisible();
 
   await page.getByLabel("Project name").fill("Mama Ngozi's house");
   const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
@@ -111,6 +111,28 @@ test("the 3D view opens, hides the roof and shows one floor", async ({ page }) =
   expect(roof.equals(open)).toBe(false);
   expect(open.equals(ground)).toBe(false);
   await expect(disclaimer(page)).toBeVisible();
+});
+
+test("furniture can be hidden on the plan and in 3D, and the rooms say what fits", async ({ page }) => {
+  await openPlan(page);
+  const button = page.getByRole("button", { name: "Show furniture" }), drawn = () => page.locator("#panel svg").first().evaluate((e) => e.innerHTML.length);
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  const full = await drawn();
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(await drawn()).toBeLessThan(full);
+  await page.getByRole("button", { name: "Site", exact: true }).click();
+  await expect(button).toHaveCount(0);
+  await page.getByRole("tab", { name: "Rooms" }).click();
+  await expect(page.getByRole("rowheader", { name: /^Master bedroom/ }).first().getByText(/6 x 6\sft bed/)).toBeVisible();
+  await page.getByRole("tab", { name: "3D" }).click();
+  await expect(button).toHaveCount(0);
+  await page.getByRole("button", { name: "Roof off" }).click();
+  const canvas = page.locator("[data-testid=viewer3d] canvas"), shot = async () => { await page.waitForTimeout(900); return canvas.screenshot(); };
+  await expect(canvas).toBeVisible();
+  const empty = await shot();
+  await button.click();
+  expect(empty.equals(await shot())).toBe(false);
 });
 
 test.describe("before the app is saved on the device", () => {
