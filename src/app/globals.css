@@ -93,6 +93,9 @@
   .toast { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); @starting-style { opacity: 0; transform: translateY(8px); } }
   /* Someone opening a shared plan should not see the form flash by first. */
   [data-view="plan"] .first-form { visibility: hidden; }
+  /* Locked until the script arrives. It fades only when that takes a while, so a fast load does not flicker. */
+  .first-form { animation: wait 200ms 700ms both; }
+  @keyframes wait { to { opacity: 0.55; } }
   .sweep { animation: sweep 1.6s linear infinite; transform-origin: left; }
 }
 @keyframes sweep { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }

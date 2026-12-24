@@ -38,11 +38,11 @@ function withMoves(plan: Plan, { moves, doors }: Required<Changes>): { plan: Pla
   return { plan, lost: true };
 }
 
-/** The first step is part of the page itself, so it shows before the script arrives on a slow connection. */
+/** The first step is part of the page itself, so it shows before the script arrives on a slow connection. It is locked until then: a choice made that early would be lost without a word. */
 export function Designer() {
   // The address after # decides what is on screen, so Back, refresh and shared links all work.
   const hash = useSyncExternalStore(subscribe, readHash, () => null);
-  return hash === null ? <Main className="first-form py-6"><BriefForm brief={START} set={noop} confirmed={false} setConfirmed={noop} step={0} setStep={noop} onDone={noop} /></Main> : <Loaded hash={hash} />;
+  return hash === null ? <Main className="first-form py-6"><fieldset disabled className="contents"><BriefForm brief={START} set={noop} confirmed={false} setConfirmed={noop} step={0} setStep={noop} onDone={noop} /></fieldset></Main> : <Loaded hash={hash} />;
 }
 
 function Loaded({ hash }: { hash: string }) {
