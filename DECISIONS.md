@@ -115,6 +115,9 @@ Choices made while building v0.1, with the reason for each.
 | The link lists the moves after `&m=`. It does not raise `ENGINE_VERSION` | Plans without moved walls are the same as before |
 | A room, a wall and one size, with no dragging | A finger covers the wall it drags, and one pixel on a phone is about 5 cm |
 | Sizes show in metres with feet beside them, and people can type either | The drawing is in metres, but rooms are talked about in feet |
+| Typed changes are read by a list of words in the app, not by an AI model | It is free, works offline, sends nothing anywhere, and gives the same answer every time. An AI would read more sentences but needs a server, a key and money for each request |
+| A typed request for a different house offers new plans and waits for a tap | New plans start without the walls and doors people moved |
+| "Bigger" with no number means 30 cm, about 1 ft | Small enough to try again, big enough to see |
 | A door slides, swaps its hinge or opens the other way, but always joins the same two rooms | New doors between other rooms could lead through a bedroom or leave a room with no way in |
 | A placed door comes first and the others make way | The person chose it. The screen says which doors moved |
 | A door keeps its distance from the corner of its room | It stays in place when a wall moves later |

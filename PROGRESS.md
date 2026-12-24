@@ -2,6 +2,22 @@
 
 Last updated 24 December 2026.
 
+## Typing a change
+
+"Change this plan" (it used to say "Move walls and doors") has a third side, Type. People write what they want, such as "make the parlour 2 ft wider", "kitchen 12 x 14 ft" or "swap the hinge on the store door". The app moves the wall or door under the same rules as the buttons, and says what else changed. When a name fits several rooms it asks which one. When there is more than one way to do it, "Try another way" shows the next. A request for a different house, such as "add a study" or "5 bedrooms", offers new plans and draws them only after a tap. It is on the branch `type-changes` and waits for the owner to approve it.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 197 of 197. Typed changes run on 24 random briefs, and every room on 8 more is asked for by name |
+| Browser tests at 360, 390 and 1280 px | 93 of 93 |
+| axe scan of the typing side at 320, 360, 390, 768 and 1280 px, and a phone held sideways | No findings |
+| First offline download | 625 KB, 8 KB more than before |
+
+The same branch fixes a fault that is on the live site. On a slow connection a choice made on the first step before the script arrived was lost, so someone who picked Ekiti could go on with Lagos. The step is now locked until it is ready.
+
+Still to do: see what real people type, and add the words we miss. Try it on a real phone.
+
 ## Placing doors
 
 "Move walls and doors" has a Walls and a Doors side. People pick a door from a list or tap it on the drawing. They slide it with the arrows or type how far it is from the corner, swap its hinge, or make it open the other way. A back door can go on another outside wall. The door always joins the same two rooms. Doors in the way move over, and the screen says so. The change goes into the link as `&d=`, and into the file, the saved plan, the PDF, 3D and the checks. Merged into `main` on 24 December 2026.

@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 export function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string; short?: string }[]; onChange: (v: T) => void }) {
   return (
     <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-control bg-hover">
-      {options.map((o) => <button key={o.id} type="button" aria-label={o.label} aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`press min-h-11 whitespace-nowrap rounded-control px-3 text-[0.9375rem] font-semibold focus-visible:-outline-offset-4 ${o.id === value ? "bg-fg text-page" : "text-muted hover:text-fg"}`}>{o.short ?? o.label}</button>)}
+      {options.map((o) => <button key={o.id} type="button" aria-label={o.label} aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`press min-h-11 whitespace-nowrap rounded-control px-3 max-[22.4rem]:px-2 text-[0.9375rem] font-semibold focus-visible:-outline-offset-4 ${o.id === value ? "bg-fg text-page" : "text-muted hover:text-fg"}`}>{o.short ?? o.label}</button>)}
     </div>
   );
 }

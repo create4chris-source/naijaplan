@@ -25,7 +25,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
 16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
 17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
-18. The first offline download is 617 KB. There is little room left before it feels heavy on slow data.
+18. The first offline download is 625 KB. There is little room left before it feels heavy on slow data.
 19. The order of the building stages follows common practice and two published guides. No builder or quantity surveyor has checked it.
 20. "Pipes and fittings" is one price, so toilets and basins are paid for in the pipes stage. Many people buy them later, with the tiles.
 21. About 1 in 8 kitchens is drawn without a fridge, because the doors and windows leave no wall for it.
@@ -39,3 +39,4 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 29. The stairs cannot be picked, and a wall moves along its whole length. In a test on 59 plans every living room could be made larger, but not always on the side people want: many houses already stand on the front setback.
 30. After a wall moves, a door on it may shift to stay clear of the corner. People can put it back by hand. They cannot add a door, remove one, or make one wider, and windows move by themselves to stay clear of doors.
 31. An old offline copy of the app opens a link with moved walls or doors as the plan before they were moved, and may not say so. It cannot open a project file where only doors were moved.
+32. Typing a change reads a short list of English words. It does not read Pidgin, Yoruba, Hausa or Igbo yet, and it will miss some ways of saying things. We made up the test sentences ourselves. A hard request can take a few seconds on a slow phone.

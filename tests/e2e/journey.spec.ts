@@ -174,8 +174,8 @@ test("zoom works by button, keyboard and double tap", async ({ page, hasTouch })
 
 test("walls move by a tap or an exact size, and the change travels in the link, the file and the saved plan", async ({ page, hasTouch }) => {
   await openPlan(page);
-  await page.getByRole("button", { name: /^Move walls/ }).click();
-  const bench = page.getByRole("dialog", { name: "Move walls" }), room = bench.getByLabel("Room", { exact: true }), size = bench.getByRole("textbox"), undo = bench.getByRole("button", { name: "Undo" });
+  await page.getByRole("button", { name: /^Change this plan/ }).click();
+  const bench = page.getByRole("dialog", { name: "Change this plan" }), room = bench.getByLabel("Room", { exact: true }), size = bench.getByRole("textbox"), undo = bench.getByRole("button", { name: "Undo" });
   await expect(undo).toBeDisabled();
   await room.selectOption({ label: "Kitchen, 4.01 x 3.05 m" });
   await expect(bench.getByRole("radio", { name: /Back wall/ })).toBeChecked();
@@ -209,7 +209,7 @@ test("walls move by a tap or an exact size, and the change travels in the link, 
   await bench.getByRole("button", { name: "Done" }).click();
   await expect(bench).toBeHidden();
   await expect(page.getByText("Plan changed. Press Save here to keep it.")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("1 change");
+  await expect(page.getByRole("button", { name: /^Change this plan/ })).toContainText("1 change");
   await expect(page.getByText("You moved inside walls after we drew this plan, to change the kitchen.")).toBeVisible();
 
   const kitchen = page.getByRole("row", { name: /^Kitchen/ });
@@ -231,7 +231,7 @@ test("walls move by a tap or an exact size, and the change travels in the link, 
   await expect(kitchen).toContainText("4.01 x 3.25 m");
   // Undo on a saved plan goes back to the first drawing.
   await page.getByRole("tab", { name: "Plan", exact: true }).click();
-  await page.getByRole("button", { name: /^Move walls/ }).click();
+  await page.getByRole("button", { name: /^Change this plan/ }).click();
   await undo.click();
   await expect(room.locator("option").filter({ hasText: "Kitchen, 4.01 x 3.05 m" })).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -240,8 +240,8 @@ test("walls move by a tap or an exact size, and the change travels in the link, 
 
 test("an outside wall moves too, stops at the setback, and the site plan and the link follow", async ({ page }) => {
   await openPlan(page);
-  await page.getByRole("button", { name: /^Move walls/ }).click();
-  const bench = page.getByRole("dialog", { name: "Move walls" }), size = bench.getByRole("textbox"), says = bench.getByRole("status");
+  await page.getByRole("button", { name: /^Change this plan/ }).click();
+  const bench = page.getByRole("dialog", { name: "Change this plan" }), size = bench.getByRole("textbox"), says = bench.getByRole("status");
   await bench.getByLabel("Room", { exact: true }).selectOption({ label: "Living room, 5.03 x 7.81 m" });
   await bench.getByRole("radio", { name: /Front wall/ }).check({ force: true });
   await expect(says).toContainText("The rules here ask you to leave 6 m at the front.");
@@ -262,9 +262,37 @@ test("an outside wall moves too, stops at the setback, and the site plan and the
   await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
 });
 
+test("typing a change moves the wall, asks when it is not sure, and offers new plans", async ({ page }) => {
+  await page.goto("/design/#plan=1_60x120ft_b_0_lagos_d4_3_2_5&o=spine");
+  await page.getByRole("button", { name: /^Change this plan/ }).click();
+  const bench = page.getByRole("dialog", { name: "Change this plan" }), says = bench.getByRole("status"), box = bench.getByLabel("What should change?");
+  await bench.getByRole("button", { name: "Type", exact: true }).click();
+  const send = async (t: string) => { await box.fill(t); await box.press("Enter"); };
+  await send("make the parlour 1 ft bigger");
+  await expect(says).toContainText("The living room is now"); await expect(box).toHaveValue("");
+  await expect(page).toHaveURL(/&m=/);
+  const one = await says.innerText();
+  await bench.getByRole("button", { name: "Try another way" }).click();
+  await expect(says).not.toHaveText(one);
+  await send("undo");
+  await expect(says).toHaveText("The last change is undone."); await expect(page).not.toHaveURL(/&m=/);
+  await send("bedroom bigger");
+  await expect(says).toHaveText("Which one?");
+  await bench.getByRole("button", { name: "Master bedroom" }).click();
+  await expect(says).toContainText(/master bedroom/i);
+  await send("hello there");
+  await expect(says).toContainText("I did not understand"); await expect(box).toHaveValue("hello there");
+  expect(await bench.evaluate((d) => [d, ...d.querySelectorAll("header, header button")].every((e) => e.getBoundingClientRect().right <= innerWidth && e.scrollWidth <= e.clientWidth + 1))).toBe(true);
+  await send("add a borehole");
+  await bench.getByRole("button", { name: "Draw new plans" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText(/plan/i); await expect(bench).toBeHidden();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: /^Change this plan/ })).toBeVisible();
+});
+
 test("a door slides, swaps its hinge and opens the other way, and the link keeps it", async ({ page, hasTouch }) => {
   await openPlan(page);
-  await page.getByRole("button", { name: /^Move walls and doors/ }).click();
+  await page.getByRole("button", { name: /^Change this plan/ }).click();
   const bench = page.getByRole("dialog"), door = bench.getByLabel("Door", { exact: true }), away = bench.getByRole("textbox"), says = bench.getByRole("status"), undo = bench.getByRole("button", { name: "Undo" });
   await bench.getByRole("button", { name: "Doors", exact: true }).click();
   await door.selectOption({ label: "Kitchen to Store" });
@@ -306,7 +334,7 @@ test("a door slides, swaps its hinge and opens the other way, and the link keeps
 test("a link with walls that no longer fit says so, and a damaged one is refused", async ({ page }) => {
   await page.goto(`/design/#plan=${CODE}&o=spine&m=0.kitchen.b.900`);
   await expect(page.getByText("The walls or doors moved in this link no longer fit")).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Move walls/ })).not.toContainText("change");
+  await expect(page.getByRole("button", { name: /^Change this plan/ })).not.toContainText("change");
   await page.goto("/");
   await page.goto(`/design/#plan=${CODE}&o=spine&m=nonsense`);
   await expect(page.getByText("This link is broken")).toBeVisible();
@@ -345,6 +373,16 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
   await expect(page.getByText("This link is broken")).toBeVisible();
   await page.goto("/rules/");
   await expect(page.getByRole("heading", { name: "Planning rules we use" })).toBeVisible();
+});
+
+test("a choice made before the script arrives is not lost", async ({ page }) => {
+  await page.route(/\.js(\?|$)/, async (r) => { await new Promise((k) => setTimeout(k, 1200)); await r.continue(); });
+  await page.goto("/design/", { waitUntil: "commit" });
+  const state = page.getByLabel("Where is the land?");
+  await expect(state).toBeDisabled();
+  await state.selectOption("ekiti"); // waits until it can be used
+  await expect(page.getByText("Figures from the 2017 Ekiti State regulations")).toBeVisible();
+  await expect(state).toHaveValue("ekiti");
 });
 
 test("Ekiti uses its own rules, and old Ekiti links still open", async ({ page }) => {

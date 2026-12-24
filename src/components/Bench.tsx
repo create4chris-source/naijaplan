@@ -7,17 +7,18 @@ import { Switch } from "./drawbar";
 import { Icon } from "./icons";
 import { Doors } from "./MoveDoors";
 import { Walls } from "./MoveWalls";
+import { TypeChange } from "./TypeChange";
 
-/** What the walls and the doors side share. `take` keeps a change; the same `what` twice in a row is one step for Undo. */
+/** What the three sides share. `undo` is null when there is nothing to undo. `take` keeps a change; the same `what` twice in a row is one step for Undo. */
 export interface Panel {
   plan: Plan; level: number; setLevel: (n: number) => void; loose: boolean; setLoose: (v: boolean) => void;
-  take: (p: Plan, what?: string) => void; said: string | null; say: (t: string | null) => void; typed: string | null; type: (t: string | null) => void;
+  take: (p: Plan, what?: string) => void; undo: (() => void) | null; said: string | null; say: (t: string | null) => void; typed: string | null; type: (t: string | null) => void;
 }
 
 /** Fills the screen while a plan is changed by hand: the drawing, and under it the one thing being changed. */
 export function Bench({ plan, level: from, loose, setLoose, onChange, onDone }: { plan: Plan; level: number; loose: boolean; setLoose: (v: boolean) => void; onChange: (p: Plan) => void; onDone: (changed: boolean) => void }) {
   const box = useRef<HTMLDialogElement>(null), id = useId();
-  const [mode, setMode] = useState<"walls" | "doors">("walls"), [level, setLevel] = useState(from), [first] = useState(plan), [last, setLast] = useState<string | null>(null);
+  const [mode, setMode] = useState<"walls" | "doors" | "type">("walls"), [level, setLevel] = useState(from), [first] = useState(plan), [last, setLast] = useState<string | null>(null);
   /** Undo on a plan that was changed on another day goes back to our first drawing. */
   const [past, setPast] = useState<Plan[]>(() => (plan.edits ? [original(plan)] : [])), [said, say] = useState<string | null>(null), [typed, type] = useState<string | null>(null);
   useEffect(() => {
@@ -30,18 +31,18 @@ export function Bench({ plan, level: from, loose, setLoose, onChange, onDone }: 
   // Tapping the same wall or door again adds to the last step, so Undo goes back one thing at a time and not one tap at a time.
   const take = (p: Plan, what?: string) => { if (!what || what !== last) setPast([...past, plan]); setLast(what ?? null); type(null); onChange(p); };
   const undo = () => { const was = past[past.length - 1]; if (!was) return; setPast(past.slice(0, -1)); setLast(null); say(null); type(null); onChange(was); };
-  const panel: Panel = { plan, level, setLevel, loose, setLoose, take, said, say, typed, type };
+  const panel: Panel = { plan, level, setLevel, loose, setLoose, take, undo: past.length ? undo : null, said, say, typed, type };
   return (
     <dialog ref={box} className="bench" aria-labelledby={`${id}-t`} onClose={() => onDone(plan !== first)}>
-      <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto] beside:grid-cols-[minmax(0,1fr)_24rem] beside:grid-rows-[auto_minmax(0,1fr)]">
-        <header className="flex items-center gap-1 border-b border-hairline px-3 py-1.5 beside:col-span-2 beside:px-6">
-          <h2 id={`${id}-t`} className="sr-only">Move walls and doors</h2>
-          <Switch label="What to move" value={mode} options={[{ id: "walls", label: "Walls" }, { id: "doors", label: "Doors" }]} onChange={(m) => { setMode(m); say(null); type(null); }} />
+      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] beside:grid-cols-[minmax(0,1fr)_24rem] beside:grid-rows-[auto_minmax(0,1fr)]">
+        <header className="flex items-center gap-1 border-b border-hairline px-3 py-1.5 max-[22.4rem]:px-2 beside:col-span-2 beside:px-6">
+          <h2 id={`${id}-t`} className="sr-only">Change this plan</h2>
+          <Switch label="How to change it" value={mode} options={[{ id: "walls", label: "Walls" }, { id: "doors", label: "Doors" }, { id: "type", label: "Type" }]} onChange={(m) => { setMode(m); say(null); type(null); }} />
           <span className="flex-1" />
-          <Button look="quiet" onClick={undo} disabled={!past.length} className="px-3"><Icon name="undo" /><span className="max-[22.4rem]:sr-only">Undo</span></Button>
+          <Button look="quiet" onClick={undo} disabled={!past.length} className="px-3"><Icon name="undo" /><span className="max-[26rem]:sr-only">Undo</span></Button>
           <Button look="main" onClick={() => box.current?.close()}>Done</Button>
         </header>
-        {mode === "walls" ? <Walls {...panel} /> : <Doors {...panel} />}
+        {mode === "walls" ? <Walls {...panel} /> : mode === "doors" ? <Doors {...panel} /> : <TypeChange {...panel} />}
       </div>
     </dialog>
   );

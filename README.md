@@ -22,6 +22,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
 - Lets you move walls by a tap or an exact size, in metres or feet, inside the house or on its outside. A wall stops before a room gets too small, a door no longer fits or the house crosses a setback, and the app says why.
 - Lets you place doors: slide one along its wall, swap its hinge, or make it open the other way. Doors in the way move over.
+- Lets you type a change, such as "make the parlour 2 ft wider" or "add a study". It reads a short list of words on your phone. It is not an AI, and nothing you type is sent anywhere.
 - Draws furniture at real sizes on the plan and in 3D, so you can see whether the bed and the sofas fit. You can hide it.
 - Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
