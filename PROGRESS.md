@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Comparing saved plans
 
-On the Saved page, people tick two or three plans and see them in one table: house, plot, rules, built-up area, main room sizes, checks and rough cost. The table on the results page has the room sizes too. What the plans share is left out. The work is on the `compare-plans` branch. It is not live: the owner has not approved it yet.
+On the Saved page, people tick two or three plans and see them in one table: house, plot, rules, built-up area, main room sizes, checks and rough cost. The table on the results page has the room sizes too. What the plans share is left out. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
