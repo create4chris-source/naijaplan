@@ -299,9 +299,10 @@ export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
 }
 
 /** For wide plots: living rooms face the road, bedrooms face the back garden, hall between. */
-export function wideFront(p: Program, lim: Limits, emit: Emit) {
+export function wideFront(p: Program, lim: Limits, emit: Emit, slim = false) {
   const units = privateUnits(p);
-  for (const f of widthsFor(steps(4.5, 5.4, 0.3), "living")) for (const r of widthsFor(steps(3.6, 4.2, 0.3), "master", "bedroom")) {
+  // `slim` is for land about 60 ft deep, where the usual sizes miss by a hand.
+  for (const f of widthsFor(slim ? [4, 4.15, 4.3, 4.45] : steps(4.5, 5.4, 0.3), "living")) for (const r of widthsFor(slim ? [3.15, 3.3, 3.45, 3.6] : steps(3.6, 4.2, 0.3), "master", "bedroom")) {
     const D = r5(f + HALL + r);
     if (D > lim.D) continue;
     for (const ew of [3.3, 3.6, 3.9]) for (const kw of [3, 3.3, 3.6]) {
@@ -338,3 +339,81 @@ export function wideFront(p: Program, lim: Limits, emit: Emit) {
     }
   }
 }
+
+/** For shallow plots: lounge, entry and a bedroom in front, dining and kitchen straight behind, and a short hall between the bedrooms. */
+export function compact(p: Program, lim: Limits, emit: Emit) {
+  const units = privateUnits(p);
+  for (const f of widthsFor([3.9, 4.1, 4.3, 4.5, 4.8], "living", "master", "bedroom")) for (const r of widthsFor([3.15, 3.3, 3.45, 3.6, 3.9], "master", "bedroom")) {
+    const v1 = r5(f + HALL), D = r5(v1 + r);
+    if (D > lim.D) continue;
+    const l = living(f), d = dining(r5(D - f)), k = kitchenRows(r, p, "kitchenFirst");
+    if (!l || !d || !k) continue;
+    for (const [fu, bu] of splits(units, 2, [lim.W - 7, lim.W - 6]) as [Unit[], Unit[]][]) {
+      const fr = stripRows(fu, f, "hall", { cornerAtStart: true }), br = stripRows(bu, r, "hall");
+      if (!fr || !br || !(fu.length || bu.length)) continue;
+      const rear = [...k, ...br];
+      for (const ew of [3, 3.3, 3.75]) {
+        const e = entryRows(ew, { wc: p.wc });
+        if (!e) continue;
+        const front = [l, { min: ew, pref: ew, max: ew, cells: [], links: [] } as Row, ...fr];
+        for (const dw of [2.95, 3.3, 3.6, 4]) {
+          if (dw < d.min || dw > d.max) continue;
+          const lo = Math.max(sumMin(front), sumMin(rear) + dw), hi = Math.min(sumMax(front), sumMax(rear) + dw, lim.W);
+          for (const W of new Set([lo, (lo + hi) / 2, hi].map(r5))) {
+            if (W < lo - 1e-6 || W > hi + 1e-6) continue;
+            const x = placeRows(front, { axis: "u", start: 0, length: W, outer: 0, inner: f, level: 0 });
+            const y = placeRows(rear, { axis: "u", start: dw, length: r5(W - dw), outer: D, inner: v1, level: 0 });
+            if (!x || !y) continue;
+            const lw = x.cells.find((c) => c.id === "living")!.u1, en = placeRows(e, { axis: "v", start: 0, length: f, outer: r5(lw + ew), inner: lw, level: 0 });
+            if (!en || lw < dw) continue;
+            emit({
+              concept: "compact", W, D, gardenSide: null,
+              cells: [...x.cells, ...en.cells, ...y.cells, cell("dining", "dining", "Dining", 0, 0, dw, f, D), cell("hall", "hall", "Hall", 0, dw, W, f, v1)],
+              links: [...x.links, ...en.links, ...y.links, ...d.links, { a: "foyer", b: "living", kind: "opening" }, { a: "foyer", b: "hall", kind: "door" }, { a: "dining", b: "hall", kind: "door", optional: true }],
+            });
+          }
+        }
+      }
+    }
+  }
+}
+
+/** For plots about 45 ft wide: the master bedroom is too wide to stand beside the hall, so it closes the back of the house. */
+export function backSuite(p: Program, lim: Limits, emit: Emit) {
+  const master = p.beds[0]!, rest = privateUnits(p).filter((u) => u !== master);
+  if (!master.ens || !rest.length) return;
+  for (const L of widthsFor(steps(3.05, 3.65, 0.1), "bedroom")) for (const R of widthsFor(steps(3.05, 3.65, 0.1), "bedroom")) {
+    const lw = r5(L + HALL), W = r5(lw + R);
+    if (W > lim.W) continue;
+    const l = living(lw), d = dining(lw), e = entryRows(R, { wc: p.wc }), k = kitchenRows(R, p, "kitchenFirst");
+    if (!l || !d || !e || !k) continue;
+    for (const [lu, ru] of splits(rest, 2, [lim.D - 10, lim.D - 10]) as [Unit[], Unit[]][]) {
+      const lr = stripRows(lu, L, "hall"), rr = stripRows(ru, R, "hall");
+      if (!lr || !rr || !lu.length) continue;
+      const left = [l, d, ...lr], right = [...e, ...k, ...rr];
+      for (const r of widthsFor([3.4, 3.6, 3.9, 4.2], "master")) for (const T of lengthsToTry([left, right], lim.D - r)) {
+        const x = placeRows([l, d], { axis: "v", start: 0, length: r5(T - sumPrefIn(lr, T - sumMin([l, d]))), outer: 0, inner: lw, level: 0 });
+        if (!x) continue;
+        const din = x.cells.find((c) => c.id === "dining")!, hall = din.v1;
+        const x2 = placeRows(lr, { axis: "v", start: hall, length: r5(T - hall), outer: 0, inner: L, level: 0 }), y = placeRows(right, { axis: "v", start: 0, length: T, outer: W, inner: lw, level: 0 });
+        if (!x2 || !y) continue;
+        const kit = y.cells.find((c) => c.id === "kitchen")!;
+        if (Math.min(din.v1, kit.v1) - Math.max(din.v0, kit.v0) < 1.15) continue;
+        // Rooms on the entry side must reach the hall, not only the dining.
+        if (ru.some((u) => { const c = y.cells.find((q) => q.id === u.id)!; return c.v1 - Math.max(c.v0, hall) < 1.15; })) continue;
+        for (const ew of [1.7, 1.95, 2.2]) for (const dw of [0, 1.5, 1.8]) {
+          const mw = r5(W - ew - dw), m = lengthFor("master", mw), b = lengthFor("bath", ew);
+          if (!m || !b || r < m.min || r > m.max || r < b.min || r > b.max || ew + mw < lw) continue;
+          const D = r5(T + r);
+          const cells = [...x.cells, ...x2.cells, ...y.cells, hallCell("hall", 0, L, hall, T),
+            { ...cell("bed1-bath", "bath", "En-suite", 0, 0, ew, T, D), servesRoom: "bed1" }, cell("bed1", "master", "Master bedroom", 0, ew, r5(ew + mw), T, D)];
+          const links: Link[] = [...x.links, ...x2.links, ...y.links, { a: "foyer", b: "living", kind: "opening" }, { a: "dining", b: "hall", kind: "door" }, { a: "hall", b: "bed1", kind: "door" }, { a: "bed1", b: "bed1-bath", kind: "door" }];
+          if (dw) { cells.push({ ...cell("bed1-ward", "wardrobe", "Dressing", 0, r5(ew + mw), W, T, D), servesRoom: "bed1" }); links.push({ a: "bed1", b: "bed1-ward", kind: "door" }); }
+          emit({ concept: "suite", W, D, gardenSide: null, cells, links });
+        }
+      }
+    }
+  }
+}
+/** The comfortable length of a strip, or as much of it as there is. */
+const sumPrefIn = (rows: Row[], room: number) => Math.max(sumMin(rows), Math.min(sumPref(rows), Math.floor(room * 20 + 1e-6) / 20));

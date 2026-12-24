@@ -2,6 +2,27 @@
 
 Last updated 24 December 2026.
 
+## Homes for shallow and narrow land
+
+We counted which common plot sizes got a plan. A 60 x 60 ft plot got none, for any house, although the setbacks leave 12.3 x 9.3 m to build on. Our house shapes were too deep, most of them by less than a metre. Three new shapes and a slimmer "Wide front" fix that. "Short and wide" is a duplex with the living room beside the stairs and the dining and kitchen across the back. "Compact, dining behind" is a bungalow for the same land. "Master suite at the back" is a bungalow for plots about 45 ft wide. They are tried only when no other shape fits. The advice after a "no" is better too: it no longer offers the same house twice, and it can suggest fewer bedrooms and fewer bathrooms together. It is on the branch `small-plots` and waits for the owner to approve it.
+
+| Plot, Lagos rules | Before | Now |
+|---|---|---|
+| 60 x 60 ft | Nothing | Duplex with 3 to 5 bedrooms, 1-bedroom bungalow |
+| 50 x 60 ft | Nothing | 3-bedroom duplex with one en-suite |
+| 120 x 60 ft (wide side on the road) | Nothing | Bungalow with 1 to 4 bedrooms, duplex with 3 to 5 |
+| 45 x 90 ft | 1-bedroom bungalow, duplex | Also a 2 or 3-bedroom bungalow |
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 214 of 214 |
+| Browser tests at 360, 390 and 1280 px | 96 of 96 |
+| 300 random briefs, before and after | All 232 that got plans get the same plans. 5 more now get one |
+| First offline download | 626 KB, 1 KB more than before |
+
+Still nothing for 50 x 50, 30 x 60 or 25 x 100 ft. The setbacks leave too little, so those need terraces or semi-detached houses, and the rules for those must be checked first.
+
 ## Typing a change
 
 "Change this plan" (it used to say "Move walls and doors") has a third side, Type. People write what they want, such as "make the parlour 2 ft wider", "kitchen 12 x 14 ft" or "swap the hinge on the store door". The app moves the wall or door under the same rules as the buttons, and says what else changed. When a name fits several rooms it asks which one. When there is more than one way to do it, "Try another way" shows the next. A request for a different house, such as "add a study" or "5 bedrooms", offers new plans and draws them only after a tap. Merged into `main` on 24 December 2026.

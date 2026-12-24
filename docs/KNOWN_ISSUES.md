@@ -6,7 +6,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 
 1. **Lagos rules need a line-by-line check.** The figures come from quoted extracts of the 2019 regulation. A planner should compare them with the PDF and add page numbers.
 2. **Every state except Lagos, Ekiti and Anambra is unverified.** The app says so, but the numbers may be wrong.
-3. **45 ft wide plots cannot take a 3-bedroom bungalow.** The master bedroom needs 3.2 m of width and the templates do not go narrower. The app offers a smaller house or a duplex.
+3. **Small plots get little choice.** Land about 60 ft deep, and bungalows on land 45 ft wide, usually get one plan. Plots of 50 x 50, 30 x 60 and 25 x 100 ft get none, because we do not draw terraces or semi-detached houses.
 4. **Some briefs get one or two options.** About 1 in 7 accepted briefs in the last count.
 5. **Wide bungalows on 100 ft plots have a long hall,** up to 21 m. The compromise line says so.
 6. **On recessed long plans the visitors' toilet can be at the far end of the hall.**
@@ -25,7 +25,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
 16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
 17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
-18. The first offline download is 625 KB. There is little room left before it feels heavy on slow data.
+18. The first offline download is 626 KB. There is little room left before it feels heavy on slow data.
 19. The order of the building stages follows common practice and two published guides. No builder or quantity surveyor has checked it.
 20. "Pipes and fittings" is one price, so toilets and basins are paid for in the pipes stage. Many people buy them later, with the tiles.
 21. About 1 in 8 kitchens is drawn without a fridge, because the doors and windows leave no wall for it.
@@ -40,3 +40,4 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 30. After a wall moves, a door on it may shift to stay clear of the corner. People can put it back by hand. They cannot add a door, remove one, or make one wider, and windows move by themselves to stay clear of doors.
 31. An old offline copy of the app opens a link with moved walls or doors as the plan before they were moved, and may not say so. It cannot open a project file where only doors were moved.
 32. Typing a change reads a short list of English words. It does not read Pidgin, Yoruba, Hausa or Igbo yet, and it will miss some ways of saying things. We made up the test sentences ourselves. A hard request can take a few seconds on a slow phone.
+33. An old offline copy of the app says that a house on shallow or narrow land does not fit, when someone opens a link to one of the newer shapes. It works after the app updates.

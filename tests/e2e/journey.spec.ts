@@ -262,6 +262,17 @@ test("an outside wall moves too, stops at the setback, and the site plan and the
   await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
 });
 
+test("a 60 x 60 ft plot gets a home, in 2D and 3D", async ({ page }) => {
+  await page.goto("/design/#plan=1_60x60ft_b_n_lagos_d4_3_2_5");
+  await expect(page.getByRole("heading", { name: "Short and wide" })).toBeVisible();
+  await page.getByRole("link", { name: /Open plan/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Short and wide");
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: "3D", exact: true }).click();
+  await expect(page.locator("canvas")).toBeVisible({ timeout: 20_000 });
+});
+
 test("typing a change moves the wall, asks when it is not sure, and offers new plans", async ({ page }) => {
   await page.goto("/design/#plan=1_60x120ft_b_0_lagos_d4_3_2_5&o=spine");
   await page.getByRole("button", { name: /^Change this plan/ }).click();

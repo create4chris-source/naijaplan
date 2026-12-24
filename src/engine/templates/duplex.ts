@@ -268,8 +268,43 @@ function pastStair(rows: Row[], reach: number): Row[] | null {
   return rows.map((x, k) => (k === i ? { ...r, min, pref: Math.max(r.pref, min) } : x));
 }
 
+/** Ground floors for a short, wide house. The entry stands in front of the stair, and the lounge beside both. */
+function* shortGround(p: Program, fs: FloorSplit, W: number, f: number, v1: number, D: number): Generator<{ cells: Cell[]; links: Link[] }> {
+  const run = STAIR_MIN_RUN, r = r5(D - v1), bed = fs.ground.find((u) => u.type === "bedroom"), bath = fs.ground.find((u) => u.type === "bath");
+  const flex = fs.ground.filter((u) => u !== bed && u !== bath);
+  const e = entryRows(run, { wc: p.wc }), k = kitchenRows(r, p, "serviceFirst"), d = dining(r, liveDine), l = living(v1);
+  // A study or prayer room stands at the back corner and opens off the lounge.
+  const extra = flex.map((u) => row([{ id: u.id, type: u.type, name: u.name, w: r }], [{ a: "living", b: u.id, kind: "door" }]));
+  if (!e || !k || !d || !l || extra.some((x) => !x)) return;
+  const en = placeRows(e, { axis: "v", start: 0, length: f, outer: 0, inner: run, level: 0 });
+  if (!en) return;
+  for (const gw of bed ? [3.3, 3.6, 3.9, 4.2] : [0]) for (const bl of bed ? [3.2, 3.5, 3.8] : [0]) {
+    const lw = r5(W - gw);
+    if (lw - run < l.min - 1e-6 || lw - run > l.max + 1e-6) continue;
+    const cells: Cell[] = [], links: Link[] = [];
+    if (bed) {
+      // Guest room in the front corner. A small lobby keeps its door, and its bathroom, off the lounge.
+      const m = row([{ id: bed.id, type: bed.type, name: bed.name, w: gw }]), b = row([{ id: "b", type: "bath", name: "", w: r5(gw - HALL) }]), rest = r5(v1 - bl);
+      if (!m || !b || bl < m.min || bl > m.max || rest < b.min || rest > b.max) continue;
+      const own = !!bed.ens, bathId = own ? `${bed.id}-bath` : bath!.id;
+      cells.push(cell(bed.id, bed.type, bed.name, 0, lw, W, 0, bl), cell("hall", "hall", "Lobby", 0, lw, r5(lw + HALL), bl, v1),
+        { ...cell(bathId, "bath", own ? "En-suite" : bath!.name, 0, r5(lw + HALL), W, bl, v1), ...(own ? { servesRoom: bed.id } : {}) });
+      links.push({ a: "living", b: "hall", kind: "door" }, { a: "hall", b: bed.id, kind: "door" }, { a: own ? bed.id : "hall", b: bathId, kind: "door" });
+    }
+    const rear = [...k, d, ...(extra as Row[])], y = placeRows(rear, { axis: "u", start: 0, length: W, outer: D, inner: v1, level: 0 });
+    if (!y) continue;
+    const din = at(y.cells, "dining");
+    if (Math.min(din.u1, lw) - Math.max(din.u0, run) < 1.2 || flex.some((u) => lw - at(y.cells, u.id).u0 < 1.2)) continue;
+    yield { cells: [...en.cells, cell("living", "living", "Living room", 0, run, lw, 0, v1), ...y.cells, ...cells], links: [...en.links, ...y.links, ...links, { a: "foyer", b: "living", kind: "opening" }] };
+  }
+}
+
 /** Hall and stair run side to side through the middle, so air crosses the whole house. */
-export function crossHall(p: Program, lim: Limits, emit: Emit) {
+export const crossHall = (p: Program, lim: Limits, emit: Emit) => cross(p, lim, emit, false);
+/** The same upstairs in less depth: downstairs the lounge runs back to the stair, with dining and kitchen across the back. For plots about 60 ft deep. */
+export const shortWide = (p: Program, lim: Limits, emit: Emit) => cross(p, lim, emit, true);
+
+function cross(p: Program, lim: Limits, emit: Emit, short: boolean) {
   const run = STAIR_MIN_RUN;
   // The left-hand rooms must reach past the stair far enough for a door.
   const reach = r5(run + 1.25);
@@ -300,7 +335,7 @@ export function crossHall(p: Program, lim: Limits, emit: Emit) {
   const shift = (cells: Cell[], dv: number) => cells.map((c) => ({ ...c, v0: r5(c.v0 + dv), v1: r5(c.v1 + dv) }));
   const lounge = p.extras.some((u) => u.type === "lounge");
   // A requested family lounge can be the upstairs hall itself, with the bedrooms around it.
-  for (const [h, open] of (lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of widthsFor([3.75, 4.1, 4.45, 4.9, 5.2], "living", "master", "bedroom")) for (const r of widthsFor([3.45, 3.75, 4.1, 4.4, 4.85, 5.15], "master", "bedroom")) {
+  for (const [h, open] of (short ? [[STAIR_W, false]] : lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of widthsFor(short ? [3.2, 3.35, 3.5, 3.65] : [3.75, 4.1, 4.45, 4.9, 5.2], "living", "master", "bedroom")) for (const r of widthsFor(short ? [3.05, 3.15, 3.3, 3.45, 3.6] : [3.45, 3.75, 4.1, 4.4, 4.85, 5.15], "master", "bedroom")) {
     const v1 = r5(f + h), D = r5(v1 + r);
     if (D > lim.D) continue;
     for (const fs of floorSplits(p)) {
@@ -308,7 +343,10 @@ export function crossHall(p: Program, lim: Limits, emit: Emit) {
       const bathAtEnd = upper.filter((u) => u.type === "bath");
       const uppers: { W: number; endBath: Unit | null; a: Placed; c: Placed; cost: number }[] = [];
       for (const endBath of bathAtEnd.length ? [bathAtEnd[0]!, null] : [null]) {
-        for (const [uf, ur] of slotted(upper.filter((u) => u !== endBath), [top, top], !open) as Generator<[Unit[], Unit[]]>) {
+        const rest = upper.filter((u) => u !== endBath);
+        // A short house is wide for its bedrooms, so a small lounge may take what is left over.
+        const sets = short && !lounge ? [rest, [...rest, filler()]] : [rest];
+        for (const set of sets) for (const [uf, ur] of slotted(set, [top, top], !open) as Generator<[Unit[], Unit[]]>) {
           const fronts = bands(uf, f, true, !!endBath), rears = bands(ur, r, false, !!endBath);
           widths.forEach((W, i) => { for (const a of fronts[i]!) for (const c of rears[i]!) uppers.push({ W, endBath, a, c, cost: a.cost + c.cost }); });
         }
@@ -321,6 +359,15 @@ export function crossHall(p: Program, lim: Limits, emit: Emit) {
         if (used >= 3 || perWidth.size > 12) continue;
         perWidth.set(W, used + 1);
         const hallR = endBath ? r5(W - 1.8) : W, upCells = [...a.cells, ...shift(c.cells, v1)], upLinks = [...a.links, ...c.links];
+        if (short) {
+          for (const g of shortGround(p, fs, W, f, v1, D)) {
+            const cells = [...g.cells, ...upCells, cell("stair", "stair", "Stairs", 0, 0, run, f, v1), cell("stair-up", "stair", "Stairs", 1, 0, run, f, v1), cell("hall-up", "hall", "Hall", 1, run, hallR, f, v1)];
+            const links: Link[] = [...g.links, ...upLinks, { a: "living", b: "stair", kind: "opening" }, { a: "stair-up", b: "hall-up", kind: "opening" }];
+            if (endBath) { cells.push(cell(endBath.id, "bath", endBath.name, 1, hallR, W, f, v1)); links.push({ a: "hall-up", b: endBath.id, kind: "door" }); }
+            emit({ concept: "short", W, D, gardenSide: null, cells, links, stair: { id: "stair", entry: "right" } });
+          }
+          continue;
+        }
         for (const ew of [3.3, 3.75, 4.2]) for (const kw of [3, 3.3, 3.6, 3.9, 4.2, 4.5]) {
           // A study, prayer room or plain guest room can take the front corner beyond the entrance.
           const ground = orderUnits(fs.ground);

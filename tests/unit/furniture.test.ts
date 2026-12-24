@@ -6,10 +6,13 @@ import { generate } from "@/engine/generate";
 import { inside, overlaps } from "@/engine/geometry";
 import type { Plan, Room, Storey } from "@/engine/model";
 import { furnitureLayers } from "@/three/furniture";
+import { decodeBrief } from "@/lib/share";
 import { randomBrief } from "../random-briefs";
 
 const plans: { tag: string; plan: Plan }[] = [];
 for (let i = 0; i < 40; i++) { const r = generate(randomBrief(i)); if (r.ok) for (const plan of r.plans) plans.push({ tag: `brief ${i} ${plan.concept.key}`, plan }); }
+// The shapes for shallow and narrow land are rare in random briefs.
+for (const c of ["50x60ft_b_n_lagos_d3_1", "60x60ft_b_n_lagos_d5_4", "120x60ft_b_n_lagos_b3_1", "45x90ft_b_n_lagos_b3_1"]) { const r = generate(decodeBrief(`1_${c}_1_5`)!.brief); if (!r.ok) throw new Error(c); for (const plan of r.plans) plans.push({ tag: c, plan }); }
 const each = (f: (s: Storey, r: Room, tag: string) => void) => { for (const { tag, plan } of plans) for (const b of plan.buildings) for (const s of b.storeys) for (const r of s.rooms) f(s, r, `${tag} ${b.id} ${s.name} ${r.name}`); };
 const items = (s: Storey, r: Room) => furnish(s).filter((i) => i.room === r.id);
 // Things the owner brings in. Fittings such as the shower keep their own rules.
