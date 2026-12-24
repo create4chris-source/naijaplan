@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Moving inside walls
 
-On the Plan tab, "Move walls" opens the drawing on the whole screen. People pick a room and one of its walls, then tap plus or minus, or type a size in metres or feet. The wall stops before a room gets too small or a door no longer fits, and the screen says why. The change goes into the link, the project file, the saved plan, the PDF, 3D, the checks and the cost. The work is in `src/engine/edit.ts` and `src/components/MoveWalls.tsx`. It is on the branch `move-walls` and waits for the owner to approve it.
+On the Plan tab, "Move walls" opens the drawing on the whole screen. People pick a room and one of its walls, then tap plus or minus, or type a size in metres or feet. The wall stops before a room gets too small or a door no longer fits, and the screen says why. The change goes into the link, the project file, the saved plan, the PDF, 3D, the checks and the cost. The work is in `src/engine/edit.ts` and `src/components/MoveWalls.tsx`. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
