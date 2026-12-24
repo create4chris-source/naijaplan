@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { storeySheet } from "@/draw/storey";
-import { furthest, movable, moveWalls, original, roomLabel, runWalls, tidy, type Side } from "@/engine/edit";
-import { clearRect, mainBuilding } from "@/engine/geometry";
+import { furthest, movable, moveWalls, original, roomLabel, runWalls, tidy, type Side, type WallSide } from "@/engine/edit";
+import { builtUpArea, clearRect, mainBuilding } from "@/engine/geometry";
 import type { Plan, Room, Storey } from "@/engine/model";
 import { feet, nb, readLength } from "@/lib/words";
 import { Button, Choice, Select } from "./ui";
@@ -20,18 +20,20 @@ interface Pick { level: number; room: string; side: Side | null }
 
 /** The room people are most likely to want first, and one of its walls that can go outwards. */
 function start(p: Plan, level: number, want?: string): Pick {
-  const s = mainBuilding(p).storeys[level]!, open = s.rooms.filter((r) => movable(s, r.id).length);
+  const b = mainBuilding(p), open = b.storeys[level]!.rooms.filter((r) => movable(b, level, r.id).length);
   const room = open.find((r) => r.id === want) ?? FIRST.flatMap((t) => open.filter((r) => r.type === t))[0] ?? open[0];
   if (!room) return { level, room: "", side: null };
-  const sides = movable(s, room.id).map((m) => m.side), moves = p.edits?.moves ?? [];
+  // Plain inside walls first, because they change the least. Then walls beside the stairs, then the outside.
+  const cost = (w: WallSide) => (w.outside ? 2 : w.beyond.some((r) => r.type === "stair") ? 1 : 0);
+  const sides = movable(b, level, room.id).sort((x, y) => cost(x) - cost(y)).map((m) => m.side), moves = p.edits?.moves ?? [];
   return { level, room: room.id, side: sides.find((side) => moveWalls(p, [...moves, { level, room: room.id, side, by: STEP }]).ok) ?? sides[0] ?? null };
 }
 
 /** Everything on the screen, worked out from the plan and what is picked. `reach` is how far one tap would go each way, and what is in the way. */
 function look(plan: Plan, pick: Pick, loose: boolean) {
-  const main = mainBuilding(plan), s = main.storeys[pick.level]!, room = s.rooms.find((r) => r.id === pick.room), sides = movable(s, pick.room), moves = plan.edits?.moves ?? [];
+  const main = mainBuilding(plan), s = main.storeys[pick.level]!, room = s.rooms.find((r) => r.id === pick.room), sides = movable(main, pick.level, pick.room), moves = plan.edits?.moves ?? [];
   const side = sides.some((x) => x.side === pick.side) ? pick.side : null, clear = room && clearRect(s, room);
-  const drawing = storeySheet(plan, main, s, true, loose, { room: pick.room, walls: side ? runWalls(s, pick.room, side) : [] });
+  const drawing = storeySheet(plan, main, s, true, loose, { room: pick.room, walls: side ? runWalls(main, pick.level, pick.room, side) : [] });
   const to = (by: number) => furthest(plan, moves, { level: pick.level, room: pick.room, side: side!, by });
   return { main, s, room, sides, side, moves, drawing, now: clear && side ? (wide(side) ? clear.w : clear.h) : 0, reach: side ? { out: to(STEP), in: to(-STEP) } : null };
 }
@@ -59,7 +61,8 @@ export function MoveWalls({ plan, level, loose, setLoose, onChange, onDone }: { 
     if (after > before || plan === first) setPast([...past, plan]);
     const t = mainBuilding(r.plan).storeys[pick.level]!, others = t.rooms.filter((q) => q.id !== pick.room && size(t, q) !== size(s, s.rooms.find((x) => x.id === q.id)!));
     const now = others.slice(0, others.length > 2 ? 1 : 2).map((q) => `${roomLabel(t, q)} is now ${size(t, q).replace(/ /g, "\u00a0")}.`).join(" ");
-    setSaid(r.why ? `As far as it goes. ${r.why}` : others.length > 2 ? `${now} ${others.length - 1} other rooms changed too.` : now);
+    const was = Math.round(builtUpArea(plan)), is = Math.round(builtUpArea(r.plan)), house = is === was ? "" : ` The house is now ${is} m².`;
+    setSaid(r.why ? (r.end ? `As far as it goes. ${r.why}` : r.why) : `${others.length > 2 ? `${now} ${others.length - 1} other rooms changed too.` : now}${house}`.trim() || null);
     show(r.plan);
   };
   const commit = () => {
@@ -74,7 +77,7 @@ export function MoveWalls({ plan, level, loose, setLoose, onChange, onDone }: { 
   const tap = (x: number, y: number) => {
     const r = s.rooms.find(({ shape: q }) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
     if (!r) return;
-    const can = movable(s, r.id), q = r.shape, gap: Record<Side, number> = { left: x - q.x, right: q.x + q.w - x, front: y - q.y, back: q.y + q.h - y };
+    const can = movable(main, pick.level, r.id), q = r.shape, gap: Record<Side, number> = { left: x - q.x, right: q.x + q.w - x, front: y - q.y, back: q.y + q.h - y };
     if (!can.length) { setSaid(`${r.name === "Stairs" ? "The stairs stay" : `${roomLabel(s, r)} stays`} where ${r.name === "Stairs" ? "they are" : "it is"}. Tap another room.`); return; }
     const near = can.map((c) => c.side).sort((a, b) => gap[a] - gap[b])[0]!;
     // Close to a wall means that wall. Anywhere else means the room.
@@ -101,11 +104,11 @@ export function MoveWalls({ plan, level, loose, setLoose, onChange, onDone }: { 
           <div>
             <label htmlFor={`${id}-r`} className="sr-only beside:not-sr-only beside:mb-1.5 beside:block beside:font-semibold">Room</label>
             <Select id={`${id}-r`} value={pick.room} onChange={(v) => choose(start(plan, pick.level, v))}>
-              {s.rooms.filter((r) => movable(s, r.id).length).map((r) => <option key={r.id} value={r.id}>{roomLabel(s, r)}, {size(s, r)}</option>)}
+              {s.rooms.filter((r) => movable(main, pick.level, r.id).length).map((r) => <option key={r.id} value={r.id}>{roomLabel(s, r)}, {size(s, r)}</option>)}
             </Select>
           </div>
           <Choice bare big legend="Wall to move" name={`${id}-w`} value={side ?? ""} onChange={(v) => choose({ ...pick, side: v as Side })}
-            options={sides.map((x) => ({ value: x.side as string, label: `${SIDE_NAME[x.side]} wall`, sub: x.beyond.length > 2 ? `${x.beyond[0]!.name} and ${x.beyond.length - 1} more` : x.beyond.map((r) => r.name).join(", ") }))} />
+            options={sides.map((x) => ({ value: x.side as string, label: `${SIDE_NAME[x.side]} wall`, sub: !x.beyond.length ? "Outside" : x.beyond.length > 2 ? `${x.beyond[0]!.name} and ${x.beyond.length - 1} more` : x.beyond.map((r) => r.name).join(", ") }))} />
           {side && room && (
             <div className="flex items-center gap-2">
               <label htmlFor={`${id}-n`} className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">{wide(side) ? "Width" : "Depth"}</span><span className="nums block text-[0.9375rem] text-muted">{nb(feet(now))}</span></label>
@@ -115,7 +118,7 @@ export function MoveWalls({ plan, level, loose, setLoose, onChange, onDone }: { 
             </div>
           )}
           {/* Always three lines tall, so the drawing above does not jump. */}
-          <p role="status" className="nums min-h-16 text-[0.9375rem] leading-snug text-muted">{nb(said || (stop ? `This wall is as far out as it goes. ${stop}` : "Tap a room on the drawing, or close to one of its walls. The outside of the house stays the same."))}</p>
+          <p role="status" className="nums min-h-16 text-[0.9375rem] leading-snug text-muted">{nb(said || (stop ? `This wall is as far out as it goes. ${stop}` : (sides.find((x) => x.side === side)?.outside ? "This wall is on the outside, so moving it makes the house larger or smaller." : "Tap a room on the drawing, or close to one of its walls.")))}</p>
           {moves.length > 0 && <Button onClick={reset} className="w-full not-beside:hidden">Put every wall back</Button>}
         </div>
       </div>

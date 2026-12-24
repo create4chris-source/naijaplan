@@ -10,7 +10,16 @@ export const grow = (r: Rect, d: number): Rect => ({ x: r.x - d, y: r.y - d, w: 
 export const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 export const gapBetween = (a: Rect, b: Rect) => {
   const dx = Math.max(0, a.x - right(b), b.x - right(a)), dy = Math.max(0, a.y - top(b), b.y - top(a));
-  return Math.hypot(dx, dy);
+  return dx && dy ? Math.hypot(dx, dy) : dx + dy;
+};
+/** The gap to the nearest of these. The same answer as the smallest `gapBetween`, but it skips the slow part where it cannot matter: setting out a site asks this for thousands of spots. */
+export const nearest = (a: Rect, rs: Rect[]): number => {
+  let least = Infinity;
+  for (const b of rs) {
+    const dx = Math.max(0, a.x - right(b), b.x - right(a)), dy = Math.max(0, a.y - top(b), b.y - top(a));
+    if (dx < least && dy < least) least = Math.min(least, dx && dy ? Math.hypot(dx, dy) : dx + dy);
+  }
+  return least;
 };
 export const bbox = (rs: Rect[]): Rect => {
   const x = Math.min(...rs.map((r) => r.x)), y = Math.min(...rs.map((r) => r.y));

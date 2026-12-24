@@ -101,7 +101,11 @@ Choices made while building v0.1, with the reason for each.
 
 | Decision | Why |
 |---|---|
-| Only walls with a room on both sides move | The outside of the house stays put, so setbacks, coverage, parking and the site plan stay true |
+| Outside walls move too, and the site is checked again after each move | Many living rooms could only grow outwards. Setbacks, coverage and the gap to the boys' quarters are the same hard rules as before |
+| An outside wall moves as one flat face, with the floor above or below where they line up | Moving part of it would leave a step in the roof and a floor with nothing under it |
+| Cars and tanks stay put unless the house reaches them or their safe gaps get worse. Then the whole site is set out again | People should see the change they made and nothing else |
+| The screen offers an inside wall first | It changes the least |
+| Where the doors jam at one size but work a little further on, the wall steps past that size and says so | Otherwise it would look like the end of the road when it is not |
 | A straight run of wall moves as one piece, with every room along it | Moving part of it would leave a step in the wall that nobody asked for |
 | Moved plans pass the same hard rules and room sizes as plans we draw | A plan people changed is still a plan they take to an architect |
 | When a wall cannot go as far as asked, it goes as far as it can and says what stopped it | "No" does not help. The size that works does |

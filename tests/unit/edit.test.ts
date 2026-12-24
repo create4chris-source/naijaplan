@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { generate } from "@/engine/generate";
 import { furthest, movable, moveWalls, original, SIDES, tidy } from "@/engine/edit";
-import { buildable, clearRect, footprintArea, mainBuilding, outerRects } from "@/engine/geometry";
+import { buildable, builtUpArea, clearRect, footprintArea, mainBuilding, outerRects } from "@/engine/geometry";
 import { checkPlan } from "@/engine/checks";
 import { PlanSchema } from "@/engine/schema";
 import { validatePlan } from "@/engine/validate";
@@ -18,21 +18,22 @@ const kitchen = (p: Plan) => { const s = mainBuilding(p).storeys[0]!; return cle
 const go = (p: Plan, m: Move[]) => { const r = moveWalls(p, m); if (!r.ok) throw new Error(r.why); return r.plan; };
 /** Any one move that works, for tests that do not care which. */
 function anyMove(p: Plan, by = 10): Move {
-  for (const s of mainBuilding(p).storeys) for (const r of s.rooms) for (const { side } of movable(s, r.id)) { const m = { level: s.level, room: r.id, side, by }; if (moveWalls(p, [m]).ok) return m; }
+  const b = mainBuilding(p);
+  for (const s of b.storeys) for (const r of s.rooms) for (const { side } of movable(b, s.level, r.id).filter((x) => !x.outside)) { const m = { level: s.level, room: r.id, side, by }; if (moveWalls(p, [m]).ok) return m; }
   throw new Error("nothing moves");
 }
 
 describe("moving walls", () => {
   it("moves the wall by exactly what was asked, and the neighbour gives up the same", () => {
     const p = duplex(), before = kitchen(p), s = mainBuilding(p).storeys[0]!;
-    const back = movable(s, "kitchen").find((m) => m.side === "back")!;
+    const back = movable(mainBuilding(p), 0, "kitchen").find((m) => m.side === "back")!;
     const q = go(p, [{ level: 0, room: "kitchen", side: "back", by: 20 }]), after = mainBuilding(q).storeys[0]!;
     expect(kitchen(q).h).toBeCloseTo(before.h + 0.2, 5);
     expect(kitchen(q).w).toBeCloseTo(before.w, 5);
     for (const b of back.beyond) expect(clearRect(after, after.rooms.find((r) => r.id === b.id)!).h).toBeCloseTo(clearRect(s, b).h - 0.2, 5);
     expect(validatePlan(q)).toEqual([]);
   });
-  it("never changes the outside, the site or the stairs", () => {
+  it("an inside wall never changes the outside, the site or the stairs", () => {
     const p = duplex(), q = go(p, [anyMove(p, 15)]);
     expect(footprintArea(q)).toBeCloseTo(footprintArea(p), 6);
     expect(q.site).toEqual(p.site);
@@ -40,14 +41,44 @@ describe("moving walls", () => {
     const zone = buildable(q);
     for (const r of outerRects(mainBuilding(q).storeys[0]!)) expect(r.x).toBeGreaterThanOrEqual(zone.x - 0.13);
   });
-  it("offers no wall that touches the outside, the stairs, a porch or a court", () => {
-    for (const p of [duplex(), first(), first({ w: 100, d: 100 })]) for (const s of mainBuilding(p).storeys) {
-      for (const r of s.rooms) if (["stair", "porch", "balcony", "court"].includes(r.type)) expect(movable(s, r.id)).toEqual([]); else for (const m of movable(s, r.id)) {
-        expect(m.beyond.length).toBeGreaterThan(0);
-        for (const b of m.beyond) expect(["stair", "porch", "balcony", "court"]).not.toContain(b.type);
-      }
+  it("knows which walls are on the outside, and never offers the stairs or a court", () => {
+    for (const p of [duplex(), first(), first({ w: 100, d: 100 })]) { const b = mainBuilding(p); for (const s of b.storeys) for (const r of s.rooms) {
+      const sides = movable(b, s.level, r.id);
+      if (["stair", "court"].includes(r.type)) { expect(sides).toEqual([]); continue; }
+      for (const m of sides) if (!m.beyond.length || m.beyond.some((x) => ["porch", "balcony", "court"].includes(x.type))) expect(m.outside, `${p.id} ${r.id} ${m.side}`).toBe(true);
+    } }
+  });
+  it("an outside wall makes the house larger, and the floor above comes along", () => {
+    const p = duplex(), b = mainBuilding(p), spots = b.storeys[0]!.rooms.flatMap((r) => movable(b, 0, r.id).filter((m) => m.outside && !m.beyond.length).map((m) => ({ level: 0, room: r.id, side: m.side })));
+    const works = spots.filter((m) => moveWalls(p, [{ ...m, by: 30 }]).ok);
+    expect(works.length).toBeGreaterThan(0);
+    for (const m of works) {
+      const q = go(p, [{ ...m, by: 30 }]), s = mainBuilding(q).storeys[0]!, was = clearRect(b.storeys[0]!, b.storeys[0]!.rooms.find((r) => r.id === m.room)!), now = clearRect(s, s.rooms.find((r) => r.id === m.room)!);
+      expect(now.w + now.h).toBeCloseTo(was.w + was.h + 0.3, 5);
+      expect(footprintArea(q)).toBeGreaterThan(footprintArea(p));
+      expect(validatePlan(q)).toEqual([]);
+      expect(q.notes.at(-1)).toContain(`The built-up area was ${Math.round(builtUpArea(p))} m² and is now ${Math.round(builtUpArea(q))} m².`);
+      expect(original(q)).toEqual(p);
     }
-    expect(moveWalls(first(), [{ level: 0, room: "living", side: "left", by: 10 }, { level: 0, room: "living", side: "right", by: 10 }, { level: 0, room: "living", side: "front", by: 10 }]).ok).toBe(false);
+  });
+  it("stops at the setback and names it", () => {
+    const p = duplex(), b = mainBuilding(p), why = new Set<string>();
+    for (const r of b.storeys[0]!.rooms) for (const m of movable(b, 0, r.id)) if (m.outside) { const f = furthest(p, [], { level: 0, room: r.id, side: m.side, by: 900 }); if (f.plan) { expect(validatePlan(f.plan)).toEqual([]); if (f.end) expect(moveWalls(p, [{ level: 0, room: r.id, side: m.side, by: f.by + 5 }]).ok).toBe(false); } why.add(f.why!); }
+    expect([...why].some((w) => /^The rules here ask you to leave [\d.]+ m (at the front|at the back|on the left|on the right)\.$/.test(w)), [...why].join("\n")).toBe(true);
+  });
+  it("steps past a size where the doors jam, and says so", () => {
+    const r = generate(randomBrief(8)); if (!r.ok) throw new Error(r.title);
+    const p = r.plans.find((q) => q.concept.key === "front-back")!, m = { level: 0, room: "living", side: "right" as const, by: 10 };
+    expect(moveWalls(p, [m]).ok).toBe(false);
+    const near = furthest(p, [], m), on = furthest(near.plan!, near.plan!.edits!.moves, m);
+    expect([near.by, near.end]).toEqual([5, false]); expect(near.why).toMatch(/at that size/);
+    expect([on.by, on.end]).toEqual([20, false]); expect(on.why).toMatch(/skipped/); expect(validatePlan(on.plan!)).toEqual([]);
+  });
+  it("opens files saved before outside walls could move", async () => {
+    const p = duplex(), q = go(p, [anyMove(p)]), f = JSON.parse(JSON.stringify(toFile("Old", q)));
+    delete f.plan.edits.from.stairs; delete f.plan.edits.from.site;
+    const r = await readProjectFile(JSON.stringify(f));
+    expect(r.ok && original(r.plan)).toEqual(p);
   });
   it("stops with a reason before a room gets too small, and goes as far as it can", () => {
     const p = duplex(), far = moveWalls(p, [{ level: 0, room: "kitchen", side: "back", by: 300 }]);
@@ -71,7 +102,7 @@ describe("moving walls", () => {
     expect(q.notes.at(-1)).toBe("You moved inside walls after we drew this plan, to change the kitchen.");
     expect(checkPlan(q).find((c) => c.id === "minKitchenArea")!.line).toContain((kitchen(q).w * kitchen(q).h).toFixed(1));
     const asked = first({ w: 60, d: 120, roomSizes: { bedroom: [12, 12] } }), s = mainBuilding(asked).storeys[0]!;
-    for (const r of s.rooms.filter((x) => x.type === "bedroom")) for (const { side } of movable(s, r.id)) {
+    for (const r of s.rooms.filter((x) => x.type === "bedroom")) for (const { side } of movable(mainBuilding(asked), 0, r.id)) {
       const f = furthest(asked, [], { level: 0, room: r.id, side, by: -40 });
       if (f.plan && Math.min(clearRect(mainBuilding(f.plan).storeys[0]!, mainBuilding(f.plan).storeys[0]!.rooms.find((x) => x.id === r.id)!).w, clearRect(mainBuilding(f.plan).storeys[0]!, mainBuilding(f.plan).storeys[0]!.rooms.find((x) => x.id === r.id)!).h) < 3.6) expect(checkPlan(f.plan).find((c) => c.id === "asked")!.status).toBe("fail");
     }
@@ -106,19 +137,20 @@ describe("moved walls in links and files", () => {
 
 /** Three walls in a row on random plans: whatever is allowed must still pass every hard rule. */
 describe("random plans", () => {
-  for (const from of [600, 620]) it(`stay sound, briefs ${from} to ${from + 19}`, { timeout: 120_000 }, () => {
+  for (const from of [600, 610, 620, 630]) it(`stay sound, briefs ${from} to ${from + 9}`, { timeout: 120_000 }, () => {
     let done = 0, refused = 0;
-    for (let i = from; i < from + 20; i++) {
+    for (let i = from; i < from + 10; i++) {
       const r = generate(randomBrief(i)); if (!r.ok) continue;
       for (const p of r.plans) {
-        const s = mainBuilding(p).storeys[i % mainBuilding(p).storeys.length]!, spots = s.rooms.flatMap((q) => movable(s, q.id).map((m) => ({ level: s.level, room: q.id, side: m.side })));
+        const s = mainBuilding(p).storeys[i % mainBuilding(p).storeys.length]!, spots = s.rooms.flatMap((q) => movable(mainBuilding(p), s.level, q.id).map((m) => ({ level: s.level, room: q.id, side: m.side })));
         let moves: Move[] = [], now = p;
         for (let k = 0; k < 6 && spots.length; k++) {
           const m = { ...spots[(i * 7 + k * 5) % spots.length]!, by: [10, -25, 40, 5, -10, 65][k]! }, o = moveWalls(now, [...moves, m]), tag = `brief ${i} ${p.id} ${encodeMoves([...moves, m])}`;
           if (!o.ok) { refused++; expect(o.why, tag).toMatch(/^(?!.*(undefined|NaN|null)).{12,}\.$/); continue; }
           done++; moves = o.plan.edits?.moves ?? []; now = o.plan;
           expect(validatePlan(now), tag).toEqual([]);
-          expect(footprintArea(now), tag).toBeCloseTo(footprintArea(p), 5);
+          expect(now.site.map((x) => x.kind).sort(), tag).toEqual(p.site.map((x) => x.kind).sort());
+          for (const st of mainBuilding(now).stairs) for (const f of mainBuilding(now).storeys) expect(f.rooms.find((x) => x.type === "stair")!.shape, tag).toEqual(st.rect);
           expect(mainBuilding(now).storeys.map((x) => x.doors.map((d) => d.id).sort()), tag).toEqual(mainBuilding(p).storeys.map((x) => x.doors.map((d) => d.id).sort()));
           expect(checkPlan(now).filter((c) => c.status === "fail" && !checkPlan(p).some((x) => x.id === c.id && x.status === "fail")).map((c) => c.id).filter((c) => c !== "asked"), tag).toEqual([]);
         }

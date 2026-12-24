@@ -117,7 +117,8 @@ export const PlanSchema = z.object({
   /** Walls the family moved, and the house as it was drawn before, so they can go back. */
   edits: z.object({
     moves: z.array(MoveSchema).min(1).max(200),
-    from: z.object({ storeys: z.array(StoreySchema).min(1), score: num, bestFeature: z.string(), compromise: z.string(), notes: z.array(z.string()) }),
+    /** The stairs and the site are missing in files from before outside walls could move. They had not changed. */
+    from: z.object({ storeys: z.array(StoreySchema).min(1), stairs: z.array(StairSchema).optional(), site: z.array(SiteItemSchema).optional(), score: num, bestFeature: z.string(), compromise: z.string(), notes: z.array(z.string()) }),
   }).optional(),
 });
 

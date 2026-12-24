@@ -238,6 +238,30 @@ test("walls move by a tap or an exact size, and the change travels in the link, 
   await expect(bench).toBeHidden();
 });
 
+test("an outside wall moves too, stops at the setback, and the site plan and the link follow", async ({ page }) => {
+  await openPlan(page);
+  await page.getByRole("button", { name: /^Move walls/ }).click();
+  const bench = page.getByRole("dialog", { name: "Move walls" }), size = bench.getByRole("textbox"), says = bench.getByRole("status");
+  await bench.getByLabel("Room", { exact: true }).selectOption({ label: "Living room, 5.03 x 7.81 m" });
+  await bench.getByRole("radio", { name: /Front wall/ }).check({ force: true });
+  await expect(says).toContainText("The rules here ask you to leave 6 m at the front.");
+  await expect(bench.getByRole("button", { name: "Make the depth larger" })).toHaveAttribute("aria-disabled", "true");
+  await bench.getByRole("radio", { name: /Left wall Outside/ }).check({ force: true });
+  await expect(says).toContainText("This wall is on the outside");
+  await size.fill("5.43"); await size.press("Enter");
+  await expect(size).toHaveValue("5.43");
+  await expect(says).toContainText(/The house is now \d+\sm²\./);
+  await bench.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText(/^You moved walls after we drew this plan, to change the living room\. The built-up area was \d+\sm² and is now \d+\sm²\.$/)).toBeVisible();
+  await expect(page).toHaveURL(/&m=0\.living\.l\.40$/);
+  const site = async () => { await page.getByRole("button", { name: "Site", exact: true }).click(); return page.locator("#panel svg").first().evaluate((e) => e.innerHTML); };
+  const moved = await site();
+  await page.reload();
+  expect(await site()).toBe(moved);
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByText("Fail", { exact: true })).toHaveCount(0);
+});
+
 test("a link with walls that no longer fit says so, and a damaged one is refused", async ({ page }) => {
   await page.goto(`/design/#plan=${CODE}&o=spine&m=0.kitchen.b.900`);
   await expect(page.getByText("The walls moved in this link no longer fit")).toBeVisible();

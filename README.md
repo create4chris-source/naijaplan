@@ -20,7 +20,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
 - Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
-- Lets you move inside walls by a tap or an exact size, in metres or feet. It stops before a room gets too small or a door no longer fits, and says why.
+- Lets you move walls by a tap or an exact size, in metres or feet, inside the house or on its outside. A wall stops before a room gets too small, a door no longer fits or the house crosses a setback, and the app says why.
 - Draws furniture at real sizes on the plan and in 3D, so you can see whether the bed and the sofas fit. You can hide it.
 - Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.

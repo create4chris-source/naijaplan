@@ -280,6 +280,7 @@ export function redraw(from: Storey, rooms: Room[], front: number): { ok: true; 
   const walls = buildWalls(rooms);
   const was = new Map(from.doors.map((d): [Link, Door] => [{ a: d.between[0] ?? OUT, b: d.between[1] ?? OUT, kind: d.kind }, d]));
   let door: [string | null, string | null] | null = null;
-  const doors = placeDoors([...was.keys()], rooms, walls, was, (l) => { door = was.get(l)!.between; });
+  // Doors stay as near as they can to where they were. If that jams, set them out afresh, the way a new plan does.
+  const doors = placeDoors([...was.keys()], rooms, walls, was, (l) => { door = was.get(l)!.between; }) ?? (door ? null : placeDoors([...was.keys()], rooms, walls));
   return doors ? { ok: true, storey: { ...from, rooms, walls, doors, windows: placeWindows(rooms, walls, doors, front) } } : { ok: false, door };
 }

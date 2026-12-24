@@ -2,6 +2,23 @@
 
 Last updated 24 December 2026.
 
+## Moving outside walls
+
+"Move walls" now moves every wall except the stairs' own and a court's. Moving an outside wall makes the house larger or smaller. The whole flat face moves, with the floor above or below where the two stand on one line. The wall stops at the setback, the plot coverage limit and 3 m from the boys' quarters. Cars, tanks and the rest stay where they were if they still fit, and are set out again if not. It is on the branch `outside-walls` and waits for the owner to approve it.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 171 of 171 |
+| Browser tests at 360, 390 and 1280 px | 84 of 84 |
+| 200 random briefs with no walls moved, before and after | The same 461 plans, drawn about 18% faster |
+| 3,039 single moves of inside walls, before and after | The same plans, so links people have shared still hold |
+| Living rooms that can grow, on 59 plans | 59 of 59. It was about 6 in 10 |
+| axe scan of the editor at 320, 360, 390, 768 and 1280 px, and a phone held sideways | No findings |
+| First offline download | 612 KB, up from 587 KB. The plan screen now loads the code that sets out the site |
+
+Still to do: try it on a real phone.
+
 ## Moving inside walls
 
 On the Plan tab, "Move walls" opens the drawing on the whole screen. People pick a room and one of its walls, then tap plus or minus, or type a size in metres or feet. The wall stops before a room gets too small or a door no longer fits, and the screen says why. The change goes into the link, the project file, the saved plan, the PDF, 3D, the checks and the cost. The work is in `src/engine/edit.ts` and `src/components/MoveWalls.tsx`. Merged into `main` on 24 December 2026.
@@ -14,8 +31,6 @@ On the Plan tab, "Move walls" opens the drawing on the whole screen. People pick
 | 60 random briefs with no walls moved, before and after | The same plans, byte for byte |
 | axe scan at 320, 360, 390, 768 and 1280 px, and a phone held sideways | No findings |
 | First offline download | 587 KB, 11 KB less than before |
-
-Still to do: try it on a real phone. Next: moving the outside walls, then letting people place doors.
 
 ## Comparing saved plans
 

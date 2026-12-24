@@ -1,6 +1,6 @@
 /** Places everything outside the house: parking, gate, generator, water and drainage. */
 import { EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
-import { centre, covered, gapBetween, grow, inside, overlaps } from "./geometry";
+import { centre, covered, gapBetween, grow, inside, nearest, overlaps } from "./geometry";
 
 type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
 export const BAY = { w: 2.5, h: 5 };
@@ -94,9 +94,9 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
     return top;
   };
   const dist = (r: Rect, to: { x: number; y: number }) => gapBetween(r, { x: to.x, y: to.y, w: 0, h: 0 });
-  const toHouse = (r: Rect) => Math.min(...houseOnly.map((h) => gapBetween(r, h)));
+  const toHouse = (r: Rect) => nearest(r, houseOnly);
   const kit = g.doors.find((x) => x.kind === "back" && x.between.includes("kitchen"))!.at;
-  const bedWindows = d.buildings.flatMap((b) => b.storeys.flatMap((s) => s.windows.filter((w) => isBed(s.rooms.find((r) => r.id === w.roomId)!.type)).map((w) => w.at)));
+  const bedWindows = d.buildings.flatMap((b) => b.storeys.flatMap((s) => s.windows.filter((w) => isBed(s.rooms.find((r) => r.id === w.roomId)!.type)).map((w): Rect => ({ ...w.at, w: 0, h: 0 }))));
   const inFront = (r: Rect) => r.y < d.setbacks.front - 0.2;
 
   if (has("gatehouse")) {
@@ -106,12 +106,12 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
     items.push(item("gatehouse", "gatehouse", "Gatehouse", r));
   }
   if (has("outdoorKitchen")) {
-    const r = best(2.4, 3, (q) => -dist(q, kit) - (inFront(q) ? 50 : 0) - (toHouse(q) < 3 ? 2.5 : 0) - bedWindows.filter((w) => dist(q, w) < 1.8).length * 6, 0.9);
+    const r = best(2.4, 3, (q) => -dist(q, kit) - (inFront(q) ? 50 : 0) - (toHouse(q) < 3 ? 2.5 : 0) - bedWindows.filter((w) => gapBetween(q, w) < 1.8).length * 6, 0.9);
     if (!r || inFront(r) || dist(r, kit) > 16) return { fail: "outdoorKitchen" };
     items.push(item("okitchen", "outdoorKitchen", "Outdoor kitchen", r));
   }
   if (has("generator")) {
-    const r = best(1.2, 2, (q) => Math.min(9, ...bedWindows.map((w) => dist(q, w))) * 2 + Math.min(3, toHouse(q)) - (inFront(q) ? 1.5 : 0) - Math.abs(centre(q).x - px) * -0.05, 0.6);
+    const r = best(1.2, 2, (q) => Math.min(9, nearest(q, bedWindows)) * 2 + Math.min(3, toHouse(q)) - (inFront(q) ? 1.5 : 0) - Math.abs(centre(q).x - px) * -0.05, 0.6);
     if (!r) return { fail: "generator" };
     items.push(item("generator", "generator", "Generator", r));
   }
@@ -127,7 +127,7 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
   }
   if (has("borehole")) {
     const dirty = items.filter((i) => i.kind === "soakaway" || i.kind === "septic").map((i) => i.shape);
-    const r = best(0.8, 0.8, (q) => (dirty.length ? Math.min(...dirty.map((s) => gapBetween(q, s))) : -centre(q).y) - (toHouse(q) < 1 ? 1 : 0), 0.4);
+    const r = best(0.8, 0.8, (q) => (dirty.length ? nearest(q, dirty) : -centre(q).y) - (toHouse(q) < 1 ? 1 : 0), 0.4);
     if (!r) return { fail: "borehole" };
     items.push(item("borehole", "borehole", "Borehole", r));
   }
