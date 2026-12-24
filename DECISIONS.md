@@ -96,3 +96,19 @@ Choices made while building v0.1, with the reason for each.
 | Room names move to empty floor, and shrink a little if they must | A name on top of a bed is hard to read |
 | 3D shows furniture only with the roof off, on the floor you can see into | It is hidden otherwise, and phones would still have to draw it |
 | No furniture in the cost | The estimate already says so. Kitchen worktops and wardrobes were priced before and have not changed |
+
+## Moving walls
+
+| Decision | Why |
+|---|---|
+| Only walls with a room on both sides move | The outside of the house stays put, so setbacks, coverage, parking and the site plan stay true |
+| A straight run of wall moves as one piece, with every room along it | Moving part of it would leave a step in the wall that nobody asked for |
+| Moved plans pass the same hard rules and room sizes as plans we draw | A plan people changed is still a plan they take to an architect |
+| When a wall cannot go as far as asked, it goes as far as it can and says what stopped it | "No" does not help. The size that works does |
+| Doors stay where they were unless the wall under them has gone | People should see the change they made and nothing else |
+| The plan is always worked out again from the first drawing and the list of moves | A link, a file and a saved plan then agree to the centimetre |
+| A saved plan also keeps the first drawing | People can go back to it, even after the engine changes |
+| The link lists the moves after `&m=`. It does not raise `ENGINE_VERSION` | Plans without moved walls are the same as before |
+| A room, a wall and one size, with no dragging | A finger covers the wall it drags, and one pixel on a phone is about 5 cm |
+| Sizes show in metres with feet beside them, and people can type either | The drawing is in metres, but rooms are talked about in feet |
+| The wall jumps to its place with no animation | People tap many times in a row, and movement would slow them down |

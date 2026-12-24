@@ -7,9 +7,12 @@ import { Icon } from "./icons";
 interface View { x: number; y: number; w: number }
 
 /** Pan and zoom by moving the SVG's own view box, so lines and labels stay sharp at any zoom. */
-export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: ReactNode; extra?: ReactNode }) {
+/** `onTap` gets the place that was tapped, in metres on the drawing. */
+export function Viewer2D({ drawing, tools, extra, onTap }: { drawing: Drawing; tools?: ReactNode; extra?: ReactNode; onTap?: (x: number, y: number) => void }) {
   const box = useRef<HTMLDivElement>(null), view = useRef<View>({ x: 0, y: 0, w: 1 }), frame = useRef(0), [zoom, setZoom] = useState(1);
   const W = drawing.x1 - drawing.x0, H = drawing.y1 - drawing.y0;
+  const tapped = useRef<(x: number, y: number) => void>(null), fitted = useRef(""), whole = useRef(true);
+  useEffect(() => { tapped.current = onTap ? (x, y) => onTap(drawing.x0 + x, drawing.y1 - y) : null; });
   const html = useMemo(() => ({ __html: toSvg(drawing, { font: DRAW_FONT }) }), [drawing]);
 
   // Late touch or resize events can arrive while the page is closing, when the box is already gone.
@@ -24,6 +27,7 @@ export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: 
     const el = box.current?.querySelector("svg"); if (!el) return;
     const s = size(), v = (view.current = settle(view.current));
     el.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${(v.w * s.h) / s.w}`);
+    whole.current = v.w >= fitW() * 0.98;
     setZoom(Math.round((fitW() / v.w) * 100) / 100);
   }, [fitW, settle, size]);
   /** Move to a view. Taps glide there so people keep their place; keys and pinches are instant. */
@@ -49,8 +53,10 @@ export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: 
     const el = box.current!;
     const svg = el.querySelector("svg")!;
     svg.style.width = "100%"; svg.style.height = "100%";
-    fit();
-    const ro = new ResizeObserver(() => { if (view.current.w >= fitW() * 0.98 || view.current.w <= 1) fit(); else apply(); });
+    // The same sheet drawn again, with a wall moved or the furniture hidden, keeps the zoom people had.
+    const same = `${W} ${H}`;
+    if (fitted.current === same && !whole.current) apply(); else { fitted.current = same; fit(); }
+    const ro = new ResizeObserver(() => { if (whole.current) fit(); else apply(); });
     ro.observe(el);
     const pts = new Map<number, { x: number; y: number }>();
     let gap = 0, tap = { t: 0, x: 0, y: 0 }, moved = 0;
@@ -72,7 +78,8 @@ export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: 
       if (!pts.delete(e.pointerId)) return;
       if (e.type === "pointerup" && moved < 8) {
         const p = at(e), t = performance.now();
-        if (t - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) { if (view.current.w < fitW() * 0.95) fit(true); else zoomAt(2.6, p.x, p.y, true); tap = { t: 0, x: 0, y: 0 }; } else tap = { t, ...p };
+        if (t - tap.t < 320 && Math.hypot(p.x - tap.x, p.y - tap.y) < 30) { if (view.current.w < fitW() * 0.95) fit(true); else zoomAt(2.6, p.x, p.y, true); tap = { t: 0, x: 0, y: 0 }; }
+        else { tap = { t, ...p }; const k = view.current.w / size().w; tapped.current?.(view.current.x + p.x * k, view.current.y + p.y * k); }
       }
     };
     const wheel = (e: WheelEvent) => { if (!e.ctrlKey && !e.metaKey && view.current.w >= fitW() * 0.99 && e.deltaY > 0) return; e.preventDefault(); const p = at(e as unknown as PointerEvent); zoomAt(Math.exp(-e.deltaY * 0.0018), p.x, p.y); };
@@ -86,7 +93,7 @@ export function Viewer2D({ drawing, tools, extra }: { drawing: Drawing; tools?: 
       for (const n of ["pointerup", "pointercancel", "pointerleave"] as const) el.removeEventListener(n, up);
       el.removeEventListener("wheel", wheel); el.removeEventListener("touchmove", touch); el.removeEventListener("touchstart", touch);
     };
-  }, [html, fit, apply, zoomAt, fitW, size]);
+  }, [html, W, H, fit, apply, zoomAt, fitW, size]);
 
   const key = (e: React.KeyboardEvent) => {
     const step = view.current.w * 0.12, keys: Record<string, () => void> = {

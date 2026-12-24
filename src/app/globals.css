@@ -14,6 +14,10 @@
   --shadow-over: 0 -2px 24px -4px rgb(11 21 38 / 0.18), 0 24px 64px -16px rgb(11 21 38 / 0.4);
 }
 
+/* Room for a panel beside the drawing: a wide screen, or a phone held sideways. */
+@custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (height < 36rem)));
+@custom-variant not-beside (@media not ((width >= 64rem) or ((orientation: landscape) and (height < 36rem))));
+
 /* What a colour is for. Screens use these names, so one component works on the light tool and on the dark landing page. */
 @theme inline {
   --color-page: var(--page);
@@ -83,6 +87,9 @@
     dialog.sheet { inset: 0; margin: auto; height: fit-content; border-radius: var(--radius-sheet); opacity: 0; transform: scale(0.97); transition: transform 180ms var(--ease-out), opacity 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete; }
     dialog.sheet[open] { opacity: 1; transform: none; @starting-style { opacity: 0; transform: scale(0.97); } }
   }
+  /* A tool that needs the whole screen, such as moving walls. */
+  dialog.bench { position: fixed; inset: 0; margin: 0; padding: 0; border: 0; width: 100%; max-width: none; height: 100dvh; max-height: none; overflow: hidden; background: var(--raised); color: var(--fg); transition: opacity 180ms var(--ease-out); }
+  dialog.bench[open] { opacity: 1; @starting-style { opacity: 0; } }
   .toast { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); @starting-style { opacity: 0; transform: translateY(8px); } }
   /* Someone opening a shared plan should not see the form flash by first. */
   [data-view="plan"] .first-form { visibility: hidden; }

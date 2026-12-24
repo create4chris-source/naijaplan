@@ -13,7 +13,7 @@ export interface Drawing { x0: number; y0: number; x1: number; y1: number; prims
 
 export const INK = {
   wall: light.ink, line: light.ink, soft: light.slate, faint: light.line, paper: light.white, hall: drawing.hall, wet: drawing.wet, porch: drawing.porch,
-  court: drawing.court, grid: drawing.grid, red: light.copperDeep, green: status.pass, greenSoft: drawing.plot, site: drawing.zone, bay: drawing.bay,
+  court: drawing.court, grid: drawing.grid, red: light.copperDeep, green: status.pass, greenSoft: drawing.plot, site: drawing.zone, bay: drawing.bay, picked: drawing.picked,
 };
 
 export class Pen {

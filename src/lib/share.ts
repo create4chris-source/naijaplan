@@ -2,7 +2,7 @@
  * A brief as a short code for links: 1_50x100ft_b_0_lagos_b3_1_2_5
  * The engine always gives the same plans for the same brief, so the link only needs the brief.
  */
-import { FEATURES, FT, type Brief, type Feature } from "@/engine/model";
+import { FEATURES, FT, type Brief, type Feature, type Move } from "@/engine/model";
 import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
@@ -81,4 +81,21 @@ export function decodeBrief(code: string): Decoded | null {
   return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) || (!!moved && !ruleOverrides) };
 }
 
-export const shareUrl = (origin: string, brief: Brief, concept?: string) => `${origin}/design/#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}`;
+/** Walls moved by hand, one after the other: 0.kitchen.r.30_1.bed2.f.-15 is floor, room, side and centimetres. */
+export const encodeMoves = (moves: Move[]) => moves.map((m) => `${m.level}.${m.room}.${m.side[0]}.${m.by}`).join("_");
+const WALL_SIDES = { l: "left", r: "right", f: "front", b: "back" } as const;
+/** Null when any part is not a move. Whether the walls can really go there is for the engine to say. */
+export function decodeMoves(code: string): Move[] | null {
+  const parts = code.split("_");
+  if (parts.length > 200) return null;
+  const out: Move[] = [];
+  for (const p of parts) {
+    const q = /^([0-3])\.([a-zA-Z0-9-]{1,30})\.([lrfb])\.(-?\d{1,4})$/.exec(p), by = Number(q?.[4]);
+    if (!q || !by || Math.abs(by) > 2000) return null;
+    out.push({ level: Number(q[1]), room: q[2]!, side: WALL_SIDES[q[3] as keyof typeof WALL_SIDES], by });
+  }
+  return out;
+}
+
+export const planHash = (brief: Brief, concept?: string, moves?: Move[]) => `#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}${concept && moves?.length ? `&m=${encodeMoves(moves)}` : ""}`;
+export const shareUrl = (origin: string, brief: Brief, concept?: string, moves?: Move[]) => `${origin}/design/${planHash(brief, concept, moves)}`;

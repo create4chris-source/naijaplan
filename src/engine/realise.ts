@@ -86,11 +86,14 @@ export function swingRect(d: Pick<Door, "at" | "axis" | "width" | "swing">, thic
     : { x: dir > 0 ? d.at.x + t : d.at.x - t - depth, y: d.at.y - w / 2, w: depth, h: w };
 }
 
-function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[]): Candidate[] {
+function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: Door): Candidate[] {
   const A = link.a === OUT ? null : link.a, B = link.b === OUT ? null : link.b;
   const ra = A ? rooms.get(A)! : null, rb = B ? rooms.get(B)! : null;
   const out: Candidate[] = [];
   const outside = !A || !B;
+  /** When a wall has been moved, a door stays as close as it can to where it was. */
+  const kept = (d: Door, usual: number) => !was ? usual : d.axis !== was.axis ? 50 : Math.abs(d.axis === "x" ? d.at.x - was.at.x : d.at.y - was.at.y) + Math.abs(d.width - was.width) * 2
+    + (d.swing?.into === was.swing?.into ? 0 : 1) + (d.swing?.hinge === was.swing?.hinge ? 0 : 0.2);
   const isOpen = (id: string | null) => id === null || OPEN_AIR.has(rooms.get(id)!.type);
   for (const w of walls) {
     const [p, q] = w.rooms;
@@ -110,10 +113,12 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[]): Candid
         id: `d-${link.a}-${link.b}`, wallId: w.id, kind: link.kind, at: axis === "x" ? { x: r2(c), y: pos } : { x: pos, y: r2(c) },
         width: r2(width), height: link.kind === "opening" ? 2.4 : 2.1, axis, between: [A, B], swing,
       };
-      return { door, swing: swingRect(door, w.thickness), cost };
+      return { door, swing: swingRect(door, w.thickness), cost: kept(door, cost) };
     };
+    const old = was && was.axis === axis ? (axis === "x" ? was.at.x : was.at.y) : null;
     if (link.kind === "opening") {
       const nib = 0.2;
+      if (old !== null && old - was!.width / 2 >= lo + nib - EPS && old + was!.width / 2 <= hi - nib + EPS) out.push(mk(old, was!.width, null, 0));
       const max = [ra, rb].some((r) => r?.type === "living" || r?.type === "dining") ? 3 : 2.1;
       const width = Math.min(max, len - 2 * nib);
       if (width >= 0.85) out.push(mk((lo + hi) / 2, width, null, 0));
@@ -129,6 +134,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[]): Candid
     const c0 = lo + clear + width / 2, c1 = hi - clear - width / 2;
     const spots = [c0, c1, (c0 + c1) / 2];
     for (let c = c0 + 0.3; c < c1; c += 0.3) spots.push(c);
+    if (old !== null && old >= c0 - EPS && old <= c1 + EPS) spots.push(old);
     // Room the leaf opens into: bedrooms, bathrooms and stores take their own door.
     const into: { id: string; cost: number }[] = [];
     if (outside) into.push({ id: inner, cost: 0 });
@@ -145,7 +151,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[]): Candid
     for (const c of spots) for (const t of into) {
       const dir: 1 | -1 = (p === t.id ? -1 : 1);
       const nearStart = c - lo < hi - c;
-      const hinge = nearStart ? "start" : "end";
+      const hinge = c === old && was?.swing ? was.swing.hinge : nearStart ? "start" : "end";
       const corner = Math.min(c - c0, c1 - c);
       out.push(mk(c, width, { into: t.id, hinge, dir }, t.cost + (link.kind === "entrance" ? Math.abs(c - (c0 + c1) / 2) * 0.5 : corner * 0.8)));
     }
@@ -163,19 +169,19 @@ const netOf = (r: Room, walls: Wall[]): Rect => {
   return { x: r.shape.x + l, y: r.shape.y + f, w: r.shape.w - l - ri, h: r.shape.h - f - b };
 };
 
-function placeDoors(links: Link[], roomList: Room[], walls: Wall[]): Door[] | null {
+function placeDoors(links: Link[], roomList: Room[], walls: Wall[], was?: Map<Link, Door>, stuck?: (l: Link) => void): Door[] | null {
   const rooms = new Map(roomList.map((r) => [r.id, r]));
   const seen = new Set<string>();
   const uniq = links.filter((l) => { const k = [l.a, l.b].sort().join("|"); if (seen.has(k) && l.a !== OUT) return false; seen.add(k); return true; });
   const items: { link: Link; cands: Candidate[] }[] = [];
   for (const link of uniq) {
     if ((link.a !== OUT && !rooms.has(link.a)) || (link.b !== OUT && !rooms.has(link.b))) { if (link.optional) continue; return null; }
-    const cands = candidates(link, rooms, walls).filter((c) => {
+    const cands = candidates(link, rooms, walls, was?.get(link)).filter((c) => {
       if (!c.swing) return true;
       const n = netOf(rooms.get(c.door.swing!.into)!, walls);
       return c.swing.x >= n.x - 0.02 && c.swing.y >= n.y - 0.02 && c.swing.x + c.swing.w <= n.x + n.w + 0.02 && c.swing.y + c.swing.h <= n.y + n.h + 0.02;
     });
-    if (!cands.length) { if (link.optional) continue; return null; }
+    if (!cands.length) { if (link.optional) continue; stuck?.(link); return null; }
     items.push({ link, cands });
   }
   items.sort((a, b) => Number(!!a.link.optional) - Number(!!b.link.optional) || a.cands.length - b.cands.length);
@@ -267,4 +273,13 @@ export function realiseStorey(cells: Cell[], links: Link[], place: Place, level:
   if (!doors) return null;
   const windows = placeWindows(rooms, walls, doors, front);
   return { level, name: name ?? (level === 0 ? "Ground floor" : "First floor"), elevation: r2(level * STAIR.floorToFloor), ceiling: STAIR.ceiling, rooms, walls, doors, windows };
+}
+
+/** Draws a floor again after its rooms have changed size. Every door is kept, as near as possible to where it was. */
+export function redraw(from: Storey, rooms: Room[], front: number): { ok: true; storey: Storey } | { ok: false; door: [string | null, string | null] | null } {
+  const walls = buildWalls(rooms);
+  const was = new Map(from.doors.map((d): [Link, Door] => [{ a: d.between[0] ?? OUT, b: d.between[1] ?? OUT, kind: d.kind }, d]));
+  let door: [string | null, string | null] | null = null;
+  const doors = placeDoors([...was.keys()], rooms, walls, was, (l) => { door = was.get(l)!.between; });
+  return doors ? { ok: true, storey: { ...from, rooms, walls, doors, windows: placeWindows(rooms, walls, doors, front) } } : { ok: false, door };
 }

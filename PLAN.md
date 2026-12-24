@@ -19,12 +19,20 @@
 3. Building budget split into phases. Done
 4. Furnished interiors. Done
 
+## Version 0.3
+
+1. Asking for room sizes. Done
+2. Comparing saved plans. Done
+3. Moving inside walls. Done
+4. Moving outside walls, editing by chat
+
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
 | `src/engine` | Data model, templates, search, validation, scoring, checks. No browser code |
 | `src/engine/furniture.ts` | Places furniture and fittings in a finished plan. `src/draw/furniture.ts` and `src/three/furniture.ts` draw them |
+| `src/engine/edit.ts` | Moves inside walls by hand. `realise.ts` puts the doors and windows back, and `src/components/MoveWalls.tsx` is the screen |
 | `src/rules/states` | Planning rules, one JSON file per set |
 | `src/cost/prices` | Building prices, one dated JSON file. `quantities.ts` measures the plan, `estimate.ts` multiplies, `phases.ts` puts the cost in building order |
 | `src/draw` | Turns a plan into lines and text for SVG, image and PDF |

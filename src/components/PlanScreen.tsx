@@ -8,7 +8,7 @@ import { facts, schedule } from "@/lib/schedule";
 import { newId, saveProject, toFile } from "@/lib/projects";
 import { useChoices } from "@/lib/costChoices";
 import { check3d, checkForUpdate } from "@/lib/offline";
-import { shareUrl } from "@/lib/share";
+import { planHash, shareUrl } from "@/lib/share";
 import { houseText, nb, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
 import { Button, More, Notice, Sheet } from "./ui";
 import { Safety } from "./Shell";
@@ -16,6 +16,8 @@ import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
 import { Viewer2D } from "./Viewer2D";
 import { Cost, costText } from "./Cost";
+import { MoveWalls } from "./MoveWalls";
+import { Furniture, Switch, short } from "./drawbar";
 
 const origin = () => `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`;
 const fileName = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "naijaplan";
@@ -50,18 +52,6 @@ function Lazy3D(props: View3DProps) {
 
 type Tab = "plan" | "3d" | "checks" | "rooms" | "cost";
 const TABS: { id: Tab; label: string }[] = [{ id: "plan", label: "Plan" }, { id: "3d", label: "3D" }, { id: "checks", label: "Checks" }, { id: "rooms", label: "Rooms" }, { id: "cost", label: "Cost" }];
-
-/** A row of small choices where one is on. Quieter than the tabs above it. `short` is shown, `label` is read out. */
-function Switch<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { id: T; label: string; short?: string }[]; onChange: (v: T) => void }) {
-  return (
-    <div role="group" aria-label={label} className="inline-flex max-w-full overflow-x-auto rounded-control bg-hover">
-      {options.map((o) => <button key={o.id} type="button" aria-label={o.label} aria-pressed={o.id === value} onClick={() => onChange(o.id)} className={`press min-h-11 whitespace-nowrap rounded-control px-3 text-[0.9375rem] font-semibold focus-visible:-outline-offset-4 ${o.id === value ? "bg-fg text-page" : "text-muted hover:text-fg"}`}>{o.short ?? o.label}</button>)}
-    </div>
-  );
-}
-/** Furniture on or off. One icon, because the bar has no room for words on a phone. */
-const Furniture = ({ on, set }: { on: boolean; set: (v: boolean) => void }) => <button type="button" aria-label="Show furniture" title="Show furniture" aria-pressed={on} onClick={() => set(!on)} className={`press grid size-11 shrink-0 place-items-center rounded-control ${on ? "bg-fg text-page" : "text-muted hover:bg-hover"}`}><Icon name="sofa" /></button>;
-const short = (name: string) => name.replace(" floor", "");
 
 const STATUS: Record<Check["status"], { icon: IconName; label: string; look: string }> = {
   pass: { icon: "tick", label: "Pass", look: "bg-pass-tint text-pass" }, warning: { icon: "warn", label: "Warning", look: "bg-warning-tint text-warning" }, fail: { icon: "fail", label: "Fail", look: "bg-fail-tint text-fail" },
@@ -129,7 +119,8 @@ function Rooms({ plan }: { plan: Plan }) {
   );
 }
 
-export function PlanScreen({ plan, initialName, savedId, back, others, olderEngine }: { plan: Plan; initialName: string; savedId?: string; back: { href: string; label: string }; others?: ReactNode; olderEngine: boolean }) {
+export function PlanScreen({ plan: given, initialName, savedId, back, others, olderEngine, lostWalls = false }: { plan: Plan; initialName: string; savedId?: string; back: { href: string; label: string }; others?: ReactNode; olderEngine: boolean; lostWalls?: boolean }) {
+  const [plan, setPlan] = useState(given), [moving, setMoving] = useState(false);
   const [tab, setTab] = useState<Tab>("plan"), [byKey, setByKey] = useState(false), [name, setName] = useState(initialName), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState<string | null>(null), [more, setMore] = useState(false);
   const [no3d, setNo3d] = useState(false), [roof, setRoof] = useState(true), [loose, setLoose] = useState(true), [id] = useState(() => savedId ?? newId());
   const main = plan.buildings[0]!, bq = plan.buildings.find((b) => b.kind === "bq");
@@ -153,15 +144,22 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
   const png = () => act("image", async () => { const { planPng } = await import("@/export/png"); const s = sheets.find((x) => x.id === sheet)!; download(await planPng(drawing, { name: title, line: `${s.label === "Site" ? "Site plan" : s.label}: ${houseText(brief)} on ${plotText(brief)}` }), `${fileName(title)}-${fileName(s.label)}.png`); return `Image of the ${s.label === "Site" ? "site plan" : s.label === "BQ" ? "BQ" : s.label.toLowerCase()} saved to your downloads.`; });
   const file = () => act("project file", async () => { download(new Blob([JSON.stringify(toFile(title, plan))], { type: "application/json" }), `${fileName(title)}.naijaplan.json`); return "Project file saved. Open it again from the Saved page, on any device."; });
   const save = () => { const ok = saveProject({ id, name: title, savedAt: new Date().toISOString(), plan }); setMsg(ok ? { text: "Saved on this device. Find it on the Saved page." } : { bad: true, text: "Your browser is full or not letting us save. Download the project file instead." }); };
-  const url = () => shareUrl(origin(), brief, plan.concept.key);
+  const url = () => shareUrl(origin(), brief, plan.concept.key, plan.edits?.moves);
   const copy = () => act("link", async () => { await navigator.clipboard.writeText(url()); return "Link copied. Anyone who opens it sees this plan."; });
   const whatsapp = () => { if (!navigator.onLine) { setMsg({ bad: true, text: "WhatsApp needs a connection to open from here. Copy the link and send it when you are back online." }); return; } const t = `${title}: ${houseText(brief)} on ${plotText(brief)}, ${sqm(f.builtUp)}. See the plan: ${url()}\n\nConcept design only. Not for construction or approval.`; window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener"); };
+  const moved = plan.edits?.moves.length ?? 0;
+  /** Keep the address in step, so a refresh or a copied address shows the walls where they are now. */
+  const change = (p: Plan) => { setPlan(p); if (!savedId) window.history.replaceState(window.history.state, "", planHash(p.brief, p.concept.key, p.edits?.moves)); };
+  const doneMoving = (changed: boolean) => { setMoving(false); if (changed) setMsg({ text: "Walls moved. Press Save here to keep this plan." }); };
   const open3d = () => { if (!hasWebGL()) setNo3d(true); setTab("3d"); };
   const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name, short: short(s.name) }));
   const pick = (t: Tab, key = false) => { setByKey(key); if (t === "3d") open3d(); else setTab(t); };
   const on = TABS.findIndex((t) => t.id === tab), drawn = tab === "plan" || tab === "3d";
   /** The drawing fills what the title, the tabs, the notice and the bar leave free on the first screen. */
   const tall = "h-[calc(100svh-20.5rem)] min-h-88 lg:h-[calc(100svh-15.5rem)] lg:min-h-128";
+
+  const tallLess = "h-[calc(100svh-23.5rem)] min-h-88 lg:h-[calc(100svh-18.5rem)] lg:min-h-128";
+  const floor = sheet.startsWith("f") ? Number(sheet.slice(1)) : null, movingAt = floor ?? 0;
 
   const extra = (label: string, sub: string, icon: IconName, fn: () => unknown, key: string) => (
     <li><button type="button" onClick={() => { setMore(false); void fn(); }} disabled={busy === key} className="press-tone flex min-h-16 w-full items-center gap-4 rounded-control px-2 text-left hover:bg-hover"><Icon name={icon} size={24} /><span><span className="block font-semibold">{label}</span><span className="block text-[0.9375rem] text-muted">{sub}</span></span></button></li>
@@ -175,6 +173,8 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
       </div>
       {olderEngine && <div className="mb-3"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
 
+      {lostWalls && <div className="mb-3"><Notice tone="warn">The walls moved in this link no longer fit, so this is the plan before they were moved. Ask the sender for a fresh link or the project file.</Notice></div>}
+
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
         <div className="-mx-4 overflow-hidden bg-white shadow-sheet sm:mx-0 sm:rounded-sheet">
           <div className="relative border-b border-hairline">
@@ -185,7 +185,9 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
           </div>
           {!drawn && <Safety className="px-4 py-3" />}
           <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-            {tab === "plan" && <div className={tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} extra={sheet !== "site" && <Furniture on={loose} set={setLoose} />} /></div>}
+            {tab === "plan" && <><div className={floor !== null ? tallLess : tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} extra={sheet !== "site" && <Furniture on={loose} set={setLoose} />} /></div>
+              {floor !== null && <button type="button" onClick={() => setMoving(true)} className="press-tone flex min-h-12 w-full items-center gap-2.5 border-t border-hairline px-4 text-left font-semibold hover:bg-hover focus-visible:-outline-offset-4"><Icon name="walls" /><span className="flex-1">Move walls</span><span className="text-[0.9375rem] font-normal text-muted">{moved ? `${plural(moved, "wall")} moved` : "Change room sizes"}</span><Icon name="next" size={18} /></button>}
+            </>}
             {tab === "3d" && (no3d ? (
               <div className="space-y-4 p-4"><Notice tone="warn" role="alert" title="3D does not work on this device">Your browser could not start 3D graphics, so here is the floor plan instead. Everything else still works.</Notice><div className="h-[60svh]"><Viewer2D drawing={drawing} /></div></div>
             ) : (
@@ -242,6 +244,7 @@ export function PlanScreen({ plan, initialName, savedId, back, others, olderEngi
           </section>
         </div>
       </div>
+      {moving && <MoveWalls plan={plan} level={movingAt} loose={loose} setLoose={setLoose} onChange={change} onDone={doneMoving} />}
     </div>
   );
 }

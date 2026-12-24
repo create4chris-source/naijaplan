@@ -172,6 +172,81 @@ test("zoom works by button, keyboard and double tap", async ({ page, hasTouch })
   await expect.poll(zoom).toBeGreaterThan(2);
 });
 
+test("walls move by a tap or an exact size, and the change travels in the link, the file and the saved plan", async ({ page, hasTouch }) => {
+  await openPlan(page);
+  await page.getByRole("button", { name: /^Move walls/ }).click();
+  const bench = page.getByRole("dialog", { name: "Move walls" }), room = bench.getByLabel("Room", { exact: true }), size = bench.getByRole("textbox"), undo = bench.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeDisabled();
+  await room.selectOption({ label: "Kitchen, 4.01 x 3.05 m" });
+  await expect(bench.getByRole("radio", { name: /Back wall/ })).toBeChecked();
+  await bench.getByRole("button", { name: "Make the depth larger" }).click();
+  await expect(size).toHaveValue("3.15");
+  await expect(bench.getByRole("status")).toHaveText(/^Store is now 4\.01\sx\s1\.41\sm\.$/);
+  await expect(room.locator("option:checked")).toHaveText("Kitchen, 4.01 x 3.15 m");
+  // Too far: it stops where it must and says why.
+  await size.fill("20 ft"); await size.press("Enter");
+  await expect(size).toHaveValue("3.45");
+  await expect(bench.getByRole("status")).toContainText("As far as it goes. The store would be");
+  await expect(bench.getByRole("button", { name: "Make the depth larger" })).toHaveAttribute("aria-disabled", "true");
+  await size.fill("big"); await size.press("Enter");
+  await expect(bench.getByRole("status")).toContainText("Type a size in metres");
+  await undo.click();
+  await expect(size).toHaveValue("3.05");
+  await size.fill("3,25"); await size.press("Enter");
+  await expect(size).toHaveValue("3.25");
+  // Tapping the drawing picks a room, and tapping near a wall picks the wall. The stairs do not move.
+  const hit = async (name: string) => {
+    const b = (await bench.locator("svg[role=img] text", { hasText: name }).first().boundingBox())!, px = b.x + b.width / 2, py = b.y + b.height / 2;
+    if (hasTouch) await page.touchscreen.tap(px, py); else await page.mouse.click(px, py);
+    await page.waitForTimeout(350);
+  };
+  await hit("Living room");
+  await expect(room.locator("option:checked")).toHaveText(/^Living room/);
+  await hit("UP");
+  await expect(bench.getByRole("status")).toContainText("The stairs stay where they are");
+  await bench.getByRole("button", { name: "First floor" }).click();
+  await expect(room.locator("option").filter({ hasText: "Master bedroom," })).toHaveCount(1);
+  await bench.getByRole("button", { name: "Done" }).click();
+  await expect(bench).toBeHidden();
+  await expect(page.getByText("Walls moved. Press Save here to keep this plan.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("1 wall moved");
+  await expect(page.getByText("You moved inside walls after we drew this plan, to change the kitchen.")).toBeVisible();
+
+  const kitchen = page.getByRole("row", { name: /^Kitchen/ });
+  await page.getByRole("tab", { name: "Rooms" }).click();
+  await expect(kitchen).toContainText("4.01 x 3.25 m");
+  await more(page);
+  await page.getByRole("button", { name: "Copy link" }).click();
+  await expect(page.getByText("Link copied.")).toBeVisible();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toContain("&m=0.kitchen.b.20");
+  await page.reload();
+  await page.getByRole("tab", { name: "Rooms" }).click();
+  await expect(kitchen).toContainText("4.01 x 3.25 m");
+  await page.getByLabel("Project name").fill("Big kitchen");
+  await page.getByRole("button", { name: "Save here" }).click();
+  await page.getByRole("link", { name: "Saved", exact: true }).click();
+  await page.getByRole("link", { name: /Big kitchen/ }).click();
+  await page.getByRole("tab", { name: "Rooms" }).click();
+  await expect(kitchen).toContainText("4.01 x 3.25 m");
+  // Undo on a saved plan goes back to the first drawing.
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  await page.getByRole("button", { name: /^Move walls/ }).click();
+  await undo.click();
+  await expect(room.locator("option").filter({ hasText: "Kitchen, 4.01 x 3.05 m" })).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(bench).toBeHidden();
+});
+
+test("a link with walls that no longer fit says so, and a damaged one is refused", async ({ page }) => {
+  await page.goto(`/design/#plan=${CODE}&o=spine&m=0.kitchen.b.900`);
+  await expect(page.getByText("The walls moved in this link no longer fit")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Move walls/ })).toContainText("Change room sizes");
+  await page.goto("/");
+  await page.goto(`/design/#plan=${CODE}&o=spine&m=nonsense`);
+  await expect(page.getByText("This link is broken")).toBeVisible();
+});
+
 test("a half plot is refused with reasons, and a tight plot offers something that fits", async ({ page }) => {
   await page.goto("/design/#plan=1_30x120ft_b_n_lagos_b3_1_2_5");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too narrow for a detached house");

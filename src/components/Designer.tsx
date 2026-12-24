@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { Brief } from "@/engine/model";
-import { decodeBrief, encodeBrief, normalise } from "@/lib/share";
+import type { Brief, Move, Plan } from "@/engine/model";
+import { moveWalls } from "@/engine/edit";
+import { decodeBrief, decodeMoves, encodeBrief, normalise } from "@/lib/share";
 import { listProjects } from "@/lib/projects";
 import { useEngine } from "@/lib/useEngine";
 import { BriefForm } from "./BriefForm";
@@ -15,10 +16,10 @@ const DRAFT = "naijaplan.draft.v1";
 const subscribe = (f: () => void) => { window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); };
 const readHash = () => window.location.hash.slice(1);
 
-type Where = { at: "form"; step: number; seed: Brief | null } | { at: "results" | "plan"; brief: Brief; key: string | null; older: boolean } | { at: "saved"; id: string } | { at: "bad" };
+type Where = { at: "form"; step: number; seed: Brief | null } | { at: "results" | "plan"; brief: Brief; key: string | null; moves: Move[]; older: boolean } | { at: "saved"; id: string } | { at: "bad" };
 function parse(hash: string): Where {
   const q = new Map(hash.split("&").filter(Boolean).map((p) => { const i = p.indexOf("="); return i < 0 ? [p, ""] : [p.slice(0, i), decodeURIComponent(p.slice(i + 1))]; }) as [string, string][]);
-  if (q.has("plan")) { const d = decodeBrief(q.get("plan")!); if (!d) return { at: "bad" }; const key = q.get("o") ?? null; return { at: key ? "plan" : "results", brief: d.brief, key, older: d.olderEngine }; }
+  if (q.has("plan")) { const d = decodeBrief(q.get("plan")!); if (!d) return { at: "bad" }; const key = q.get("o") ?? null, moves = key && q.has("m") ? decodeMoves(q.get("m")!) : []; if (!moves) return { at: "bad" }; return { at: key ? "plan" : "results", brief: d.brief, key, moves, older: d.olderEngine }; }
   if (q.has("saved")) return { at: "saved", id: q.get("saved")! };
   const seed = q.has("from") ? (decodeBrief(q.get("from")!)?.brief ?? null) : null;
   return { at: "form", step: Math.min(2, Math.max(0, Number(q.get("step") ?? 1) - 1 || 0)), seed };
@@ -29,6 +30,13 @@ function readDraft(): { brief: Brief; confirmed: boolean } {
 }
 
 const noop = () => {};
+
+/** The plan with the walls a link asks for. When they no longer fit, the plan as drawn, and a word about it. */
+function withMoves(plan: Plan, moves: Move[]): { plan: Plan; lost: boolean } {
+  if (!moves.length) return { plan, lost: false };
+  try { const r = moveWalls(plan, moves); if (r.ok) return { plan: r.plan, lost: false }; } catch { /* fall through to the plan as drawn */ }
+  return { plan, lost: true };
+}
 
 /** The first step is part of the page itself, so it shows before the script arrives on a slow connection. */
 export function Designer() {
@@ -49,6 +57,10 @@ function Loaded({ hash }: { hash: string }) {
   // The seed has been used, so a refresh must not undo later edits.
   useEffect(() => { if (seed) window.history.replaceState(window.history.state, "", "#step=1"); }, [seed]);
 
+  // The plan screen writes moved walls into the address as people work. Only a real visit should load them again.
+  const [visit, setVisit] = useState(0);
+  useEffect(() => { const f = () => setVisit((n) => n + 1); window.addEventListener("hashchange", f); return () => window.removeEventListener("hashchange", f); }, []);
+
   const active = where.at === "results" || where.at === "plan" ? where.brief : null;
   const [engine, retry] = useEngine(active);
   const go = useCallback((h: string) => { window.location.hash = h; }, []);
@@ -67,11 +79,11 @@ function Loaded({ hash }: { hash: string }) {
   const edit = (step: number) => { setForm((x) => ({ brief: where.brief, confirmed: mine && x.confirmed })); go(`step=${step + 1}`); };
   if (engine.status === "idle" || engine.status === "working") return <Main className="py-5"><Working /></Main>;
   if (engine.status === "error") return <Main className="py-10"><Notice tone="bad" role="alert" title="Something went wrong while drawing"><p>Your details are safe. Try again, and if it keeps failing, change one choice and draw again.</p><div className="flex flex-wrap gap-2"><Button look="main" onClick={retry}>Try again</Button><Button onClick={() => edit(0)}>Change my details</Button></div></Notice></Main>;
-  const r = engine.result, plan = where.at === "plan" && r.ok ? r.plans.find((p) => p.concept.key === where.key) : null;
-  if (plan) return (
+  const r = engine.result, drawn = where.at === "plan" && r.ok ? r.plans.find((p) => p.concept.key === where.key) : null;
+  if (drawn) { const { plan, lost } = withMoves(drawn, where.moves); return (
     <Main className="pb-6 pt-1 lg:pt-4">
-      <PlanScreen key={plan.id + code} plan={plan} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
+      <PlanScreen key={`${plan.id}${code}${visit}`} plan={plan} lostWalls={lost} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
     </Main>
-  );
+  ); }
   return <Main className="py-4 lg:py-8"><Results brief={where.brief} result={r} confirmed={!mine || form.confirmed} olderEngine={where.older} optionHref={(k) => `#plan=${code}&o=${k}`} onEdit={edit} onTry={(b) => { setForm((x) => ({ ...x, brief: normalise(b) })); go(`plan=${encodeBrief(b)}`); }} /></Main>;
 }

@@ -95,6 +95,9 @@ export const BriefSchema = z.object({
   roomSizes: z.object({ living: FeetPair, kitchen: FeetPair, master: FeetPair, bedroom: FeetPair }).partial().optional(),
 });
 
+/** One inside wall moved by hand. `by` is in centimetres, and more than zero makes `room` larger. */
+export const MoveSchema = z.object({ level: z.number().int().min(0).max(3), room: z.string(), side: z.enum(["left", "right", "front", "back"]), by: z.number().int().min(-2000).max(2000) });
+
 export const PlanSchema = z.object({
   version: z.literal(PLAN_VERSION),
   id: z.string(),
@@ -111,6 +114,11 @@ export const PlanSchema = z.object({
   bestFeature: z.string(),
   compromise: z.string(),
   notes: z.array(z.string()),
+  /** Walls the family moved, and the house as it was drawn before, so they can go back. */
+  edits: z.object({
+    moves: z.array(MoveSchema).min(1).max(200),
+    from: z.object({ storeys: z.array(StoreySchema).min(1), score: num, bestFeature: z.string(), compromise: z.string(), notes: z.array(z.string()) }),
+  }).optional(),
 });
 
 /** Read a plan from a project file. Throws with a readable message when it is not one of ours. */

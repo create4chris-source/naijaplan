@@ -8,12 +8,12 @@ export function Button({ look = "plain", className = "", ...p }: ButtonHTMLAttri
 }
 
 /** Radio buttons drawn as a row of blocks. Real inputs underneath, so arrow keys work. */
-export function Choice<T extends string | number>({ legend, name, value, options, onChange, cols, hint, big }: {
-  legend: ReactNode; name: string; value: T; options: { value: T; label: ReactNode; sub?: ReactNode; art?: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; cols?: string; hint?: ReactNode; big?: boolean;
+export function Choice<T extends string | number>({ legend, name, value, options, onChange, cols, hint, big, bare }: {
+  legend: ReactNode; name: string; value: T; options: { value: T; label: ReactNode; sub?: ReactNode; art?: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; cols?: string; hint?: ReactNode; big?: boolean; /** Keep the legend for screen readers only. */ bare?: boolean;
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2.5 text-lg font-bold tracking-tight">{legend}</legend>
+      <legend className={bare ? "sr-only" : "mb-2.5 text-lg font-bold tracking-tight"}>{legend}</legend>
       {hint && <p className="-mt-1.5 mb-3 text-muted">{hint}</p>}
       <div className={`grid gap-2 ${cols ?? ""}`} style={cols ? undefined : { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map((o) => (

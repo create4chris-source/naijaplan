@@ -2,6 +2,21 @@
 
 Last updated 24 December 2026.
 
+## Moving inside walls
+
+On the Plan tab, "Move walls" opens the drawing on the whole screen. People pick a room and one of its walls, then tap plus or minus, or type a size in metres or feet. The wall stops before a room gets too small or a door no longer fits, and the screen says why. The change goes into the link, the project file, the saved plan, the PDF, 3D, the checks and the cost. The work is in `src/engine/edit.ts` and `src/components/MoveWalls.tsx`. It is on the branch `move-walls` and waits for the owner to approve it.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 165 of 165, with walls moved on plans from 40 random briefs |
+| Browser tests at 360, 390 and 1280 px | 81 of 81 |
+| 60 random briefs with no walls moved, before and after | The same plans, byte for byte |
+| axe scan at 320, 360, 390, 768 and 1280 px, and a phone held sideways | No findings |
+| First offline download | 587 KB, 11 KB less than before |
+
+Still to do: try it on a real phone. Next: moving the outside walls, then letting people place doors.
+
 ## Comparing saved plans
 
 On the Saved page, people tick two or three plans and see them in one table: house, plot, rules, built-up area, main room sizes, checks and rough cost. The table on the results page has the room sizes too. What the plans share is left out. Merged into `main` on 24 December 2026.

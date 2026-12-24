@@ -10,9 +10,9 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 
 ## What it does
 
-| | On the phone | |
-|---|---|---|
-| <img src="docs/images/phone-house.png" width="240" alt="The landing page, where a plan rises into a house"> | <img src="docs/images/phone-plan.png" width="240" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-3d.png" width="240" alt="The same house in 3D"> |
+| | On the phone | | |
+|---|---|---|---|
+| <img src="docs/images/phone-house.png" width="240" alt="The landing page, where a plan rises into a house"> | <img src="docs/images/phone-plan.png" width="240" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-walls.png" width="240" alt="Moving the wall between the kitchen and the store"> | <img src="docs/images/phone-3d.png" width="240" alt="The same house in 3D"> |
 
 - Fits bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bedrooms) on any rectangular plot, in feet or metres.
 - Lets you ask for a living room, kitchen or bedrooms of at least a size you choose, such as 16 x 18 ft.
@@ -20,6 +20,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 - Places the BQ, gatehouse, parking, generator, borehole, tank, septic tank and soakaway on the site plan.
 - Shows every check as Pass, Warning or Fail, with the source of the figure.
 - Gives a rough building cost in naira for each plan, as a range, with every price and its source listed. You can change the finish and the prices.
+- Lets you move inside walls by a tap or an exact size, in metres or feet. It stops before a room gets too small or a door no longer fits, and says why.
 - Draws furniture at real sizes on the plan and in 3D, so you can see whether the bed and the sofas fit. You can hide it.
 - Splits that cost into building stages, from the foundation to the compound, and shows how far the money you have now would go.
 - Exports a PDF to scale, an image, and a project file you can open again. A link or WhatsApp message rebuilds the same plan.
@@ -49,6 +50,8 @@ Open http://localhost:3000. There are no keys or settings. `npm run build` write
 5. Plans that pass are scored on air flow, west sun, hall length, wet rooms sharing walls, and the distance from the generator to bedrooms.
 6. The best plan from each idea goes forward, and the top three are shown.
 
+Walls you move by hand go through the same hard rules. The link lists the moves, so it gives the same plan on any phone.
+
 It is plain TypeScript in [`src/engine`](src/engine). No AI model makes any dimension, and the same brief always gives the same plans. The 2D drawing, 3D view, areas and PDF are all worked out from one plan object in metres.
 
 ## How the rough cost works
@@ -57,7 +60,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 
 ## How offline use works
 
-`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 580 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 590 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 

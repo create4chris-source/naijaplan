@@ -36,11 +36,11 @@ export async function readProjectFile(text: string): Promise<{ ok: true; name: s
   const f = raw as Partial<ProjectFile> | null;
   if (!f || typeof f !== "object" || f.app !== "naijaplan") return { ok: false, why: "This file was not made by NaijaPlan." };
   if (f.fileVersion !== 1) return { ok: false, why: "This file comes from a newer NaijaPlan. Refresh this page and try again." };
-  const [{ PlanSchema }, { validatePlan }] = await Promise.all([import("@/engine/schema"), import("@/engine/validate")]);
+  const [{ PlanSchema }, { validatePlan }, { original }] = await Promise.all([import("@/engine/schema"), import("@/engine/validate"), import("@/engine/edit")]);
   const plan = PlanSchema.safeParse(f.plan);
   if (!plan.success) return { ok: false, why: "This project file is damaged, so we cannot open it. Ask for a fresh copy, or use the share link." };
   let faults = 0;
-  try { faults = validatePlan(plan.data).length; } catch { faults = 1; }
+  try { faults = validatePlan(plan.data).length + (plan.data.edits ? validatePlan(original(plan.data)).length : 0); } catch { faults = 1; }
   if (faults) return { ok: false, why: "This project file has been changed and the plan no longer works, so we did not open it." };
   return { ok: true, name: typeof f.name === "string" && f.name.trim() ? f.name.trim().slice(0, 80) : "Opened project", plan: plan.data };
 }

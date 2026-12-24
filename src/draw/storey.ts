@@ -7,11 +7,14 @@ import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from
 const thin = { stroke: INK.line, width: 0.022 };
 const hair = { stroke: INK.soft, width: 0.014 };
 
-function fills(pen: Pen, s: Storey) {
+/** What is being changed: the room, and the walls that will move. */
+export interface Mark { room: string; walls: string[] }
+
+function fills(pen: Pen, s: Storey, picked?: string) {
   for (const r of s.rooms) {
     const q = r.shape;
     const wet = r.type === "bath" || r.type === "wc";
-    const fill = r.type === "court" ? INK.court : OPEN_AIR.has(r.type) ? INK.porch : wet ? INK.wet : r.type === "hall" || r.type === "foyer" ? INK.hall : INK.paper;
+    const fill = r.id === picked ? INK.picked : r.type === "court" ? INK.court : OPEN_AIR.has(r.type) ? INK.porch : wet ? INK.wet : r.type === "hall" || r.type === "foyer" ? INK.hall : INK.paper;
     pen.rect(q.x, q.y, q.w, q.h, { fill });
     if (wet) for (let g = Math.ceil(q.x / 0.3) * 0.3; g < q.x + q.w; g += 0.3) pen.line(g, q.y, g, q.y + q.h, { stroke: INK.grid, width: 0.01 });
     if (wet) for (let g = Math.ceil(q.y / 0.3) * 0.3; g < q.y + q.h; g += 0.3) pen.line(q.x, g, q.x + q.w, g, { stroke: INK.grid, width: 0.01 });
@@ -138,14 +141,15 @@ function label(pen: Pen, s: Storey, r: Room, items: Item[]) {
 }
 
 /** Draw one floor's building without the sheet around it. `loose` adds furniture to the fittings. */
-export function drawFloor(pen: Pen, b: Building, s: Storey, detail: boolean, loose = false) {
-  fills(pen, s);
+export function drawFloor(pen: Pen, b: Building, s: Storey, detail: boolean, loose = false, mark?: Mark) {
+  fills(pen, s, mark?.room);
+  const hot = (w: Storey["walls"][number]) => !!mark?.walls.includes(w.id);
   const items = detail ? furnish(s).filter((i) => loose || !i.loose) : [];
   for (const i of items) drawItem(pen, i);
-  for (const w of s.walls) {
+  for (const w of mark ? [...s.walls].sort((a, b) => Number(hot(a)) - Number(hot(b))) : s.walls) {
     const t = w.thickness / 2, x = wallAxis(w) === "x", e = t - 0.001;
     // Run each wall past its ends by half its thickness so corners close.
-    pen.rect(x ? w.a.x - e : w.a.x - t, x ? w.a.y - t : w.a.y - e, x ? wallLength(w) + 2 * e : 2 * t, x ? 2 * t : wallLength(w) + 2 * e, { fill: INK.wall });
+    pen.rect(x ? w.a.x - e : w.a.x - t, x ? w.a.y - t : w.a.y - e, x ? wallLength(w) + 2 * e : 2 * t, x ? 2 * t : wallLength(w) + 2 * e, { fill: hot(w) ? INK.red : INK.wall });
   }
   for (const w of s.windows) {
     const t = EXT / 2 + 0.005, h = w.width / 2, x = w.axis === "x";
@@ -167,7 +171,7 @@ const stopsOn = (rooms: Room[], axis: "x" | "y", edge: number, lo: number, hi: n
 };
 
 /** `thumb` leaves out dimensions, scale and north, so the rooms fill a small picture. `loose` draws the furniture. */
-export function storeySheet(p: Plan, building: Building, s: Storey, thumb = false, loose = false): Drawing {
+export function storeySheet(p: Plan, building: Building, s: Storey, thumb = false, loose = false, mark?: Mark): Drawing {
   const pen = new Pen();
   const rooms = covered(s);
   const all = bbox(building.storeys.flatMap((x) => covered(x).map((r) => r.shape)));
@@ -176,7 +180,7 @@ export function storeySheet(p: Plan, building: Building, s: Storey, thumb = fals
   if (s.level > 0) for (const r of covered(building.storeys[s.level - 1]!)) {
     if (!rooms.some((q) => overlaps(q.shape, r.shape, 0.05))) { pen.rect(r.shape.x, r.shape.y, r.shape.w, r.shape.h, { ...hair, fill: INK.site, dash: [0.2, 0.12] }); pen.text(r.shape.x + r.shape.w / 2, r.shape.y + r.shape.h / 2 - 0.07, "Roof", 0.22, { fill: INK.soft }); }
   }
-  drawFloor(pen, building, s, true, loose);
+  drawFloor(pen, building, s, true, loose, mark);
   const label = `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}`;
   if (thumb) return { x0: box.x - 0.15, y0: box.y - 0.15, x1: box.x + box.w + 0.15, y1: box.y + box.h + 0.15, prims: pen.prims, label };
   const x0 = all.x, x1 = all.x + all.w, y0 = all.y, y1 = all.y + all.h, dz = 0.27;

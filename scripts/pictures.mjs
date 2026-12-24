@@ -15,6 +15,7 @@ await home.evaluate(() => { const r = document.querySelector(".hero"); scrollTo(
 await save(await open(phone, "/design/"), "phone-form");
 const r = await open(phone, `/design/#plan=${code}`); await r.getByRole("link", { name: "Open plan 1" }).waitFor(); await save(r, "phone-options");
 const p = await plan(phone); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await save(p, "phone-plan");
+await p.getByRole("button", { name: /^Move walls/ }).click(); await p.getByLabel("Room", { exact: true }).selectOption({ index: 4 }); for (let i = 0; i < 2; i++) await p.getByRole("button", { name: /larger/ }).click(); await p.waitForTimeout(300); await save(p, "phone-walls"); await p.getByRole("button", { name: "Done" }).click();
 await p.getByRole("tab", { name: "3D" }).click(); await p.locator("canvas").waitFor(); await p.waitForTimeout(2500); await save(p, "phone-3d");
 await p.getByRole("tab", { name: "Checks" }).click(); await p.waitForTimeout(300); await save(p, "phone-checks");
 const desk = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 };
