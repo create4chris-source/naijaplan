@@ -8,6 +8,7 @@
  */
 import { EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
 import { carsBesideHouse, effectiveRules, sizeNeeds } from "@/rules";
+import { askedRooms, askedText, SIZED_NAMES, SIZED_ROOMS, wanted } from "./sizes";
 import { drawTo, STAIR, sizeCost } from "./rooms";
 import { programFrom, type Program } from "./program";
 import { cell, OUT, type Cell, type Link, type Raw } from "./strips";
@@ -61,7 +62,7 @@ interface Frame { bqAt: BqAt; zone: Rect; lim: B.Limits; maxFootprint: number; f
 /** The boys' quarters goes behind the house, or beside it where the plot is wide enough. */
 function frameFor(brief: Brief, at: "rear" | "side" = "rear"): Frame {
   const rules = effectiveRules(brief);
-  drawTo(sizeNeeds(rules.set));
+  drawTo(sizeNeeds(rules.set), wanted(brief));
   const { width, depth } = brief.plot, s = rules.setbacks;
   const zone = { x: s.left, y: s.front, w: width - s.left - s.right, h: depth - s.front - s.rear };
   const bqAt: BqAt = brief.features.includes("bq") ? at : null, bq = bqAt !== null;
@@ -147,6 +148,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
   const v = validatePlan(plan).filter((x) => withSite || !x.detail.includes("parking spaces"));
   if (v.length) return bad(v[0]!.rule);
   if (tooSmall(plan, f.rules.set).length) return bad("small-room");
+  if (askedRooms(plan).some((r) => !r.ok)) return bad("asked-size");
   const m = measure(plan);
   plan.score = scoreOf(m, plan);
   return { plan, m };
@@ -244,7 +246,7 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
   const reasons: string[] = [];
   const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${s.left === s.right ? `${s.left} m each side` : `${s.left} m and ${s.right} m at the sides`}) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}` : "nothing at all"}.`;
   reasons.push(left);
-  const narrowest = 5.33;
+  const narrowest = 5.33, asked = askedText(brief);
   let title = `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;
   if (zone.w < narrowest || zone.h < 7) {
     title = zone.w < narrowest ? "This plot is too narrow for a detached house" : "This plot is too shallow for a detached house";
@@ -266,6 +268,7 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
     else if (worst) reasons.push(`The house fits, but there is no good place left for ${FEATURE_WORDS[worst[0] as Brief["features"][number]] ?? "everything outside"}.`);
     else reasons.push("We could not arrange these rooms without breaking a layout rule, such as a bedroom that opens off the kitchen.");
   }
+  if (asked && zone.w >= narrowest && zone.h >= 7) reasons.push(`You asked for these sizes or larger: ${asked}. We only draw plans that reach them.`);
   return { title, reasons, suggestions: zone.w < narrowest || zone.h < 7 ? [] : suggest(brief) };
 }
 
@@ -275,6 +278,10 @@ function suggest(brief: Brief): Suggestion[] {
   const beds = (n: number, b = brief): Brief => ({ ...b, bedrooms: n, ensuites: Math.min(b.ensuites, n) });
   const tries: (() => Suggestion | null)[] = [];
   const add = (label: string, why: string, b: Brief) => tries.push(() => (fits(b) ? { label, why, brief: b } : null));
+  // Their own sizes come first: dropping one is the smallest change to the house.
+  const ask = SIZED_ROOMS.filter((r) => wanted(brief)[r]);
+  if (ask.length > 1) for (const r of ask) { const roomSizes = { ...brief.roomSizes }; delete roomSizes[r]; add(`Use our usual size for ${r === "bedroom" ? "the other bedrooms" : `the ${SIZED_NAMES[r].toLowerCase()}`}`, "Your other room sizes stay.", { ...brief, roomSizes }); }
+  if (ask.length) { const usual = { ...brief }; delete usual.roomSizes; add("Use our usual room sizes", "Every room still passes the size rules.", usual); }
   for (const x of ["bq", "outdoorKitchen", "gatehouse", "generator", "borehole", "overheadTank", "septic"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));
   if (brief.houseType === "bungalow" && brief.bedrooms >= 3) add(`Build a ${brief.bedrooms}-bedroom duplex`, "Same rooms on two floors, so it needs less ground.", { ...brief, houseType: "duplex" });
   if (brief.parking > 1) add(`Park ${brief.parking - 1} instead of ${brief.parking}`, "Everything else stays the same.", { ...brief, parking: brief.parking - 1 });

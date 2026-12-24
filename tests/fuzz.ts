@@ -3,14 +3,15 @@ import { generate } from "@/engine/generate";
 import { checkPlan } from "@/engine/checks";
 import { PlanSchema } from "@/engine/schema";
 import { validatePlan } from "@/engine/validate";
+import type { Brief } from "@/engine/model";
 import { randomBrief } from "./random-briefs";
 
 /** Every plan returned must pass every hard rule. Every rejection must say why. */
-export function fuzz(from: number, to: number, ruleSet?: string) {
+export function fuzz(from: number, to: number, ruleSet?: string, change: (b: Brief, i: number) => Brief = (b) => b) {
   it(`random briefs ${from} to ${to - 1}${ruleSet ? ` in ${ruleSet}` : ""}`, { timeout: 300_000 }, () => {
     let plans = 0, rejected = 0;
     for (let i = from; i < to; i++) {
-      const any = randomBrief(i), brief = ruleSet ? { ...any, ruleSet } : any, r = generate(brief), tag = `brief ${i}`;
+      const any = change(randomBrief(i), i), brief = ruleSet ? { ...any, ruleSet } : any, r = generate(brief), tag = `brief ${i}`;
       if (!r.ok) {
         rejected++;
         expect(r.title.length, tag).toBeGreaterThan(10);

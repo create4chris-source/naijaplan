@@ -1,7 +1,8 @@
 /** Room sizes the engine aims for. Clear internal metres. Minimums meet the Lagos figures and add comfort. */
 import { EXT, type RoomType } from "./model";
+import type { SizedRoom, Want } from "./sizes";
 
-export interface RoomSpec { minArea: number; minSide: number; pref: number; maxArea: number; maxAspect: number }
+export interface RoomSpec { minArea: number; minSide: number; pref: number; maxArea: number; maxAspect: number; /** Set when a family asks for a size: the longer side must reach this. */ minLong?: number }
 
 export const SPEC: Record<RoomType, RoomSpec> = {
   living: { minArea: 16, minSide: 3.6, pref: 26, maxArea: 40, maxAspect: 1.75 },
@@ -50,11 +51,11 @@ export const onNewSizes = (f: () => void) => { forget.push(f); };
 let current = "";
 
 /**
- * Raise our own sizes to what the state asks. Never lowers them, so a state with looser rules
+ * Raise our own sizes to what the state, and then the family, asks. Never lowers them, so a state with looser rules
  * than ours still gets comfortable rooms. Called at the start of every run: the engine is synchronous.
  */
-export function drawTo(n: SizeNeeds) {
-  const key = JSON.stringify(n);
+export function drawTo(n: SizeNeeds, want: Partial<Record<SizedRoom, Want>> = {}) {
+  const key = JSON.stringify([n, want]);
   if (key === current) return;
   current = key;
   const raise = (t: RoomType, area: number, side = 0) => {
@@ -63,6 +64,11 @@ export function drawTo(n: SizeNeeds) {
   };
   for (const t of MAIN) raise(t, n.room.area, n.room.side);
   raise("kitchen", n.kitchen.area, n.kitchen.side); raise("store", n.store.area, n.store.side); raise("bath", n.bath); raise("wc", n.wc);
+  for (const [t, w] of Object.entries(want) as [SizedRoom, Want][]) {
+    // A living room can have an outside wall on both sides, which takes a little more than we allow for.
+    const more = t === "living" ? EXT - WALL_ALLOW : 0, b = SPEC[t], short = Math.max(b.minSide, w.short + more), minLong = w.long + more, area = Math.max(b.minArea, w.short * w.long);
+    SPEC[t] = { ...b, minSide: short, minLong, minArea: area, pref: Math.max(b.pref, area * 1.04), maxArea: Math.max(b.maxArea, area * 1.45) };
+  }
   // A hall can have an outside wall on both sides, where it links two blocks.
   HALL = Math.max(BASE.hall, up5(n.hall + EXT));
   const ceiling = Math.max(BASE.stair.ceiling, up5(n.ceiling)), slab = BASE.stair.floorToFloor - BASE.stair.ceiling;
@@ -71,13 +77,21 @@ export function drawTo(n: SizeNeeds) {
   for (const f of forget) f();
 }
 
-/** True where the state asks for a larger room than we would draw. */
+/** True where the state or the family asks for a larger room than we would draw. */
 export const raised = (t: RoomType) => SPEC[t].minArea > BASE.spec[t].minArea;
 /** Keep a row short, unless the state's sizes mean it has to be longer. */
 export const cap = (r: Range, longest: number, t: RoomType) => { const m = Math.min(r.max, longest); return raised(t) ? Math.max(r.min, m) : m; };
 
 /** Narrowest centre-line width a room can take. */
 export const leastWidth = (t: RoomType) => up5(SPEC[t].minSide + WALL_ALLOW);
+
+/** True when a family gave a size for any of these rooms. */
+export const asked = (...types: RoomType[]) => types.some((t) => SPEC[t].minLong);
+/** The widths a template tries, plus the ones an asked-for room needs. Unchanged when nobody asked. */
+export function widthsFor(base: Iterable<number>, ...types: RoomType[]): number[] {
+  const list = [...base], need = types.filter((t) => SPEC[t].minLong).flatMap((t) => { const n = leastWidth(t); return [n, Math.round((n + 0.3) * 100) / 100]; });
+  return need.length ? [...new Set([...list, ...need])].sort((a, b) => a - b) : list;
+}
 
 const dn5 = (n: number) => Math.floor(n * 20 + 1e-6) / 20;
 
@@ -96,7 +110,7 @@ function computeLength(type: RoomType, crossWidth: number): Range | null {
   const s = SPEC[type];
   const w = crossWidth - WALL_ALLOW;
   if (w < s.minSide - 0.001) return null;
-  const min = up5(Math.max(s.minSide, s.minArea / w, w / s.maxAspect) + WALL_ALLOW);
+  const min = up5(Math.max(s.minSide, s.minArea / w, w / s.maxAspect, s.minLong && w < s.minLong ? s.minLong : 0) + WALL_ALLOW);
   const max = dn5(Math.min(s.maxArea / w, w * s.maxAspect) + WALL_ALLOW);
   if (max < min) return null;
   const pref = Math.min(max, Math.max(min, up5(s.pref / w + WALL_ALLOW)));

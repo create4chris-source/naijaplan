@@ -3,6 +3,7 @@
  * The engine always gives the same plans for the same brief, so the link only needs the brief.
  */
 import { FEATURES, FT, type Brief, type Feature } from "@/engine/model";
+import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
 /** Raise this when a change to the engine changes the plans, so old links can say so. */
@@ -14,13 +15,19 @@ const ROADS = { t: "top", r: "right", b: "bottom", l: "left" } as const;
 export const toUnit = (metres: number, unit: "ft" | "m") => round(unit === "ft" ? metres / FT : metres);
 export const fromUnit = (n: number, unit: "ft" | "m") => round(n) * (unit === "ft" ? FT : 1);
 
+/** Sizes in a fixed order, and only for rooms this house has. */
+function tidySizes(b: Brief): Brief["roomSizes"] {
+  const e = SIZED_ROOMS.filter((r) => b.roomSizes?.[r] && (r !== "bedroom" || b.bedrooms > 1)).map((r) => [r, b.roomSizes![r]]);
+  return e.length ? (Object.fromEntries(e) as Brief["roomSizes"]) : undefined;
+}
+
 /** Same brief, same bytes: sizes rounded to the unit typed in, features in a fixed order. */
 export function normalise(b: Brief): Brief {
   const max = b.bedrooms, u = b.plot.unit;
   return {
     ...b, plot: { ...b.plot, width: fromUnit(toUnit(b.plot.width, u), u), depth: fromUnit(toUnit(b.plot.depth, u), u) },
     north: b.northKnown ? ((Math.round(b.north) % 360) + 360) % 360 : 0, ensuites: Math.min(b.ensuites, max),
-    features: FEATURES.filter((f) => b.features.includes(f)),
+    features: FEATURES.filter((f) => b.features.includes(f)), roomSizes: tidySizes(b),
   };
 }
 
@@ -32,6 +39,8 @@ export function encodeBrief(input: Brief): string {
     ENGINE_VERSION, `${toUnit(b.plot.width, u)}x${toUnit(b.plot.depth, u)}${u}`, b.roadSide[0], b.northKnown ? b.north : "n", slug(b.ruleSet),
     `${b.houseType === "bungalow" ? "b" : "d"}${b.bedrooms}`, b.ensuites, b.parking, bits.toString(36),
     ...(o ? [[o.setbacks.front, o.setbacks.rear, o.setbacks.left, o.setbacks.right, round(o.maxCoverage * 100, 1)].join("x")] : []),
+    // Sizes asked for, one letter a room: r-l16x18-m14x16
+    ...(b.roomSizes ? [["r", ...SIZED_ROOMS.filter((r) => b.roomSizes![r]).map((r) => r[0] + b.roomSizes![r]!.join("x"))].join("-")] : []),
   ].join("_");
 }
 
@@ -39,7 +48,12 @@ export interface Decoded { brief: Brief; olderEngine: boolean }
 
 /** Null for anything that is not a sensible brief. Links come from strangers, so every field is checked. */
 export function decodeBrief(code: string): Decoded | null {
-  const p = code.split("_");
+  const p = code.split("_"), roomSizes: NonNullable<Brief["roomSizes"]> = {};
+  if (p.length > 9 && p[p.length - 1]!.startsWith("r-")) for (const t of p.pop()!.slice(2).split("-")) {
+    const q = /^([lkmb])(\d{1,2})x(\d{1,2})$/.exec(t), room = SIZED_ROOMS.find((r) => r[0] === q?.[1]);
+    if (!q || !room || roomSizes[room] || !isChoice(room, Number(q[2]), Number(q[3]))) return null;
+    roomSizes[room] = [Number(q[2]), Number(q[3])];
+  }
   if (p.length < 9 || p.length > 10) return null;
   const size = /^(\d{1,4}(?:\.\d{1,2})?)x(\d{1,4}(?:\.\d{1,2})?)(ft|m)$/.exec(p[1]!);
   const house = /^([bd])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
@@ -62,6 +76,7 @@ export function decodeBrief(code: string): Decoded | null {
   const brief: Brief = {
     plot: { kind: "rect", width, depth, unit }, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
+    ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
   };
   return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) || (!!moved && !ruleOverrides) };
 }

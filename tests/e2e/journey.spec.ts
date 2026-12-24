@@ -219,6 +219,22 @@ test("Ekiti uses its own rules, and old Ekiti links still open", async ({ page }
   await expect(page.getByRole("link", { name: /Source for side setback: Ekiti State Building Regulations 2017, regulation 17/ }).first()).toBeVisible();
 });
 
+test("a family can ask for bigger rooms, and the plan shows it", async ({ page }) => {
+  await page.goto("/design/#from=1_60x120ft_b_0_lagos_b3_1_2_5");
+  await page.waitForURL(/step=1/);
+  await page.goto("/design/#step=3");
+  await page.getByText("Ask for bigger rooms").click();
+  await page.getByLabel("Living room", { exact: true }).selectOption("16x18");
+  await page.getByLabel("Master bedroom", { exact: true }).selectOption("14x14");
+  await expect(page.getByText("2 chosen").last()).toBeVisible();
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await expect(page).toHaveURL(/_r-l16x18-m14x14/);
+  await page.locator('a[href*="&o="]').first().click();
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await page.getByText("Sizes you asked for").click();
+  await expect(page.getByText(/You asked for at least: living room 16 x 18.ft, master bedroom 14 x 14.ft/)).toBeVisible();
+});
+
 test("Anambra draws to its own sizes and parks beside the house", async ({ page }) => {
   await page.goto("/design/#plan=1_60x100ft_b_n_anambra_b3_2_2_5&o=front-back");
   await page.getByRole("tab", { name: "Checks" }).click();

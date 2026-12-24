@@ -1,5 +1,5 @@
 /** Duplex templates: two storeys, one family, with the stair in the same place on both floors. */
-import { HALL, sizeCost, STAIR_MIN_RUN, STAIR_W } from "../rooms";
+import { asked, HALL, leastWidth, sizeCost, STAIR_MIN_RUN, STAIR_W, widthsFor } from "../rooms";
 import { orderUnits, sharedBath, splits, type Program } from "../program";
 import {
   cell, ensuiteRow, entryRows, fixedRow, lengthsToTry, placeRows, row, stripRows, sumMax, sumMin,
@@ -49,11 +49,13 @@ const living = (w: number) => row([{ id: "living", type: "living", name: "Living
 const dining = (w: number, links: Link[]) => row([{ id: "dining", type: "dining", name: "Dining", w }], links);
 const liveDine: Link[] = [{ a: "living", b: "dining", kind: "opening" }];
 const stairRow = (id: string, w: number, link: string): Row => fixedRow([{ id, type: "stair", name: "Stairs", w }], STAIR_W, [{ a: link, b: id, kind: "opening" }]);
+/** Upstairs the hall sits over part of this room, so the strip beside it can be that much slimmer. */
+const besideHall = (t: "living") => (asked(t) ? [r5(leastWidth(t) - HALL), r5(leastWidth(t) - HALL + 0.3)].filter((n) => n >= 3.05) : []);
 const at = (cells: Cell[], id: string) => cells.find((c) => c.id === id)!;
 
 /** Lounge down one side; entry, stair and kitchen down the other; bedrooms off a central hall upstairs. */
 export function spine(p: Program, lim: Limits, emit: Emit) {
-  for (const a of steps(3.6, 4.5, 0.3)) for (const b of steps(3.6, 4.5, 0.3)) {
+  for (const a of widthsFor([...steps(3.6, 4.5, 0.3), ...besideHall("living")], "master", "bedroom")) for (const b of widthsFor(steps(3.6, 4.5, 0.3), "master", "bedroom")) {
     const lw = r5(a + HALL), W = r5(lw + b);
     if (W > lim.W) continue;
     const e = entryRows(b, { wc: p.wc }), l = living(lw), d = dining(lw, liveDine), k = kitchenRows(b, p, "kitchenFirst");
@@ -115,7 +117,7 @@ function wingLengths(ground: Row[], upper: Row[], limit: number): [number, numbe
 
 /** L-shaped house around a garden court. Dining and kitchen look onto the court. */
 export function courtDuplex(p: Program, lim: Limits, emit: Emit) {
-  for (const b of steps(3.6, 4.2, 0.3)) for (const k of steps(3.45, 4.5, 0.35)) {
+  for (const b of widthsFor(steps(3.6, 4.2, 0.3), "master", "bedroom")) for (const k of widthsFor([...steps(3.45, 4.5, 0.35), ...besideHall("living")], "master", "bedroom")) {
     const bc = r5(b + HALL), W = r5(bc + k);
     if (W > lim.W) continue;
     const e = entryRows(b, { wc: p.wc }), l = living(r5(W - b));
@@ -159,7 +161,7 @@ export function courtDuplex(p: Program, lim: Limits, emit: Emit) {
 
 /** One room deep on both floors, with a hall along the garden side. */
 export function longDuplex(p: Program, lim: Limits, emit: Emit) {
-  for (const recessed of [false, true]) for (const b of steps(3.75, 4.8, 0.15)) {
+  for (const recessed of [false, true]) for (const b of widthsFor(steps(3.75, 4.8, 0.15), "living", "master", "bedroom")) {
     const w = r5(b + HALL), W = recessed ? w : r5(w + POD);
     if (W > lim.W) continue;
     const l = living(recessed ? b : w), d = dining(b, [{ a: "hall", b: "dining", kind: "opening" }]), k = kitchenRows(b, recessed ? pantryOnly(p) : p, "kitchenFirst");
@@ -182,7 +184,7 @@ export function longDuplex(p: Program, lim: Limits, emit: Emit) {
           const x = ensuiteRow(h, len);
           return x && [x, m];
         };
-        for (const len of steps(3.9, 5.4, 0.3)) {
+        for (const len of widthsFor(steps(3.9, 5.4, 0.3), "living", "master")) {
           const hr = headRows(len);
           if (!hr || len < l.min || len > l.max) continue;
           const u0 = placeRows(hr, { axis: "u", start: 0, length: w, outer: 0, inner: len, level: 1 });
@@ -298,7 +300,7 @@ export function crossHall(p: Program, lim: Limits, emit: Emit) {
   const shift = (cells: Cell[], dv: number) => cells.map((c) => ({ ...c, v0: r5(c.v0 + dv), v1: r5(c.v1 + dv) }));
   const lounge = p.extras.some((u) => u.type === "lounge");
   // A requested family lounge can be the upstairs hall itself, with the bedrooms around it.
-  for (const [h, open] of (lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of [3.75, 4.1, 4.45, 4.9, 5.2]) for (const r of [3.45, 3.75, 4.1, 4.4, 4.85, 5.15]) {
+  for (const [h, open] of (lounge ? [[3, true], [3.3, true], [STAIR_W, false]] : [[STAIR_W, false], [2.7, false]]) as [number, boolean][]) for (const f of widthsFor([3.75, 4.1, 4.45, 4.9, 5.2], "living", "master", "bedroom")) for (const r of widthsFor([3.45, 3.75, 4.1, 4.4, 4.85, 5.15], "master", "bedroom")) {
     const v1 = r5(f + h), D = r5(v1 + r);
     if (D > lim.D) continue;
     for (const fs of floorSplits(p)) {

@@ -75,6 +75,8 @@ export const SiteItemSchema = z.object({ id: z.string(), kind: z.enum(SITE_KINDS
 
 export const SetbacksSchema = z.object({ front: num.min(0).max(30), rear: num.min(0).max(30), left: num.min(0).max(30), right: num.min(0).max(30) });
 
+const FeetPair = z.tuple([z.number().int().min(8).max(40), z.number().int().min(8).max(40)]);
+
 export const BriefSchema = z.object({
   plot: z.object({ kind: z.literal("rect"), width: num.min(4).max(200), depth: num.min(6).max(300), unit: z.enum(["ft", "m"]) }),
   /** Where the road and north sit on the user's survey plan. Degrees clockwise from the top of the page. */
@@ -89,6 +91,8 @@ export const BriefSchema = z.object({
   ensuites: z.number().int().min(0).max(5),
   parking: z.number().int().min(0).max(4),
   features: z.array(z.enum(FEATURES)),
+  /** Smallest sizes the family wants, short side by long side in feet. Missing means our usual sizes. */
+  roomSizes: z.object({ living: FeetPair, kitchen: FeetPair, master: FeetPair, bedroom: FeetPair }).partial().optional(),
 });
 
 export const PlanSchema = z.object({

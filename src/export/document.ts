@@ -1,4 +1,5 @@
 /** The PDF pack: site plan, floor plans, room schedule, rough cost, checks and assumptions, on A4. */
+import { askedText } from "@/engine/sizes";
 import type { Plan } from "@/engine/model";
 import { checkPlan } from "@/engine/checks";
 import { siteSheet } from "@/draw/site";
@@ -142,6 +143,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
       "No structure is shown. A structural engineer decides how the building stands up.",
       ...p.notes,
       ...(b.features.length ? [`Asked for: ${b.features.map((x) => (x === "bq" ? "boys' quarters" : FEATURE_INFO[x].name.toLowerCase())).join(", ")}.`] : []),
+      ...(askedText(b) ? [`Smallest room sizes asked for: ${askedText(b)}.`] : []),
     ];
     for (const n of notes) { const h = wrap(n, W - 2 * M - 40, 8.6).length * 11 + 4; need(h); g.circleBullet(M + 16, y + 2.8); y = g.para(M + 26, y, W - 2 * M - 40, n, 8.6, { lead: 11 }) - 4; }
     const seen = new Map(checkPlan(p).filter((c) => c.rule).map((c) => [c.rule!.url, c.rule!]));

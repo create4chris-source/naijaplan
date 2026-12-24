@@ -2,6 +2,18 @@
 
 Last updated 24 December 2026.
 
+## Asking for room sizes
+
+People can ask for a living room, kitchen, master bedroom or other bedrooms of at least a size they choose, in feet. Only plans that reach the sizes are shown. The sizes travel in the link and the project file, and appear in the checks and the PDF. The work is on the `room-sizes` branch, on top of `anambra-rules`. It is not live: the owner has not approved it yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 152 of 152, with 100 random briefs that ask for sizes |
+| Browser tests at 360, 390 and 1280 px | 72 of 72 |
+| 120 random briefs with no sizes asked, before and after | The same plans, byte for byte |
+| First offline download | 603 KB, 14 KB more than before |
+
 ## Checked rules for Anambra
 
 Anambra has its own rules from the 2015 state regulations. A state file can now ask for larger rooms, wider halls, deeper stairs, higher ceilings, a store, more toilets, a different setback on each side, and cars beside or behind the house. The engine draws to all of these. The work is on the `anambra-rules` branch, which also holds Ekiti and the furniture. It is not live: the owner has not approved it yet.

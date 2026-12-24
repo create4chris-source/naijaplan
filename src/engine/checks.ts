@@ -4,6 +4,7 @@ import { HABITABLE, isBed, type Plan, type Rect } from "./model";
 import { clearArea, clearRect, coverage, covered, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { measure } from "./score";
 import { tooSmall } from "./validate";
+import { askedRooms, askedText } from "./sizes";
 
 export type CheckStatus = "pass" | "warning" | "fail";
 export interface Check {
@@ -109,6 +110,11 @@ export function checkPlan(p: Plan): Check[] {
   }
 
   const add = (id: string, label: string, status: CheckStatus, line: string) => out.push({ id, group: "comfort", label, status, line });
+  const mine = askedRooms(p), ft = (n: number) => { const i = Math.floor(n / 0.0254 + 0.5); return `${Math.floor(i / 12)} ft${i % 12 ? ` ${i % 12} in` : ""}`; };
+  if (mine.length) {
+    const miss = mine.filter((r) => !r.ok);
+    add("asked", "Sizes you asked for", miss.length ? "fail" : "pass", miss.length ? `${list(miss.map((r) => r.name))} came out smaller than you asked.` : `You asked for at least: ${askedText(p.brief)}. Drawn: ${mine.map((r) => `${r.name.toLowerCase()} ${ft(Math.min(r.w, r.h))} x ${ft(Math.max(r.w, r.h))}`).join(", ")}.`);
+  }
   const total = x.crossVent.length + x.oneSided.length;
   if (x.oneSided.length) add("air", "Cross-ventilation", x.oneSided.length > total / 2 ? "warning" : "pass", `${x.crossVent.length} of ${total} main rooms have windows on two sides. ${list(x.oneSided)} ${x.oneSided.length > 1 ? "rely" : "relies"} on an open door for a cross breeze.`);
   else add("air", "Cross-ventilation", "pass", "The living room and every bedroom have windows on two sides.");

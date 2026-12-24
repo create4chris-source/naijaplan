@@ -1,5 +1,5 @@
 /** Bungalow templates. House coordinates: u across the front, v back from the road. */
-import { cap, HALL, leastWidth, lengthFor, raised } from "../rooms";
+import { cap, HALL, asked, leastWidth, lengthFor, raised, widthsFor } from "../rooms";
 import { sharedBath, splits, type Program } from "../program";
 import {
   cell, ensuiteRow, entryRows, hallCell, lengthsToTry, OUT, placeRows, row, serviceRow, stripRows, sumMax, sumMin, sumPref,
@@ -74,7 +74,7 @@ export function pairLengths(a: Row[], b: Row[], limit: number, extraA = 0, extra
 /** Living rooms down one side, bedrooms down the other, one hall between them. */
 export function dayNight(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const b of steps(lim.W < 8.9 ? 3.05 : 3.45, 4.2, 0.25)) for (const a of steps(3.95, 5.2, 0.25)) {
+  for (const b of widthsFor(steps(lim.W < 8.9 || asked("master", "bedroom") ? 3.05 : 3.45, 4.2, 0.25), "master", "bedroom")) for (const a of widthsFor(steps(3.95, 5.2, 0.25), "living", "master", "bedroom")) {
     const W = r5(a + HALL + b);
     if (W > lim.W) continue;
     const e = entryRows(b, { wc: p.wc, extraInner: HALL }), l = living(a), d = dining(a);
@@ -105,8 +105,8 @@ export function dayNight(p: Program, lim: Limits, emit: Emit) {
 /** Lounge, dining and kitchen across the front; bedrooms on both sides of a hall behind. `link` adds a gap between the two blocks. */
 export function frontBack(p: Program, lim: Limits, emit: Emit, link = 0) {
   const units = privateUnits(p);
-  const narrow = lim.W < 8.6; // plots around 45 ft: slimmer rooms, still 2.85 m clear or more
-  for (const L of steps(narrow ? 3.05 : 3.6, 4.6, 0.3)) for (const R of steps(narrow ? 3.05 : 3.45, 4.5, 0.3)) {
+  const narrow = lim.W < 8.6 || asked("master", "bedroom"); // plots around 45 ft: slimmer rooms, still 2.85 m clear or more
+  for (const L of widthsFor(steps(narrow ? 3.05 : 3.6, 4.6, 0.3), "master", "bedroom")) for (const R of widthsFor(steps(narrow ? 3.05 : 3.45, 4.5, 0.3), "master", "bedroom")) {
     const W = r5(L + HALL + R);
     if (W > lim.W) continue;
     if (link && L < 2.6) continue;
@@ -138,7 +138,7 @@ export function court(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
   const master = p.beds[0]!;
   const rest = units.filter((u) => u !== master);
-  for (const b of steps(3.6, 4.2, 0.3)) for (const lw of steps(4.8, 7.8, 0.3)) {
+  for (const b of widthsFor(steps(3.6, 4.2, 0.3), "bedroom")) for (const lw of steps(4.8, 7.8, 0.3)) {
     const W = r5(b + lw), hu = r5(b + HALL);
     if (W > lim.W || W - hu < 2.9) continue;
     const fronts = [...publicFront(p, { outer: W, inner: b }, { outer: 0, inner: b }, lim.D - 4)];
@@ -156,7 +156,7 @@ export function court(p: Program, lim: Limits, emit: Emit) {
 
     if (!master.ens || !rest.length) continue;
     const strip = stripRows([...splits(rest, 1)][0]![0]!, b, "hall");
-    if (strip) for (const f of fronts) for (const r of [3.6, 3.9, 4.2]) for (const S of lengthsToTry([strip], lim.D - f.len - r, 3)) {
+    if (strip) for (const f of fronts) for (const r of widthsFor([3.6, 3.9, 4.2], "master")) for (const S of lengthsToTry([strip], lim.D - f.len - r, 3)) {
       // Master suite closes the back of the court.
       for (const ew of [1.7, 1.95]) for (const dw of [0, 1.5, 2.1]) {
         const mw = r5(W - ew - dw);
@@ -183,7 +183,7 @@ export function court(p: Program, lim: Limits, emit: Emit) {
         if (!stripUnits.length) continue;
         const sr = stripRows([...splits(stripUnits, 1)][0]![0]!, b, "hall");
         if (!sr) continue;
-        for (const r of [3.45, 3.75, 4.05]) {
+        for (const r of widthsFor([3.45, 3.75, 4.05], "master", "bedroom")) {
           const mr = row([{ id: "bed1", type: "master", name: "Master bedroom", w: r }], [{ a: "hall2", b: "bed1", kind: "door" }]);
           const me = ensuiteRow(master, r);
           const br = row([{ id: other.id, type: other.type, name: other.name, w: r }], [{ a: "hall2", b: other.id, kind: "door" }]);
@@ -212,7 +212,7 @@ export function court(p: Program, lim: Limits, emit: Emit) {
 /** One room deep, with a hall along the garden side. Every room gets air from two sides. */
 export function longNarrow(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const recessed of [false, true]) for (const b of steps(3.75, 4.8, 0.15)) {
+  for (const recessed of [false, true]) for (const b of widthsFor(steps(3.75, 4.8, 0.15), "living", "master", "bedroom")) {
     const w = r5(b + HALL), W = recessed ? w : r5(w + POD);
     if (W > lim.W) continue;
     const l = living(recessed ? b : w), d = dining(b), k = kitchenRows(b, recessed ? pantryOnly(p) : p, "kitchenFirst"), wc = recessed ? insideWc(p, b) : [];
@@ -263,7 +263,7 @@ export function sideEntry(p: Program, x: { cells: Cell[]; links: Link[] }, b: nu
 /** Wide plots: two bedroom wings with a garden court between them. */
 export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const f of [4.5, 4.8, 5.2]) for (const kw of [3.3, 3.6, 4.05]) for (const ew of [3.45, 3.75, 4.05]) {
+  for (const f of widthsFor([4.5, 4.8, 5.2], "living")) for (const kw of [3.3, 3.6, 4.05]) for (const ew of [3.45, 3.75, 4.05]) {
     const e = entryRows(ew, { wc: p.wc }), k = kitchenRows(kw, p, "serviceFirst"), l = living(f), d = dining(f);
     if (!e || !k || !l || !d) continue;
     const kc = placeRows(k, { axis: "v", start: 0, length: f, outer: 0, inner: kw, level: 0 });
@@ -275,7 +275,7 @@ export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
       const ec = placeRows(e, { axis: "v", start: 0, length: f, outer: W, inner: r5(W - ew), level: 0 });
       if (!z || !ec) continue;
       const h1 = r5(f + HALL);
-      for (const w of [3.6, 3.9, 4.2]) {
+      for (const w of widthsFor([3.6, 3.9, 4.2], "master", "bedroom")) {
         const cl = r5(w + HALL), cr = r5(W - w - HALL);
         if (cr - cl < 2.9) continue;
         for (const [lu, ru] of splits(units, 2, [lim.D, lim.D]) as [Unit[], Unit[]][]) {
@@ -301,7 +301,7 @@ export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
 /** For wide plots: living rooms face the road, bedrooms face the back garden, hall between. */
 export function wideFront(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const f of steps(4.5, 5.4, 0.3)) for (const r of steps(3.6, 4.2, 0.3)) {
+  for (const f of widthsFor(steps(4.5, 5.4, 0.3), "living")) for (const r of widthsFor(steps(3.6, 4.2, 0.3), "master", "bedroom")) {
     const D = r5(f + HALL + r);
     if (D > lim.D) continue;
     for (const ew of [3.3, 3.6, 3.9]) for (const kw of [3, 3.3, 3.6]) {

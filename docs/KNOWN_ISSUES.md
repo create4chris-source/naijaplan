@@ -25,7 +25,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
 16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
 17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
-18. The first offline download is 582 KB. There is little room left before it feels heavy on slow data.
+18. The first offline download is 603 KB. There is little room left before it feels heavy on slow data.
 19. The order of the building stages follows common practice and two published guides. No builder or quantity surveyor has checked it.
 20. "Pipes and fittings" is one price, so toilets and basins are paid for in the pipes stage. Many people buy them later, with the tiles.
 21. About 1 in 8 kitchens is drawn without a fridge, because the doors and windows leave no wall for it.
@@ -33,3 +33,6 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 23. In 3D, room names can cover small furniture. Turning or zooming the model moves them apart.
 24. In Anambra a 50 x 100 ft plot takes only small homes. It is under the state's smallest plot, and the state wants bigger rooms. The app says so.
 25. Cars beside the house park one behind another, so the first one in waits for the others. The drive is 2.5 m wide.
+26. A room can come out longer than the size asked for, because it fills its strip of the house. A 14 x 16 ft master bedroom may be drawn 14 x 20 ft.
+27. A 20 x 22 ft living room only fits in a duplex, on plots about 60 ft wide or more.
+28. A link that asks for room sizes shows as broken in an old offline copy of the app, until it updates.

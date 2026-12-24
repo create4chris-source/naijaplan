@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { FT, type Brief, type Feature } from "@/engine/model";
+import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
 import { effectiveRules, getRuleSet, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, stateText } from "@/lib/words";
@@ -52,6 +53,36 @@ function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
         {edited && <Button className="mt-3" onClick={() => { const next = { ...brief }; delete next.ruleOverrides; set(next); }}>Go back to our figures</Button>}
       </details>
     </div>
+  );
+}
+
+/** Optional. Closed until someone wants it, so the short path through the form stays short. */
+function RoomSizes({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
+  const [open, setOpen] = useState(() => !!askedText(brief)), n = Object.keys(wanted(brief)).length;
+  const pick = (r: SizedRoom, v: string) => {
+    const roomSizes = { ...brief.roomSizes };
+    if (v) { const [a, b] = v.split("x").map(Number); roomSizes[r] = [a!, b!]; } else delete roomSizes[r];
+    set({ ...brief, roomSizes: Object.keys(roomSizes).length ? roomSizes : undefined });
+  };
+  return (
+    <fieldset className="md:col-span-2">
+      <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-lg font-bold tracking-tight">Room sizes<span className="nums text-[0.9375rem] font-normal tracking-normal text-muted">{n ? `${n} chosen` : "Our usual sizes"}</span></legend>
+      <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+        <summary className="link inline-flex min-h-11 items-center">Ask for bigger rooms</summary>
+        <p className="mb-4 max-w-prose text-muted">We draw each room at least this big, measured inside the walls. Bigger rooms need more land, so fewer plans may fit.</p>
+        <div className="grid gap-x-12 gap-y-4 md:grid-cols-2">
+          {SIZED_ROOMS.filter((r) => r !== "bedroom" || brief.bedrooms > 1).map((r) => (
+            <div key={r}>
+              <label htmlFor={`size-${r}`} className="mb-1 block font-semibold">{SIZED_NAMES[r]}</label>
+              <Select id={`size-${r}`} value={brief.roomSizes?.[r]?.join("x") ?? ""} onChange={(v) => pick(r, v)}>
+                <option value="">Our usual size</option>
+                {SIZE_CHOICES[r].map((c) => <option key={c.join("x")} value={c.join("x")}>{feetText(c)} ({c.map((f) => (f * FT).toFixed(1)).join(" x ")} m)</option>)}
+              </Select>
+            </div>
+          ))}
+        </div>
+      </details>
+    </fieldset>
   );
 }
 
@@ -170,6 +201,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                 <More label="What these are" className="mt-1"><dl className="space-y-2">{g.items.map((f) => <div key={f}><dt className="font-semibold">{FEATURE_INFO[f].name}</dt><dd className="text-muted">{FEATURE_INFO[f].hint}</dd></div>)}</dl></More>
               </fieldset>
             ))}
+            <RoomSizes brief={brief} set={set} />
           </div>
         )}
 
@@ -184,8 +216,8 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         <div className="sticky top-6 overflow-hidden rounded-sheet bg-white shadow-sheet">
           <div className="px-4 pb-3 pt-4"><PlotSketch brief={brief} className="w-full" /><p className="nums mt-1 text-[0.9375rem] leading-snug text-muted">{zoneLine(brief)}</p></div>
           <dl className="nums divide-y divide-hairline border-t border-hairline px-4 text-[0.9375rem]" aria-live="polite">
-            {[["Plot", <>{plotText(brief)}<br /><span className="font-normal text-muted">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"]].map(([k, v]) => (
-              <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-semibold leading-snug">{v}</dd></div>
+            {[["Plot", <>{plotText(brief)}<br /><span className="font-normal text-muted">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"], ["Room sizes", askedText(brief) ?? "Our usual sizes"]].map(([k, v]) => (
+              <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-semibold leading-snug first-letter:uppercase">{v}</dd></div>
             ))}
           </dl>
         </div>
