@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Placing doors
 
-"Move walls and doors" has a Walls and a Doors side. People pick a door from a list or tap it on the drawing. They slide it with the arrows or type how far it is from the corner, swap its hinge, or make it open the other way. A back door can go on another outside wall. The door always joins the same two rooms. Doors in the way move over, and the screen says so. The change goes into the link as `&d=`, and into the file, the saved plan, the PDF, 3D and the checks. It is on the branch `place-doors` and waits for the owner to approve it.
+"Move walls and doors" has a Walls and a Doors side. People pick a door from a list or tap it on the drawing. They slide it with the arrows or type how far it is from the corner, swap its hinge, or make it open the other way. A back door can go on another outside wall. The door always joins the same two rooms. Doors in the way move over, and the screen says so. The change goes into the link as `&d=`, and into the file, the saved plan, the PDF, 3D and the checks. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
