@@ -16,6 +16,8 @@ export const RuleSetSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   state: z.string(),
   label: z.string(),
+  /** The document the verified figures come from, as it reads after "Figures from". */
+  regulation: z.string().optional(),
   note: z.string(),
   rules: z.object(Object.fromEntries(RULE_KEYS.map((k) => [k, RuleSchema])) as Record<RuleKey, typeof RuleSchema>),
 });

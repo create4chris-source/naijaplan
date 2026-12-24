@@ -40,7 +40,7 @@ function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
     <div className={`rounded-sheet p-4 ${calm ? "bg-raised shadow-rest" : "bg-warning-tint"}`}>
-      <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? "Figures from the 2019 Lagos regulations" : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
+      <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? `Figures from ${rules.regulation}` : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
       <p className="nums mt-2">Setbacks: {s.front} m front, {s.rear} m back, {s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
       {calm ? <More label="What could change this" className="mt-1"><p>{rules.note}</p></More> : <p className="mt-1.5 text-[0.95rem]">{rules.note}</p>}
       <details open={edited || undefined}>
@@ -139,7 +139,9 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div className="space-y-3">
               <div>
                 <label htmlFor="state" className={LEGEND}>Where is the land?</label>
-                <Select id="state" value={brief.ruleSet} onChange={(v) => { const next = { ...brief, ruleSet: v }; delete next.ruleOverrides; set(next); }}>{STATE_OPTIONS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select>
+                <Select id="state" value={brief.ruleSet} onChange={(v) => { const next = { ...brief, ruleSet: v }; delete next.ruleOverrides; set(next); }}>
+                  {([["We have figures for these", false], ["No checked figures yet", true]] as const).map(([label, loose]) => <optgroup key={label} label={label}>{STATE_OPTIONS.filter((s) => s.value.startsWith("other:") === loose).map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</optgroup>)}
+                </Select>
               </div>
               <RulesBox key={brief.ruleSet} brief={brief} set={set} />
             </div>

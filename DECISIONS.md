@@ -9,6 +9,8 @@ Choices made while building v0.1, with the reason for each.
 | Room sizes are measured inside the walls | That is the size people can use. Outside walls are drawn 225 mm, inside walls 150 mm |
 | Up to three options, sometimes one or two | On tight plots we would rather show one good plan and say so than pad with a mirrored copy |
 | Unverified figures give a Warning, never Pass or Fail | We should not tell someone they pass a rule we have not confirmed |
+| A state gets its own rules only when the engine can draw to all of them | Correct setbacks with a kitchen that is too small would still be a plan the office refuses |
+| Where a regulation contradicts itself, use the stricter figure and say so | Ekiti gives 30% and 50% coverage for GRAs. A plan that meets 30% meets both |
 | "Verified" for Lagos means we found the figure quoted from the 2019 regulation | The full PDF was blocked. The app and the docs both say this |
 | The house keeps to the setbacks. Parking, generator, tanks and soakaway may sit inside them | The Lagos extracts allow parking there. Users should still confirm the others |
 | Septic tank and soakaway are ticked at the start | Most streets have no public sewer, and leaving them out makes a site plan look roomier than it is |

@@ -89,12 +89,23 @@ describe("rules files", () => {
   it.each(RULE_SETS.map((r) => [r.id, r] as const))("%s is valid", (_, r) => { expect(() => RuleSetSchema.parse(r)).not.toThrow(); });
   it("lists every state and marks the assumed ones", () => {
     expect(new Set(STATE_OPTIONS.map((s) => s.value)).size).toBe(STATE_OPTIONS.length);
-    expect(STATE_OPTIONS.filter((s) => s.value.startsWith("other:"))).toHaveLength(36);
+    expect(STATE_OPTIONS.filter((s) => s.value.startsWith("other:"))).toHaveLength(35);
     expect(Object.values(getRuleSet("other:Kano").rules).every((r) => r.status === "unverified")).toBe(true);
   });
   it("never passes a check on an unverified figure", () => {
     const [p] = plans({ ruleSet: "other:Kano" });
     for (const c of checkPlan(p!)) if (c.rule && c.rule.status !== "verified") expect(c.status).not.toBe("pass");
+  });
+  it("names the document behind every checked set", () => { for (const r of RULE_SETS) if (r.id !== "other") expect(r.regulation).toMatch(/regulations$/); });
+  it.each([["ekiti", 0.5], ["ekiti-gra", 0.3]] as const)("%s draws to its own setbacks and coverage, and fails nothing", (ruleSet, cover) => {
+    for (const o of [{ w: 50, d: 100 }, { w: 60, d: 120, houseType: "duplex", bedrooms: 4 }] as const) for (const p of plans({ ...o, ruleSet })) {
+      expect(p.setbacks).toEqual({ front: 6, rear: 1.8, left: 1.8, right: 1.8 });
+      expect(coverage(p)).toBeLessThanOrEqual(cover + 1e-6);
+      const c = checkPlan(p);
+      expect(c.filter((q) => q.status === "fail")).toEqual([]);
+      expect(c.find((q) => q.id === "setbackSide")!.status).toBe("pass");
+      expect(c.find((q) => q.id === "softLandscaping")!.status).toBe("warning");
+    }
   });
   it("Victoria Island needs 9 m at the front", () => expect(effectiveRules(brief({ ruleSet: "lagos-vi" })).setbacks.front).toBe(9));
 });

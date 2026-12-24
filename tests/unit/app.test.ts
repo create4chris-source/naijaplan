@@ -29,6 +29,11 @@ describe("share links", () => {
     expect(again.plans).toEqual(duplex.map((p) => ({ ...p, brief: normalise(p.brief) })));
   });
   it.each(["", "1", "1_50x100ft", "1_50x100ft_b_n_lagos_b9_1_2_5", "1_0x100ft_b_n_lagos_b3_1_2_5", "1_50x100ft_b_720_lagos_b3_1_2_5", "1_50x100ft_b_n_<script>_b3_1_2_5", "1_9999x9999m_b_n_lagos_b3_1_2_5", "1_50x100ft_b_n_lagos_b3_1_2_5_NaNx3x3x3x60"])("refuse the damaged code %j", (c) => expect(decodeBrief(c)).toBeNull());
+  it("still open after a state gets its own rules, and say the plan may differ", () => {
+    const old = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5")!, typed = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5_4x2x2x2x50")!;
+    expect([old.brief.ruleSet, old.olderEngine]).toEqual(["ekiti", true]);
+    expect([typed.brief.ruleSet, typed.brief.ruleOverrides?.setbacks.front, typed.olderEngine]).toEqual(["ekiti", 4, false]);
+  });
   it("say when a link came from an older engine", () => expect(decodeBrief("0_50x100ft_b_n_lagos_b3_1_2_5")?.olderEngine).toBe(true));
 });
 

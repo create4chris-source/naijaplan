@@ -1,6 +1,6 @@
 # Research
 
-All searches were done on 23 December 2026. The Lagos state PDF would not open from the build machine, so the Lagos figures come from quoted extracts of the regulation, not from reading the whole document. Someone with the PDF should check them line by line. See [CONTRIBUTING.md](../CONTRIBUTING.md).
+Searches were done on 23 December 2026. The Ekiti and Anambra documents were read on 24 December 2026. The Lagos state PDF would not open from the build machine, so the Lagos figures come from quoted extracts of the regulation, not from reading the whole document. Someone with the PDF should check them line by line. See [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## 1. Planning rules
 
@@ -27,9 +27,44 @@ The traditional core areas of Lagos have their own rules. The app does not cover
 
 Also found but not opened: [National Building Code 2006](http://www.epp.lagosstate.gov.ng/regulations/National_Building_Code_of_Nigeria_2006.pdf).
 
+### Ekiti
+
+Source: [Ekiti State Building Regulations 2017](https://www.ekitistate.gov.ng/wp-content/uploads/saber/Ekiti%20State%20Building%20Regulation,%202017.(E).pdf), from the state website. We read the clauses in the document. Page numbers are the PDF's.
+
+| Subject | What it says | Used as |
+|---|---|---|
+| Setbacks, homes | Regulation 17(1)(b), page 12: 6 m front, 1.8 m rear and sides | verified |
+| Setbacks, old core areas | Regulation 17(1)(a), page 12: 3 m front, 1.5 m rear and sides | In the note only. People there can type it in |
+| Coverage | Regulation 18(1), page 13: 30% in GRAs, 50% elsewhere. Schedule 5, page 44, says 50% for low density | 50%, and 30% in the GRA set |
+| Parking | Regulation 21(1), page 14: 2 per home, allowed in the setbacks. Schedule 5 says 6 for high density | 2, verified |
+| Main rooms | Regulation 35(1), page 18: 10.8 m², shortest side 2.4 m | verified |
+| Kitchen | Regulation 35(7), page 18: "1.8 metres x 1.3 metres (5.4m2)", a misprint for 1.8 x 3 m | 5.4 m², verified |
+| Ceiling | Regulation 35(9), page 18: 2.7 m | verified |
+| Planting | Regulation 19, page 14: every undeveloped space, with no percentage | 10%, unverified |
+| Gap to outbuildings | Nothing found | 3 m, unverified |
+
+Not checked by the app: one toilet and bathroom for every 3 main rooms, distances from roads, power lines, pipelines and water, and the most homes allowed per hectare.
+
+### Anambra, read but not in the app yet
+
+Source: [Anambra State Physical Planning Board (Building) Regulations 2015](https://anambrastate.gov.ng/wp-content/uploads/ANSPPB-GAZETTE.pdf), gazetted 8 September 2016. Page numbers are the PDF's.
+
+| Subject | What it says | What the app draws today |
+|---|---|---|
+| Setbacks, homes up to 3 floors | Regulation 10, page 11: 4.5 m front, 3 m on one side and 3.6 m on the other, 3 m rear | Needs one figure for each side |
+| Coverage | Regulation 11, page 12: 45%. The table on page 37 gives 30 to 45% by density | Can do |
+| Parking | Regulation 12, page 12: 2 per home (1.5 in high density), counted only at the sides and back | Cars go at the front |
+| Main rooms | Regulation 4(1), page 5: 11 m², shortest side 3 m | 10.8 m² and 2.7 m |
+| Kitchen | Regulation 4(4), page 5: 11 m², shortest side 3.048 m in a single house | From 8 m² and 2.4 m |
+| Ceiling | Regulation 4(7), page 6: 3.048 m | 3 m |
+| Halls | Regulation 4(11), page 6: 1.5 m | 1.2 m |
+| Stairs | Regulation 4(9), page 6: treads of at least 280 mm | 270 mm |
+
+Adding only the setbacks would give people plans that break the other rules, so Anambra waits until the engine can draw to all of these. In a trial with the larger rooms, all 16 test briefs still got plans.
+
 ### Other states
 
-We found no figures we could quote for the FCT, and heard of regulations for Ekiti (2017), Niger (2023) and Anambra (2015) without seeing the numbers. A Federal Housing Authority table gives 30 to 35%, 40% and 45% coverage for low, medium and high density, but it covers FHA estates only. So every state outside Lagos starts from the Lagos numbers, marked "unverified", and users can type the right ones.
+We found no figures we could quote for the FCT, and heard of regulations for Niger (2023) and Ogun (2025) without seeing the numbers. A Federal Housing Authority table gives 30 to 35%, 40% and 45% coverage for low, medium and high density, but it covers FHA estates only. So every state except Lagos and Ekiti starts from the Lagos numbers, marked "unverified", and users can type the right ones.
 
 ### Borehole, septic tank and soakaway
 

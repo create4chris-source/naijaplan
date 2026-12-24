@@ -3,7 +3,7 @@
  * The engine always gives the same plans for the same brief, so the link only needs the brief.
  */
 import { FEATURES, FT, type Brief, type Feature } from "@/engine/model";
-import { STATE_OPTIONS } from "@/rules";
+import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
 /** Raise this when a change to the engine changes the plans, so old links can say so. */
 export const ENGINE_VERSION = 1;
@@ -43,7 +43,9 @@ export function decodeBrief(code: string): Decoded | null {
   if (p.length < 9 || p.length > 10) return null;
   const size = /^(\d{1,4}(?:\.\d{1,2})?)x(\d{1,4}(?:\.\d{1,2})?)(ft|m)$/.exec(p[1]!);
   const house = /^([bd])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
-  const state = STATE_OPTIONS.find((s) => slug(s.value) === p[4]);
+  // A state that has since got its own rules opens with those, and says the plan may have changed.
+  const moved = Object.entries(MOVED_STATES).find(([old]) => slug(old) === p[4])?.[1];
+  const state = STATE_OPTIONS.find((s) => (moved ? s.value === moved : slug(s.value) === p[4]));
   if (!size || !house || !road || !state || !/^(n|\d{1,3})$/.test(p[3]!) || !/^[0-5]$/.test(p[6]!) || !/^[0-4]$/.test(p[7]!) || !/^[0-9a-z]{1,4}$/.test(p[8]!)) return null;
   const unit = size[3] as "ft" | "m", width = fromUnit(Number(size[1]), unit), depth = fromUnit(Number(size[2]), unit);
   if (width < 4 || width > 200 || depth < 6 || depth > 300) return null;
@@ -61,7 +63,7 @@ export function decodeBrief(code: string): Decoded | null {
     plot: { kind: "rect", width, depth, unit }, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
   };
-  return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) };
+  return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) || (!!moved && !ruleOverrides) };
 }
 
 export const shareUrl = (origin: string, brief: Brief, concept?: string) => `${origin}/design/#plan=${encodeBrief(brief)}${concept ? `&o=${concept}` : ""}`;

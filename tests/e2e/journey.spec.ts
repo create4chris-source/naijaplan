@@ -207,6 +207,18 @@ test("custom sizes, bad numbers, edited rules, refresh and broken links", async 
   await expect(page.getByRole("heading", { name: "Planning rules we use" })).toBeVisible();
 });
 
+test("Ekiti uses its own rules, and old Ekiti links still open", async ({ page }) => {
+  await page.goto("/design/");
+  await page.getByLabel("Where is the land?").selectOption("ekiti");
+  await expect(page.getByText("Figures from the 2017 Ekiti State regulations")).toBeVisible();
+  await expect(page.getByText("Setbacks: 6 m front, 1.8 m back, 1.8 m each side. Buildings may cover 50% of the plot.")).toBeVisible();
+  await page.goto("/design/#plan=1_50x100ft_b_n_other-Ekiti_b3_1_2_5");
+  await expect(page.getByText(/made with an earlier version of NaijaPlan/)).toBeVisible();
+  await page.goto("/rules/");
+  await page.getByRole("heading", { name: "Ekiti (most areas)" }).click();
+  await expect(page.getByRole("link", { name: /Source for side setback: Ekiti State Building Regulations 2017, regulation 17/ }).first()).toBeVisible();
+});
+
 test("the money box says how far a sum goes, and keeps it private", async ({ page }) => {
   await openPlan(page);
   await page.getByRole("tab", { name: "Cost" }).click();

@@ -5,7 +5,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 ## Medium
 
 1. **Lagos rules need a line-by-line check.** The figures come from quoted extracts of the 2019 regulation. A planner should compare them with the PDF and add page numbers.
-2. **Every state outside Lagos is unverified.** The app says so, but the numbers may be wrong.
+2. **Every state except Lagos and Ekiti is unverified.** The app says so, but the numbers may be wrong. For Anambra we know they are too loose: the state allows 45% coverage, not 60%, and wants bigger rooms and wider halls. See docs/RESEARCH.md.
 3. **45 ft wide plots cannot take a 3-bedroom bungalow.** The master bedroom needs 3.2 m of width and the templates do not go narrower. The app offers a smaller house or a duplex.
 4. **Some briefs get one or two options.** About 1 in 7 accepted briefs in the last count.
 5. **Wide bungalows on 100 ft plots have a long hall,** up to 21 m. The compromise line says so.

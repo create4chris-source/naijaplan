@@ -2,6 +2,19 @@
 
 Last updated 24 December 2026.
 
+## Checked rules for Ekiti
+
+Ekiti now has its own setbacks and coverage, read from the 2017 state regulations, with a second set for GRAs. Old Ekiti links still open and say the plan may differ. The work is on the `state-rules` branch, which also holds the furniture. It is not live: the owner has not approved it yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 135 of 135 |
+| Browser tests at 360, 390 and 1280 px | 66 of 66 |
+| First offline download | 575 KB |
+
+Next: Anambra. Its regulations are read and the figures are in `docs/RESEARCH.md`. The engine must first draw 1.5 m halls, 280 mm stair treads, 3.05 m ceilings, 11 m² kitchens, a different setback on each side, and parking beside or behind the house. The Lagos PDF still will not download from the build machine.
+
 ## Furnished interiors
 
 Every plan is drawn with furniture at real sizes, in 2D, 3D and the PDF. One button hides it. The Rooms tab lists what fits in each room. The work is in `src/engine/furniture.ts`. It is on the `furniture` branch and is not live: the owner has not approved it yet.

@@ -64,6 +64,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 ## Limits
 
 - Lagos figures come from quoted extracts of the 2019 state regulations. We have not read the full PDF. Confirm them with your LASPPPA district office.
+- Ekiti figures come from the 2017 state regulations, with the page number beside each one.
 - Every other state starts from unverified assumptions, which you can edit in the form.
 - Only rectangular plots and detached houses.
 - The cost is a rough range from prices published online, some of them unverified. A quantity surveyor has not checked them.

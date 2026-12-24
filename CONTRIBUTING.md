@@ -4,7 +4,7 @@ Architects, planners and surveyors: the most useful thing you can do is correct 
 
 ## Correct a rule
 
-1. Open the folder [`src/rules/states`](src/rules/states). `lagos.json` covers most of Lagos, `lagos-vi.json` covers Victoria Island, Ikoyi and Lekki, and `other.json` holds the assumptions for every other state.
+1. Open the folder [`src/rules/states`](src/rules/states). `lagos.json` covers most of Lagos, `lagos-vi.json` covers Victoria Island, Ikoyi and Lekki, `ekiti.json` and `ekiti-gra.json` cover Ekiti, and `other.json` holds the assumptions for every other state.
 2. Tap the file, then the pencil icon.
 3. Find the rule and change these lines:
 
@@ -34,8 +34,8 @@ Prefer not to edit files? [Open an issue](https://github.com/create4chris-source
 ## Add a state
 
 1. Copy `lagos.json` to a new file such as `ogun.json`.
-2. Change `id`, `state`, `label` and `note`, then every rule. Mark any figure you cannot source as `unverified`.
-3. In `src/rules/index.ts`, import the file, add it to `RULE_SETS`, and remove the state from `STATES_WITHOUT_RULES`.
+2. Change `id`, `state`, `label`, `regulation` and `note`, then every rule. `regulation` finishes the sentence "Figures from ...". Mark any figure you cannot source as `unverified`.
+3. In `src/rules/index.ts`, import the file, add it to `RULE_SETS`, remove the state from `STATES_WITHOUT_RULES`, and add it to `MOVED_STATES` so old links still open.
 
 If step 3 is new to you, stop after step 2 and say so in the pull request. We will do it.
 

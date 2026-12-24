@@ -17,7 +17,7 @@ export default function Page() {
       <Main className="py-5 lg:py-10">
         <h1 className="text-[1.75rem] md:text-4xl">Planning rules we use</h1>
         <div className="mt-3 max-w-prose space-y-3">
-          <p><strong>Verified</strong> means we found the figure quoted from the state regulation. We read extracts, not the full PDF, so confirm it with your planning office before you spend money. <strong>Unverified</strong> means it is only an assumption.</p>
+          <p><strong>Verified</strong> means the figure comes from the state regulation. For Ekiti we read the document itself. For Lagos we read quoted extracts, not the full PDF. Confirm every figure with your planning office before you spend money. <strong>Unverified</strong> means it is only an assumption.</p>
           <p><a className="link" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Correct a figure or add your state</a>. No code needed.</p>
         </div>
         {RULE_SETS.map((s, i) => (

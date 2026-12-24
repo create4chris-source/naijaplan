@@ -4,6 +4,8 @@ import type * as S from "./schema";
 import type { Brief, Setbacks } from "@/engine/model";
 import lagos from "./states/lagos.json";
 import lagosVi from "./states/lagos-vi.json";
+import ekiti from "./states/ekiti.json";
+import ekitiGra from "./states/ekiti-gra.json";
 import other from "./states/other.json";
 
 export const RULE_KEYS = [
@@ -16,19 +18,22 @@ export type Rule = z.infer<typeof S.RuleSchema>;
 export type RuleSet = z.infer<typeof S.RuleSetSchema>;
 
 /** Validated in tests, so the app does not pay for parsing at start-up. */
-export const RULE_SETS = [lagos, lagosVi, other] as unknown as RuleSet[];
+export const RULE_SETS = [lagos, lagosVi, ekiti, ekitiGra, other] as unknown as RuleSet[];
 
 const STATES_WITHOUT_RULES = [
   "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi",
-  "Edo", "Ekiti", "Enugu", "FCT Abuja", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi",
+  "Edo", "Enugu", "FCT Abuja", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi",
   "Kwara", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara",
 ];
 
-/** Options for the state picker. `value` is what the brief stores: "lagos" or "other:Ogun". */
+/** Options for the state picker. `value` is what the brief stores: "lagos", "ekiti" or "other:Ogun". */
 export const STATE_OPTIONS: { value: string; label: string }[] = [
   ...RULE_SETS.filter((r) => r.id !== "other").map((r) => ({ value: r.id, label: r.label })),
   ...STATES_WITHOUT_RULES.map((s) => ({ value: `other:${s}`, label: s })),
 ];
+
+/** States that have since got their own rules. Old links and drafts still hold the name on the left. */
+export const MOVED_STATES: Record<string, string> = { "other:Ekiti": "ekiti" };
 
 export function getRuleSet(value: string): RuleSet {
   const [id, state] = value.split(":");
