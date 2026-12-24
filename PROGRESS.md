@@ -4,7 +4,7 @@ Last updated 24 December 2026.
 
 ## Moving outside walls
 
-"Move walls" now moves every wall except the stairs' own and a court's. Moving an outside wall makes the house larger or smaller. The whole flat face moves, with the floor above or below where the two stand on one line. The wall stops at the setback, the plot coverage limit and 3 m from the boys' quarters. Cars, tanks and the rest stay where they were if they still fit, and are set out again if not. It is on the branch `outside-walls` and waits for the owner to approve it.
+"Move walls" now moves every wall except the stairs' own and a court's. Moving an outside wall makes the house larger or smaller. The whole flat face moves, with the floor above or below where the two stand on one line. The wall stops at the setback, the plot coverage limit and 3 m from the boys' quarters. Cars, tanks and the rest stay where they were if they still fit, and are set out again if not. Merged into `main` on 24 December 2026.
 
 | Check | Result |
 |---|---|
