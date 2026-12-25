@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
-const CODE = "2_60x120ft_b_0_lagos_d4_3_2_5";
+const CODE = "3_60x120ft_b_0_lagos_d4_3_2_5";
 let errors: string[] = [];
 test.beforeEach(({ page }) => { errors = []; page.on("pageerror", (e) => errors.push(e.message)); page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); }); });
 test.afterEach(async ({ page }) => {
@@ -263,7 +263,7 @@ test("an outside wall moves too, stops at the setback, and the site plan and the
 });
 
 test("a 60 x 60 ft plot gets a home, in 2D and 3D", async ({ page }) => {
-  await page.goto("/design/#plan=2_60x60ft_b_n_lagos_d4_3_2_5");
+  await page.goto("/design/#plan=3_60x60ft_b_n_lagos_d4_3_2_5");
   await expect(page.getByRole("heading", { name: "Short and wide" })).toBeVisible();
   await page.getByRole("link", { name: /Open plan/ }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Short and wide");
@@ -274,7 +274,7 @@ test("a 60 x 60 ft plot gets a home, in 2D and 3D", async ({ page }) => {
 });
 
 test("a 100 x 50 ft plot is offered a bungalow in place of a duplex", async ({ page }) => {
-  await page.goto("/design/#plan=2_100x50ft_b_n_lagos_d3_1_2_5");
+  await page.goto("/design/#plan=3_100x50ft_b_n_lagos_d3_1_2_5");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too shallow for a duplex");
   await page.getByRole("listitem").filter({ hasText: "Build a 3-bedroom bungalow with a shared bathroom" }).getByRole("button", { name: "Draw this" }).click();
   await expect(page.getByRole("heading", { name: "Along the road" })).toBeVisible();
@@ -283,7 +283,7 @@ test("a 100 x 50 ft plot is offered a bungalow in place of a duplex", async ({ p
 });
 
 test("typing a change moves the wall, asks when it is not sure, and offers new plans", async ({ page }) => {
-  await page.goto("/design/#plan=2_60x120ft_b_0_lagos_d4_3_2_5&o=spine");
+  await page.goto("/design/#plan=3_60x120ft_b_0_lagos_d4_3_2_5&o=spine");
   await page.getByRole("button", { name: /^Change this plan/ }).click();
   const bench = page.getByRole("dialog", { name: "Change this plan" }), says = bench.getByRole("status"), box = bench.getByLabel("What should change?");
   await bench.getByRole("button", { name: "Type", exact: true }).click();
@@ -361,10 +361,10 @@ test("a link with walls that no longer fit says so, and a damaged one is refused
 });
 
 test("a half plot is refused with reasons, and a tight plot offers something that fits", async ({ page }) => {
-  await page.goto("/design/#plan=2_30x120ft_b_n_lagos_b3_1_2_5");
+  await page.goto("/design/#plan=3_30x120ft_b_n_lagos_b3_1_2_5");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too narrow for a detached house");
   await expect(page.getByText(/3\.14\sm/).first()).toBeVisible();
-  await page.goto("/design/#plan=2_40x80ft_b_n_lagos_b3_1_2_5");
+  await page.goto("/design/#plan=3_40x80ft_b_n_lagos_b3_1_2_5");
   await expect(page.getByRole("heading", { name: "What would fit" })).toBeVisible();
   await page.getByRole("button", { name: /^Draw this/ }).first().click();
   await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
@@ -436,7 +436,7 @@ test("a family can ask for bigger rooms, and the plan shows it", async ({ page }
 test("saved plans compare side by side, three at most", async ({ page }) => {
   await page.goto("/saved/");
   const compare = page.getByRole("button", { name: "Compare plans" });
-  for (const [i, code] of ["2_50x100ft_b_0_lagos_b3_1_2_5&o=front-back", "2_60x100ft_b_n_anambra_b3_2_2_5&o=front-back", "2_60x120ft_b_0_lagos_d4_1_2_5&o=spine", "2_60x120ft_b_0_lagos_b2_1_2_5&o=front-back"].entries()) {
+  for (const [i, code] of ["3_50x100ft_b_0_lagos_b3_1_2_5&o=front-back", "3_60x100ft_b_n_anambra_b3_2_2_5&o=front-back", "2_60x120ft_b_0_lagos_d4_1_2_5&o=spine", "2_60x120ft_b_0_lagos_b2_1_2_5&o=front-back"].entries()) {
     await page.goto(`/design/#plan=${code}`);
     if (i === 3) await page.getByLabel("Project name").fill("Mama's house");
     await page.getByRole("button", { name: "Save here" }).click();
@@ -461,7 +461,7 @@ test("saved plans compare side by side, three at most", async ({ page }) => {
 });
 
 test("Anambra draws to its own sizes and parks beside the house", async ({ page }) => {
-  await page.goto("/design/#plan=2_60x100ft_b_n_anambra_b3_2_2_5&o=front-back");
+  await page.goto("/design/#plan=3_60x100ft_b_n_anambra_b3_2_2_5&o=front-back");
   await page.getByRole("tab", { name: "Checks" }).click();
   await expect(page.getByText("Hall width")).toBeVisible();
   await page.getByText("Parking", { exact: true }).click();
@@ -585,7 +585,7 @@ test("typed figures below the published rule are called out, on the form and on 
   await expect(page.getByText(/Your figures allow more/)).toBeHidden();
   await page.getByText("On a corner, or beside a drain or power line?").click();
   await expect(page.getByText(/We know about one road only/)).toBeVisible();
-  await page.goto("/design/#plan=2_50x100ft_b_0_lagos_b3_1_2_5_1x3x3x3x60");
+  await page.goto("/design/#plan=3_50x100ft_b_0_lagos_b3_1_2_5_1x3x3x3x60");
   await expect(page.getByText(/1 fail/).first()).toBeVisible();
   await page.getByRole("link", { name: "Open plan 1" }).click();
   await page.getByRole("tab", { name: "Checks" }).click();

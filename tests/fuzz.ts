@@ -28,7 +28,7 @@ export function fuzz(from: number, to: number, ruleSet?: string, change: (b: Bri
         expect(PlanSchema.safeParse(JSON.parse(JSON.stringify(p))).success, `${tag} ${p.id}`).toBe(true);
         for (const t of [p.bestFeature, p.compromise, ...checkPlan(p).map((c) => c.line)]) expect(t, `${tag} ${p.id}`).toMatch(/^(?!.*(undefined|NaN|Infinity)).{12,}$/);
         // The only check a returned plan may fail is one the user chose, such as too little parking, too few toilets or no store.
-        expect(checkPlan(p).filter((c) => c.status === "fail").map((c) => c.id).filter((id) => id !== "parkingPerDwelling" && !id.startsWith("toilets") && !(id === "minStoreArea" && !brief.features.includes("store"))), `${tag} ${p.id}`).toEqual([]);
+        expect(checkPlan(p).filter((c) => c.status === "fail").map((c) => c.id).filter((id) => id !== "parkingPerDwelling" && !id.startsWith("toilets") && !(id === "minStoreArea" && !brief.features.includes("store")) && !(id === "roomsPerBath" && brief.ensuites < Math.floor((brief.bedrooms + 2 + brief.features.filter((f) => /^(study|prayerRoom|familyLounge)$/.test(f)).length) / 3))), `${tag} ${p.id}`).toEqual([]);
       }
     }
     console.log(`briefs ${from}-${to - 1}: ${plans} plans, ${rejected} rejections with reasons`);

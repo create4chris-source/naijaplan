@@ -41,7 +41,7 @@ const up5 = (n: number) => Math.ceil(n * 20 - 1e-6) / 20;
 /** The least a state allows. Zero means it says nothing. */
 export interface SizeNeeds {
   room: { area: number; side: number }; kitchen: { area: number; side: number }; store: { area: number; side: number };
-  bath: number; wc: number; hall: number; tread: number; ceiling: number;
+  bath: { area: number; side: number }; wc: number; hall: number; tread: number; ceiling: number;
 }
 const BASE = { spec: { ...SPEC }, hall: HALL, stair: STAIR };
 const MAIN: RoomType[] = ["living", "dining", "master", "bedroom", "study", "prayer", "lounge"];
@@ -63,7 +63,7 @@ export function drawTo(n: SizeNeeds, want: Partial<Record<SizedRoom, Want>> = {}
     SPEC[t] = { ...b, minArea, minSide, pref: Math.max(b.pref, minArea), maxArea: Math.max(b.maxArea, minArea > b.minArea ? minArea * 1.4 : 0, minSide > b.minSide ? minSide * 4.6 : 0) };
   };
   for (const t of MAIN) raise(t, n.room.area, n.room.side);
-  raise("kitchen", n.kitchen.area, n.kitchen.side); raise("store", n.store.area, n.store.side); raise("bath", n.bath); raise("wc", n.wc);
+  raise("kitchen", n.kitchen.area, n.kitchen.side); raise("store", n.store.area, n.store.side); raise("bath", n.bath.area, n.bath.side); raise("wc", n.wc);
   for (const [t, w] of Object.entries(want) as [SizedRoom, Want][]) {
     // A living room can have an outside wall on both sides, which takes a little more than we allow for.
     const more = t === "living" ? EXT - WALL_ALLOW : 0, b = SPEC[t], short = Math.max(b.minSide, w.short + more), minLong = w.long + more, area = Math.max(b.minArea, w.short * w.long);

@@ -35,6 +35,11 @@ describe("share links", () => {
     expect(decodeBrief("1_50x100ft_b_n_other-Anambra_b3_1_2_5")!.brief.ruleSet).toBe("anambra");
     expect([typed.brief.ruleSet, typed.brief.ruleOverrides?.setbacks.front, typed.olderEngine]).toEqual(["ekiti", 4, false]);
   });
+  it("warn about an older link only when its plans did change", () => {
+    const older = (code: string) => decodeBrief(code)!.olderEngine, septic = (5 + 2 ** 13).toString(36);
+    expect([older("1_50x100ft_b_n_lagos_b3_1_2_5"), older("2_50x100ft_b_n_lagos_b3_1_2_5"), older("1_50x100ft_b_n_ekiti_b3_1_2_5"), older("2_50x100ft_b_n_ekiti_b3_1_2_5")]).toEqual([false, false, true, true]);
+    expect([older(`1_50x100ft_b_n_lagos_b3_1_2_${septic}`), older(`2_50x100ft_b_n_lagos_b3_1_2_${septic}`), older("99_50x100ft_b_n_lagos_b3_1_2_5"), older("x_50x100ft_b_n_lagos_b3_1_2_5")]).toEqual([true, false, true, true]);
+  });
   it("say when a link came from an older engine", () => expect(decodeBrief("0_50x100ft_b_n_lagos_b3_1_2_5")?.olderEngine).toBe(true));
 });
 

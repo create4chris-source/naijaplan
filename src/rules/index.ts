@@ -18,7 +18,7 @@ export type RuleKey = (typeof RULE_KEYS)[number];
 /** Rules only some states have. A state file may leave them out, and the app then says nothing about them. */
 export const EXTRA_KEYS = [
   "setbackSideWide", "parkingInFront", "minKitchenSide", "minHallWidth", "minTread", "minBathArea", "minWcArea",
-  "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation",
+  "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation", "minBathSide", "roomsPerBath", "stores",
 ] as const;
 export type ExtraKey = (typeof EXTRA_KEYS)[number];
 
@@ -63,7 +63,7 @@ export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides">):
 export function sizeNeeds({ rules: r }: RuleSet): SizeNeeds {
   return {
     room: { area: r.minHabitableArea.value, side: r.minHabitableSide.value }, kitchen: { area: r.minKitchenArea.value, side: r.minKitchenSide?.value ?? 0 },
-    store: { area: r.minStoreArea?.value ?? 0, side: r.minStoreSide?.value ?? 0 }, bath: r.minBathArea?.value ?? 0, wc: r.minWcArea?.value ?? 0,
+    store: { area: r.minStoreArea?.value ?? 0, side: r.minStoreSide?.value ?? 0 }, bath: { area: r.minBathArea?.value ?? 0, side: r.minBathSide?.value ?? 0 }, wc: r.minWcArea?.value ?? 0,
     hall: r.minHallWidth?.value ?? 0, tread: r.minTread?.value ?? 0, ceiling: r.minCeiling.value,
   };
 }

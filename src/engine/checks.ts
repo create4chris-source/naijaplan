@@ -72,12 +72,21 @@ export function checkPlan(p: Plan): Check[] {
   const x2 = set.rules, halls = all.some((r) => r.type === "hall"), steps = main.stairs[0]?.going;
   if (halls && x2.minHallWidth) rule("minHallWidth", "Hall width", !names("hall"), `The narrowest hall is ${m(least("hall", "side"))}. At least ${m(x2.minHallWidth.value)} is needed.`, `The hall is ${m(least("hall", "side"))}, under ${m(x2.minHallWidth.value)}.`);
   if (steps && x2.minTread) rule("minTread", "Stair treads", steps >= x2.minTread.value - 1e-6, `Each step is ${Math.round(steps * 1000)} mm deep. At least ${x2.minTread.value * 1000} mm is needed.`, `Each step is ${Math.round(steps * 1000)} mm deep, under ${x2.minTread.value * 1000} mm.`);
-  if (x2.minBathArea && x2.minWcArea) rule("minBathArea", "Bathroom sizes", !names("bath", "wc"), `Every bathroom is at least ${x2.minBathArea.value} m², and every toilet on its own at least ${x2.minWcArea.value} m².`, `${names("bath", "wc")}: too small. Bathrooms need ${x2.minBathArea.value} m², and a toilet on its own ${x2.minWcArea.value} m².`);
+  if (x2.minBathArea) {
+    const side = x2.minBathSide ? `, and ${m(x2.minBathSide.value)} on the short side` : "", own = x2.minWcArea?.value;
+    rule("minBathArea", "Bathroom sizes", !names("bath", "wc"), `Every bathroom is at least ${x2.minBathArea.value} m²${side}${own ? `, and every toilet on its own at least ${own} m²` : ""}.`, `${names("bath", "wc")}: too small. Bathrooms need ${x2.minBathArea.value} m²${side}${own ? `, and a toilet on its own ${own} m²` : ""}.`);
+  }
+  if (x2.roomsPerBath) {
+    // "In every 3" can be read as each full three, or as each three begun. Short of the first is a fault. Short of the second is a question.
+    const per = x2.roomsPerBath.value, baths = all.filter((r) => r.type === "bath").length, full = Math.max(1, Math.floor(rooms.length / per)), begun = Math.ceil(rooms.length / per), have = `${s(baths, "bathroom")} for ${rooms.length} main rooms.`;
+    rule("roomsPerBath", "Number of bathrooms", baths >= full, `${have} At least one in every ${per} is needed.`, `${have} At least ${full} are needed, one in every ${per}. Go back and add an en-suite.`);
+    if (baths >= full && baths < begun) { const last = out[out.length - 1]!; last.status = "warning"; last.line = `${have} The regulations ask for one in every ${per}. The office may want ${begun}, so ask, or add an en-suite.`; }
+  }
   const wcKey = main.storeys.length > 1 ? "toiletsDuplex" : "toiletsBungalow", wantWc = x2[wcKey]?.value ?? 0, gotWc = all.filter((r) => r.type === "bath" || r.type === "wc").length;
   rule(wcKey, "Number of toilets", gotWc >= wantWc, `${s(gotWc, "toilet")}. At least ${wantWc} ${wantWc > 1 ? "are" : "is"} needed.`, `${s(gotWc, "toilet")}, but at least ${wantWc} are needed. Go back and add an en-suite or a visitors' toilet.`);
   if (x2.minStoreArea && x2.minStoreSide) {
     const has = all.some((r) => r.type === "store");
-    rule("minStoreArea", "Store", has && !names("store"), `The store is ${least("store", "area").toFixed(1)} m². At least ${x2.minStoreArea.value} m² is needed.`, has ? `The store is ${least("store", "area").toFixed(1)} m². It needs ${x2.minStoreArea.value} m², and ${x2.minStoreSide.value} m on the short side.` : `Every home needs a store of at least ${x2.minStoreArea.value} m². Go back and add one.`);
+    if (has || x2.stores) rule("minStoreArea", "Store", has && !names("store"), `The store is ${least("store", "area").toFixed(1)} m². At least ${x2.minStoreArea.value} m² is needed.`, has ? `The store is ${least("store", "area").toFixed(1)} m². It needs ${x2.minStoreArea.value} m², and ${x2.minStoreSide.value} m on the short side.` : `Every home needs a store of at least ${x2.minStoreArea.value} m². Go back and add one.`);
   }
   const ceil = Math.min(...main.storeys.map((st) => st.ceiling)), cn = set.rules.minCeiling.value;
   rule("minCeiling", "Ceiling height", ceil >= cn - 1e-6, `Ceilings are drawn at ${m(ceil)}. At least ${m(cn)} is needed.`, `Ceilings are ${m(ceil)}, under ${m(cn)}.`);

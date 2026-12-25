@@ -63,7 +63,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 
 ## How offline use works
 
-`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 635 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
+`npm run build` ends by listing the finished files and writing `out/sw.js` from [`scripts/sw.template.js`](scripts/sw.template.js). On a first visit the phone saves the whole app, about 642 KB. The 3D code is another 250 KB, so it is saved when someone opens the 3D view, asks for it, or installs the app. A new version downloads only the files that changed and waits for the person to press "Update now".
 
 ## Tests
 

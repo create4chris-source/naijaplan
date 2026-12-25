@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { extname, join } from "node:path";
 import { expect, test as base, type Page } from "@playwright/test";
 
-const CODE = "2_60x120ft_b_0_lagos_d4_3_2_5";
+const CODE = "3_60x120ft_b_0_lagos_d4_3_2_5";
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".txt": "text/plain", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json", ".ts": "text/javascript" };
 
 /** Our own server, so a test can pull the plug on it or publish a new version. */

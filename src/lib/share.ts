@@ -6,8 +6,13 @@ import { FEATURES, FT, type Brief, type DoorMove, type Feature, type Move } from
 import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
-/** Raise this when a change to the engine changes the plans, so old links can say so. */
-export const ENGINE_VERSION = 2;
+/** Raise this when a change to the engine changes the plans, and say below whose plans changed, so only their old links warn people. */
+export const ENGINE_VERSION = 3;
+const CHANGED: Record<number, (b: Brief) => boolean> = {
+  2: (b) => b.features.includes("septic"), // septic tanks and soakaways keep their distance
+  3: (b) => b.ruleSet.startsWith("ekiti"), // bathroom and store sizes from regulation 35
+};
+const outOfDate = (version: string, b: Brief) => { const v = /^\d{1,3}$/.test(version) ? Number(version) : 0; return v < 1 || v > ENGINE_VERSION || Object.entries(CHANGED).some(([at, touches]) => v < Number(at) && touches(b)); };
 
 const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;
 const slug = (v: string) => v.replace(":", "-").replace(/ /g, "+");
@@ -78,7 +83,7 @@ export function decodeBrief(code: string): Decoded | null {
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
     ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
   };
-  return { brief, olderEngine: p[0] !== String(ENGINE_VERSION) || (!!moved && !ruleOverrides) };
+  return { brief, olderEngine: outOfDate(p[0]!, brief) || (!!moved && !ruleOverrides) };
 }
 
 /** Walls moved by hand, one after the other: 0.kitchen.r.30_1.bed2.f.-15 is floor, room, side and centimetres. */

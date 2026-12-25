@@ -127,3 +127,6 @@ Choices made while building v0.1, with the reason for each.
 | A typed figure looser than a confirmed rule fails the check, even if the family has a reason | The office may agree to less, but the plan must not look as if it meets the regulation |
 | Septic tank and soakaway keep 1.5 m from buildings and the fence in every state | It is the one Nigerian figure we found. A must in Anambra, a strong wish elsewhere |
 | Saved plans we cannot read stay in storage | They may come from a newer version, and they belong to the person |
+| A page that loses a script file reloads itself at most twice, then asks | Reloading for ever would eat data. A page that already works is never reloaded |
+| The reload script is added to the finished pages by `scripts/offline.mjs`, not in the layout | It must run before anything else, and in the layout it cost 18 KB or more of extra files |
+| Old links warn only when their plans can really differ | A warning on every old link teaches people to ignore it |

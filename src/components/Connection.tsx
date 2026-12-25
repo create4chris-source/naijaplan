@@ -1,11 +1,15 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { applyUpdate, read, readOnServer, subscribe } from "@/lib/offline";
 import { Button } from "./ui";
 import { Icon } from "./icons";
 
+declare global { interface Window { __ready?: () => void } }
+
 /** A strip under the header, shown only when there is something to say. */
 export function Connection() {
+  /** On every page, so this is where we tell the script in scripts/rescue.js that the page works. */
+  useEffect(() => { window.__ready?.(); }, []);
   const s = useSyncExternalStore(subscribe, read, readOnServer);
   return (
     <div role="status" className="relative z-10">

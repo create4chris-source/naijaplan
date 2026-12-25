@@ -39,6 +39,9 @@ Source: [Ekiti State Building Regulations 2017](https://www.ekitistate.gov.ng/wp
 | Parking | Regulation 21(1), page 14: 2 per home, allowed in the setbacks. Schedule 5 says 6 for high density | 2, verified |
 | Main rooms | Regulation 35(1), page 18: 10.8 m², shortest side 2.4 m | verified |
 | Kitchen | Regulation 35(7), page 18: "1.8 metres x 1.3 metres (5.4m2)", a misprint for 1.8 x 3 m | 5.4 m², verified |
+| Bathrooms | Regulation 35(6), page 18: 2.7 m² with a toilet in it, "a minimum of 1.5m", read as the shorter side | verified |
+| Stores | Regulation 35(8), page 18: "1.8 metres x 1.2 metres (2.6m2)", which is only 2.16 m² | 2.6 m² and 1.2 m, the safer figures |
+| Number of bathrooms | Regulation 35(5), page 18: a toilet and bathroom in every 3 habitable rooms | verified |
 | Ceiling | Regulation 35(9), page 18: 2.7 m | verified |
 | Planting | Regulation 19, page 14: every undeveloped space, with no percentage | 10%, unverified |
 | Smallest plot | Schedule 5, page 44: 648 m² high density, 864 m² medium, 1,000 m² low | 648 m². A smaller plot gets a warning |

@@ -1,10 +1,17 @@
-/** Runs after `next build`. Lists the finished files and writes out/sw.js, which keeps them on the phone. */
+/** Runs after `next build`. Puts scripts/rescue.js at the top of every page, lists the finished files and writes out/sw.js, which keeps them on the phone. */
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 
 const files = readdirSync("out", { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => `${f.parentPath}/${f.name}`.replaceAll("\\", "/").replace(/^out\//, "")).sort();
 const text = (f) => readFileSync(`out/${f}`, "utf8"), size = (list) => Math.round(list.reduce((n, f) => n + (/\.(woff2|png)$/.test(f) ? readFileSync(`out/${f}`) : gzipSync(readFileSync(`out/${f}`))).length, 0) / 1024);
+
+const rescue = `<script>${readFileSync("scripts/rescue.js", "utf8").replace(/^\/\*[\s\S]*?\*\/\s*/, "").replace(/^\s*\/\/.*$/gm, "").replace(/\n\s*/g, "\n").trim()}</script>`;
+for (const f of files.filter((n) => n.endsWith(".html"))) {
+  const page = text(f);
+  if (page.split("<head>").length !== 2) throw new Error(`${f} does not have exactly one <head>. Check scripts/offline.mjs.`);
+  if (!page.includes("naijaplan.retry")) writeFileSync(`out/${f}`, page.replace("<head>", () => `<head>${rescue}`));
+}
 
 const chunks = files.filter((f) => f.endsWith(".js") && f.startsWith("_next/static/"));
 const later = chunks.filter((f) => text(f).includes("WebGLRenderer"));

@@ -4,7 +4,7 @@ import { EXTRA_KEYS, RULE_KEYS, type ExtraKey, type RuleKey } from "./index";
 
 export const RuleSchema = z.object({
   value: z.number().nonnegative(),
-  unit: z.enum(["m", "m2", "ratio", "spaces", "toilets"]),
+  unit: z.enum(["m", "m2", "ratio", "spaces", "toilets", "count"]),
   status: z.enum(["verified", "unverified"]),
   source: z.string().min(3),
   url: z.url(),

@@ -91,7 +91,7 @@ export function tooSmall(p: Plan, set: RuleSet): { name: string; why: "room" | "
     const c = clearRect(s, r), area = c.w * c.h, side = Math.min(c.w, c.h);
     const why = r.type === "kitchen" || r.type === "store" || r.type === "bath" || r.type === "wc" || r.type === "hall" ? r.type : HABITABLE.has(r.type) ? "room" : null;
     if (!why) continue;
-    const [a, w] = why === "hall" ? [0, n.hall] : why === "bath" || why === "wc" ? [n[why], 0] : [n[why].area, n[why].side];
+    const [a, w] = why === "hall" ? [0, n.hall] : why === "wc" ? [n.wc, 0] : [n[why].area, n[why].side];
     if (area < a - 0.02 || side < w - 0.01) out.push({ name: r.name, why });
   }
   return out;

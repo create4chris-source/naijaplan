@@ -2,6 +2,27 @@
 
 Last updated 25 December 2026.
 
+## Lost files on weak networks, and the Ekiti rules we missed
+
+After the audit went live, one of 108 browser tests failed on the live site: a script file came back as "not found" once. We dropped each script file once to see what a visitor gets. The form and shared plans looked normal but nothing could be tapped, or stayed empty, until someone reloaded by hand.
+
+Now a small script at the top of every page loads it again, at most twice. If that fails, or 15 seconds pass, a strip says so and offers "Try again".
+
+We also draw and check the parts of Ekiti regulation 35 that we had left out: bathrooms of 2.7 m² and 1.5 m wide, stores of 2.6 m² and 1.2 m wide, and a toilet and bathroom for every 3 main rooms. On the branch `sturdy`, not merged yet.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 242 of 242 |
+| Browser tests at 360, 390 and 1280 px, with the live headers | 117 of 117 |
+| Each of 14 script files lost once, on 4 pages | All 56 loads recover without help |
+| 149 random Ekiti briefs, before and after | 120 get plans, as before. Options went from 337 to 333 |
+| 71 random briefs for other places | All the same as before |
+| axe scan of the changed screens | No findings |
+| First offline download | 642 KB, 5 KB more than before |
+
+`ENGINE_VERSION` is now 3. Old links used to warn everybody. Now only links whose plans can differ do: homes with a septic tank from version 1, and homes in Ekiti from version 1 or 2. In 86 briefs without a septic tank, version 1 and now give the same plans.
+
 ## An audit of the whole project
 
 We looked for ways a plan could seem better than it is, and fixed the ones below. Merged into `main` on 25 December 2026.

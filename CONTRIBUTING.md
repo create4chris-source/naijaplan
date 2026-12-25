@@ -79,7 +79,7 @@ Rules for the engine:
 - No AI model may create a dimension. The same brief must always give the same plans.
 - A plan that breaks a hard rule in `src/engine/validate.ts` is never shown.
 - After changing a layout, run `npm run render` and look at the pictures in `renders/`. Tests cannot see an awkward hall.
-- If a change alters existing plans, raise `ENGINE_VERSION` in `src/lib/share.ts` so old links can say so.
+- If a change alters existing plans, raise `ENGINE_VERSION` in `src/lib/share.ts` and add a line to `CHANGED` there for the plans that differ, so only their old links say so.
 - Never draw or count foundations, beams, columns, slabs or reinforcement.
 
 By contributing you agree that your work is shared under the MIT licence.

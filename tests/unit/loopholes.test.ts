@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { generate } from "@/engine/generate";
 import { checkPlan } from "@/engine/checks";
 import { EXT, type Plan } from "@/engine/model";
-import { covered, gapBetween, grow } from "@/engine/geometry";
+import { clearRect, covered, gapBetween, grow } from "@/engine/geometry";
 import { decodeBrief } from "@/lib/share";
 import { listProjects, readProjectFile, removeProject, saveProject, toFile, unreadable } from "@/lib/projects";
 import { belowPublished, effectiveRules } from "@/rules";
@@ -99,4 +99,22 @@ it("the PDF names every regulation it used, and no document for figures typed in
   const law = sources(r.plans[0]!).find((x) => x.text.startsWith("Anambra State"))!.text;
   for (const n of ["10(a)", "11(1)", "4(4)", "4(14)"]) expect(law).toContain(n);
   expect(sources(first("1_50x100ft_b_0_lagos_b3_1_2_5_9x3x3x3x40")).map((x) => x.text).join()).not.toContain("Typed in");
+});
+
+describe("Ekiti regulation 35", () => {
+  const draw = (code: string) => { const r = generate(decodeBrief(code)!.brief); if (!r.ok) throw new Error(r.reasons.join(" ")); return r.plans; };
+  it("sizes bathrooms and stores", () => {
+    let baths = 0, stores = 0;
+    for (const code of ["3_50x100ft_b_n_ekiti_b3_1_2_5", "3_60x120ft_b_n_ekiti_d4_3_2_5", "3_60x120ft_b_n_ekiti-gra_b4_2_2_5"]) for (const p of draw(code)) for (const s of p.buildings[0]!.storeys) for (const r of s.rooms) {
+      const c = clearRect(s, r), side = Math.min(c.w, c.h);
+      if (r.type === "bath") { baths++; expect(side).toBeGreaterThan(1.489); expect(c.w * c.h).toBeGreaterThan(2.67); }
+      if (r.type === "store") { stores++; expect(side).toBeGreaterThan(1.189); expect(c.w * c.h).toBeGreaterThan(2.57); }
+    }
+    expect(baths).toBeGreaterThan(8); expect(stores).toBeGreaterThan(3);
+  });
+  it("counts bathrooms against main rooms, and does not ask for a store", () => {
+    const [few] = draw("3_70x120ft_b_n_ekiti_b3_0_2_2q"), [some] = draw("3_60x120ft_b_n_ekiti_b3_0_2_0"), [ok] = draw("3_60x120ft_b_n_ekiti_b3_1_2_5");
+    expect([check(few!, "roomsPerBath").status, check(some!, "roomsPerBath").status, check(ok!, "roomsPerBath").status]).toEqual(["fail", "warning", "pass"]);
+    expect(check(few!, "minStoreArea")).toBeUndefined(); expect(check(lagos, "roomsPerBath")).toBeUndefined();
+  });
 });

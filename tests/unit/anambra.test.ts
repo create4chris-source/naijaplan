@@ -54,8 +54,8 @@ describe("Anambra", () => {
     const lagos = brief({ houseType: "duplex", bedrooms: 4 }), before = JSON.stringify(generate(lagos)), sizes = JSON.stringify([SPEC, HALL, STAIR]);
     generate(brief({ ruleSet: "anambra" })); expect(JSON.stringify([SPEC, HALL, STAIR])).not.toBe(sizes);
     expect(JSON.stringify(generate(lagos))).toBe(before);
-    // Only Anambra asks for more than we already draw. Change this on purpose, not by accident.
-    for (const r of RULE_SETS) if (r.id !== "anambra") { generate(brief({ ruleSet: r.id })); expect(JSON.stringify([SPEC, HALL, STAIR]), r.id).toBe(sizes); }
+    // Only Anambra and Ekiti ask for more than we already draw. Change this on purpose, not by accident.
+    for (const r of RULE_SETS) if (r.id !== "anambra" && !r.id.startsWith("ekiti")) { generate(brief({ ruleSet: r.id })); expect(JSON.stringify([SPEC, HALL, STAIR]), r.id).toBe(sizes); }
   });
 });
 

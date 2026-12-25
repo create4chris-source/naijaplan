@@ -25,7 +25,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
 16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
 17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
-18. The first offline download is 635 KB. There is little room left before it feels heavy on slow data.
+18. The first offline download is 642 KB. There is little room left before it feels heavy on slow data.
 19. The order of the building stages follows common practice and two published guides. No builder or quantity surveyor has checked it.
 20. "Pipes and fittings" is one price, so toilets and basins are paid for in the pipes stage. Many people buy them later, with the tiles.
 21. About 1 in 8 kitchens is drawn without a fridge, because the doors and windows leave no wall for it.
@@ -43,6 +43,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 33. An old offline copy of the app says that a house on shallow or narrow land does not fit, when someone opens a link to one of the newer shapes. It works after the app updates.
 34. The app knows one road. On a corner plot the second road may need its own setback, and people have to type it in. The same goes for drains, canals and power lines.
 35. On about 1 plot in 30 the septic tank or soakaway cannot stand 1.5 m from everything. The checks say so. Outside Anambra we have no figure from the state.
-36. We do not check Ekiti's rule of one toilet and bathroom for every 3 main rooms, or that a front fence stands 0.9 m inside the boundary.
+36. We do not check Ekiti's rule that a front fence stands 0.9 m inside the boundary. Its rule of a toilet and bathroom in every 3 main rooms can be read in two ways. Below the looser reading the check fails, and between the two it warns.
 37. A project file can still be edited to carry other room names or remarks. The rule checks are worked out afresh, but the words are not. A PDF can be edited too, so neither proves anything.
 38. The only way to report a mistake is on GitHub, which most families do not use.
+39. When a script file is lost on a weak network the page loads itself again. A choice made in the first moments, before the page works, cannot be lost, because the form is locked until then. We have only tested this with files we dropped ourselves.
