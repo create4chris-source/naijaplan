@@ -36,10 +36,13 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
 
   // Sheet 1: what this is, then the site plan.
   const top = H - M - 14;
-  const headH = 118;
+  // The words on the left can run to more lines than usual. The drawing then starts lower.
+  const half = (W - 2 * M - 36) / 2, linesOf = (t: string, w: number, size: number) => wrap(t, w, size).length * size * 1.35;
+  const featureY = Math.max(86, 57 + linesOf(p.concept.idea, half, 8.6) + 5);
+  const headH = Math.max(118, featureY + linesOf(p.bestFeature, half - 62, 7.8) + linesOf(p.compromise, half - 62, 7.8));
   const s1 = plan("Site plan", siteSheet(p), top - headH);
   {
-    const g = s1.page, half = (W - 2 * M - 36) / 2, x2 = M + 12 + half + 12;
+    const g = s1.page, x2 = M + 12 + half + 12;
     g.text(M + 12, top - 10, o.name, 17, { bold: true });
     g.text(M + 12, top - 25, `${houseText(b)} on ${plotText(b)} (${plotOther(b)}), ${stateText(b)}`, 9.5, { fill: SOFT });
     let y = top - 44;
@@ -51,7 +54,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     row("Plot covered", `${(fact.coverage * 100).toFixed(1)}% of ${sqm(fact.plot)}`);
     row("House front faces", b.northKnown ? compass(p.frontBearing) : "north not set");
     row("Parking", plural(b.parking, "space"));
-    let z = top - 86;
+    let z = top - featureY;
     g.text(M + 12, z, "Best feature", 7.6, { bold: true, fill: TINT.pass });
     z = g.para(M + 12 + 62, z, half - 62, p.bestFeature, 7.8);
     g.text(M + 12, z - 1, "Compromise", 7.6, { bold: true, fill: RED });

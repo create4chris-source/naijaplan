@@ -6,12 +6,14 @@ Last updated 25 December 2026.
 
 A 100 x 50 ft plot got no plan, and the app said it was too shallow for any house. A new shape, "Along the road", is one room deep. It gives that plot a bungalow with 1 to 3 bedrooms, and a 120 x 50 ft plot up to 4. A finer search also fits a 2-bedroom bungalow with a shared bathroom on 60 x 60 ft. When the land is too shallow for a duplex, the app now says so and offers a bungalow.
 
+We also fixed the first page of the PDF. When the description of a house shape ran to three lines or more, it was printed over "Best feature".
+
 The engine is faster too. It worked out the same strips of rooms again and again, so now it keeps them. Every plan stays the same. This is on the branch `faster` and waits for the owner to approve it.
 
 | Check | Result |
 |---|---|
 | Lint, type check, build | Clean |
-| Unit tests | 225 of 225 |
+| Unit tests | 226 of 226 |
 | Browser tests at 360, 390 and 1280 px | 99 of 99 |
 | New shapes: 300 random briefs, before and after | All 254 that got plans get the same plans |
 | Faster engine: 630 random briefs, before and after | Every answer is the same, also each "no" and its advice |

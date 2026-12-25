@@ -79,6 +79,22 @@ describe("drawings", () => {
 });
 
 describe("PDF", () => {
+  it("never runs the words at the top of the first page into each other", async () => {
+    // The longest descriptions belong to the shapes for tight land.
+    for (const link of ["1_100x50ft_b_n_lagos_b2_1_2_5", "1_45x90ft_b_n_lagos_b3_1_2_5", "1_60x60ft_b_n_lagos_d4_3_2_5", "1_60x60ft_b_n_lagos_b2_0_2_5", "1_50x100ft_b_n_lagos_d4_3_2_5"]) {
+      const r = generate(decodeBrief(link)!.brief); if (!r.ok) throw new Error(link);
+      for (const p of r.plans) {
+        const text = Buffer.from(await planPdf(p, { name: "Home", origin: "https://example.com", date: new Date("2026-01-02") })).toString("latin1");
+        const page = [...text.matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g)].map((m) => { try { return inflateSync(Buffer.from(m[1]!, "latin1")).toString("latin1"); } catch { return m[1]!; } }).find((s) => s.includes("(Best feature)"))!;
+        const lines = [...page.matchAll(/([\d.]+) Tf [^\n]*? 1 0 0 1 ([\d.]+) ([\d.]+) Tm \((.*?)\) Tj/g)].map((m) => ({ size: Number(m[1]), x: Number(m[2]), y: Number(m[3]), t: m[4]! }));
+        const from = lines.findIndex((l) => l.t === "Best feature"), left = lines[from]!.x, name = lines.find((l) => l.x === left && l.size === 11)!;
+        const head = lines.filter((l) => (l.x === left || l.x === left + 62) && l.size > 7 && l.y <= name.y && l.y > 200 && lines.indexOf(l) < from + 8);
+        const ys = [...new Set(head.map((l) => l.y))].sort((a, b) => b - a);
+        expect(ys.length).toBeGreaterThan(3);
+        for (let i = 1; i < ys.length; i++) expect(ys[i - 1]! - ys[i]!, `${link} ${p.concept.key}: ${head.filter((l) => l.y === ys[i]).map((l) => l.t).join(" ")}`).toBeGreaterThanOrEqual(8);
+      }
+    }
+  });
   it("has a sheet for the site and every floor, with the warning on each page", async () => {
     const p = duplex[0]!, raw = Buffer.from(await planPdf(p, { name: "Adébọ́lá (house) \\ ₦", origin: "https://example.com", date: new Date("2026-01-02") }));
     expect(raw.subarray(0, 5).toString()).toBe("%PDF-");
