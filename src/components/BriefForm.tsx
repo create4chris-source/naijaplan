@@ -7,6 +7,7 @@ import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
 import { Icon } from "./icons";
+import { LEAST } from "@/engine/rooms";
 import { facingLine, PlotSketch, zoneLine, zoneOf } from "./PlotSketch";
 
 const PRESETS = [[50, 100], [60, 120], [100, 100]] as const;
@@ -118,7 +119,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
   /** Move on, unless a number needs fixing: then go to that number. */
   const leave = (next: () => void) => { const wrong = form.current?.querySelector<HTMLElement>("[aria-invalid=true]"); if (wrong) wrong.focus(); else next(); };
   const size = (width: number, depth: number, u = unit) => set({ ...brief, plot: { kind: "rect", width, depth, unit: u } });
-  const zone = zoneOf(brief), tight = zone.w < 5.33 || zone.h < 7;
+  const zone = zoneOf(brief), narrow = zone.w < LEAST.width, tight = narrow || zone.h < LEAST.depth[brief.houseType], bungalowOnly = !narrow && zone.h >= LEAST.depth.bungalow;
   const max = brief.houseType === "bungalow" ? 4 : 5, min = brief.houseType === "bungalow" ? 1 : 3;
   const beds = (n: number, type = brief.houseType) => set({ ...brief, houseType: type, bedrooms: n, ensuites: Math.min(brief.ensuites, n) });
   const flip = (f: Feature, on: boolean) => set({ ...brief, features: on ? [...brief.features, f] : brief.features.filter((x) => x !== f) });
@@ -151,7 +152,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                   </div>
                 </div>
               )}
-              {tight && <Notice tone="bad" role="status" title={zone.w < 5.33 ? "Too narrow for a detached house" : "Too shallow for a detached house"}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. You can still go on, and we will explain your choices.</p></Notice>}
+              {tight && <Notice tone="bad" role="status" title={narrow ? "Too narrow for a detached house" : bungalowOnly ? "Too shallow for a duplex" : "Too shallow for a detached house"}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? "A bungalow that runs along the road can still fit." : "You can still go on, and we will explain your choices."}</p></Notice>}
               <div>
                 <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" />
                 <More className="pl-10"><p>&quot;One plot&quot; is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.</p></More>

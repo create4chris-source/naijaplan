@@ -160,3 +160,6 @@ export function sizeCost(cells: Sized[]): number {
   }
   return s;
 }
+
+/** The least ground, in metres after the setbacks, that any detached house of ours stands on. A bungalow can run along the road one room deep. */
+export const LEAST = { width: 5.33, depth: { bungalow: 5.8, duplex: 7 } };

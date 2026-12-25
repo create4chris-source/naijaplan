@@ -1,5 +1,6 @@
 /** Bungalow templates. House coordinates: u across the front, v back from the road. */
 import { cap, HALL, asked, leastWidth, lengthFor, raised, widthsFor } from "../rooms";
+import { isBed } from "../model";
 import { sharedBath, splits, type Program } from "../program";
 import {
   cell, ensuiteRow, entryRows, hallCell, lengthsToTry, OUT, placeRows, row, serviceRow, stripRows, sumMax, sumMin, sumPref,
@@ -341,9 +342,11 @@ export function wideFront(p: Program, lim: Limits, emit: Emit, slim = false) {
 }
 
 /** For shallow plots: lounge, entry and a bedroom in front, dining and kitchen straight behind, and a short hall between the bedrooms. */
-export function compact(p: Program, lim: Limits, emit: Emit) {
+export function compact(p: Program, lim: Limits, emit: Emit, tight = false) {
   const units = privateUnits(p);
-  for (const f of widthsFor([3.9, 4.1, 4.3, 4.5, 4.8], "living", "master", "bedroom")) for (const r of widthsFor([3.15, 3.3, 3.45, 3.6, 3.9], "master", "bedroom")) {
+  const fs = tight ? steps(3.9, 4.6, 0.05) : [3.9, 4.1, 4.3, 4.5, 4.8], rs = tight ? steps(3.05, 3.8, 0.05) : [3.15, 3.3, 3.45, 3.6, 3.9];
+  for (const f of widthsFor(fs, "living", "master", "bedroom")) for (const r of widthsFor(rs, "master", "bedroom")) {
+    if (tight && r5(f + HALL + r) < lim.D - 0.049 && r < 3.8) continue; // use all the depth there is
     const v1 = r5(f + HALL), D = r5(v1 + r);
     if (D > lim.D) continue;
     const l = living(f), d = dining(r5(D - f)), k = kitchenRows(r, p, "kitchenFirst");
@@ -352,11 +355,11 @@ export function compact(p: Program, lim: Limits, emit: Emit) {
       const fr = stripRows(fu, f, "hall", { cornerAtStart: true }), br = stripRows(bu, r, "hall");
       if (!fr || !br || !(fu.length || bu.length)) continue;
       const rear = [...k, ...br];
-      for (const ew of [3, 3.3, 3.75]) {
+      for (const ew of tight ? [2.8, 2.9, 3] : [3, 3.3, 3.75]) {
         const e = entryRows(ew, { wc: p.wc });
         if (!e) continue;
         const front = [l, { min: ew, pref: ew, max: ew, cells: [], links: [] } as Row, ...fr];
-        for (const dw of [2.95, 3.3, 3.6, 4]) {
+        for (const dw of tight ? [2.95, 3.15, 3.3, 3.6, 4, 4.3, 4.6] : [2.95, 3.3, 3.6, 4]) {
           if (dw < d.min || dw > d.max) continue;
           const lo = Math.max(sumMin(front), sumMin(rear) + dw), hi = Math.min(sumMax(front), sumMax(rear) + dw, lim.W);
           for (const W of new Set([lo, (lo + hi) / 2, hi].map(r5))) {
@@ -417,3 +420,48 @@ export function backSuite(p: Program, lim: Limits, emit: Emit) {
 }
 /** The comfortable length of a strip, or as much of it as there is. */
 const sumPrefIn = (rows: Row[], room: number) => Math.max(sumMin(rows), Math.min(sumPref(rows), Math.floor(room * 20 + 1e-6) / 20));
+
+/** For land that is wide but only about 50 ft deep: one room deep along the road, with the hall behind the bedrooms. */
+export function alongRoad(p: Program, lim: Limits, emit: Emit) {
+  const strip = [...splits(privateUnits(p), 1)][0]?.[0], porch = 1.65, pod = p.wc ? 1.65 : 0, fw = 1.65, ew = r5(fw + pod);
+  if (!strip) return;
+  for (const b of widthsFor([4.6, 4.4, 4.2], "master", "bedroom")) {
+    const D = r5(b + HALL), l = living(D), beds = stripRows(strip, b, "hall"), wc = p.wc ? lengthFor("wc", pod) : null, wcL = r5(b - porch);
+    if (D > lim.D || !l || !beds?.length || (p.wc && (!wc || wcL < wc.min || wcL > wc.max))) continue;
+    for (const day of dayColumns(p, D)) {
+      const rows = [l, { min: ew, pref: ew, max: ew, cells: [], links: [] } as Row, ...beds];
+      for (const L of lengthsToTry([rows], r5(lim.W - day.w))) {
+        const x = placeRows(rows, { axis: "u", start: day.w, length: L, outer: 0, inner: b, level: 0 });
+        if (!x) continue;
+        const W = r5(day.w + L), lr = x.cells.find((c) => c.id === "living")!, u0 = lr.u1, u1 = r5(u0 + fw), u2 = r5(u0 + ew);
+        lr.v1 = D; // the lounge runs the full depth of the house
+        const cells = [...day.cells, ...x.cells, cell("porch", "porch", "Porch", 0, u0, u2, 0, porch), cell("foyer", "foyer", "Foyer", 0, u0, u1, porch, D), cell("hall", "hall", "Hall", 0, u1, W, b, D)];
+        const links: Link[] = [...day.links, ...x.links, { a: OUT, b: "foyer", kind: "entrance" }, { a: "foyer", b: "living", kind: "opening" }, { a: "foyer", b: "hall", kind: "door" }];
+        if (p.wc) { cells.push(cell("vwc", "wc", "Visitors' WC", 0, u1, u2, porch, b)); links.push({ a: "foyer", b: "vwc", kind: "door" }); }
+        // The last bedroom can take the full depth, so the hall ends at its door instead of running past it.
+        const last = x.cells.reduce((a, c) => (c.u1 > a.u1 ? c : a)), deep = isBed(last.type) ? lengthFor(last.type, D) : null, w = r5(last.u1 - last.u0);
+        if (deep && w >= deep.min && w <= deep.max) emit({ concept: "road", W, D, gardenSide: null, cells: cells.map((c) => (c === last ? { ...c, v1: D } : c.id === "hall" ? { ...c, u1: last.u0 } : c)), links });
+        else emit({ concept: "road", W, D, gardenSide: null, cells, links });
+      }
+    }
+  }
+}
+
+/** Kitchen and dining at one end of a house that is one room deep: side by side, or the kitchen behind the dining to save length. */
+function* dayColumns(p: Program, D: number): Generator<{ w: number; cells: Cell[]; links: Link[] }> {
+  const d = dining(D);
+  for (const kw of [3, 3.3, 3.6]) {
+    const k = kitchenRows(kw, p, "serviceFirst"), a = k && placeRows(k, { axis: "v", start: 0, length: D, outer: 0, inner: kw, level: 0 });
+    if (!a || !d) continue;
+    for (const dw of [d.min, d.pref]) {
+      const c = placeRows([d], { axis: "u", start: kw, length: dw, outer: 0, inner: D, level: 0 });
+      if (c) yield { w: r5(kw + dw), cells: [...a.cells, ...c.cells], links: [...a.links, ...c.links] };
+    }
+  }
+  for (const kd of [2.85, 3]) for (const w of [3.8, 4.05, 4.3, 4.8, 5.3, 5.6]) {
+    const v = r5(D - kd), k = kitchenRows(kd, p, "serviceFirst"), f = dining(v);
+    if (!k || !f || w < f.min || w > f.max) continue;
+    const a = placeRows(k, { axis: "u", start: 0, length: w, outer: D, inner: v, level: 0 }), c = placeRows([f], { axis: "u", start: 0, length: w, outer: 0, inner: v, level: 0 });
+    if (a && c) yield { w, cells: [...a.cells, ...c.cells], links: [...a.links, ...c.links] };
+  }
+}

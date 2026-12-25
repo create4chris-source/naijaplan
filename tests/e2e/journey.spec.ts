@@ -273,6 +273,15 @@ test("a 60 x 60 ft plot gets a home, in 2D and 3D", async ({ page }) => {
   await expect(page.locator("canvas")).toBeVisible({ timeout: 20_000 });
 });
 
+test("a 100 x 50 ft plot is offered a bungalow in place of a duplex", async ({ page }) => {
+  await page.goto("/design/#plan=1_100x50ft_b_n_lagos_d3_1_2_5");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This plot is too shallow for a duplex");
+  await page.getByRole("listitem").filter({ hasText: "Build a 3-bedroom bungalow with a shared bathroom" }).getByRole("button", { name: "Draw this" }).click();
+  await expect(page.getByRole("heading", { name: "Along the road" })).toBeVisible();
+  await page.getByRole("link", { name: /Open plan/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Along the road");
+});
+
 test("typing a change moves the wall, asks when it is not sure, and offers new plans", async ({ page }) => {
   await page.goto("/design/#plan=1_60x120ft_b_0_lagos_d4_3_2_5&o=spine");
   await page.getByRole("button", { name: /^Change this plan/ }).click();
