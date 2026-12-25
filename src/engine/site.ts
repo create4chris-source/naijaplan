@@ -48,7 +48,9 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
   const path = items[0]!.shape;
   if (!full) return { items, notes };
 
-  const free = (r: Rect, pad = 0) => inside(r, { x: 0, y: 0, w: W, h: D }) && !solids.some((s) => overlaps(grow(r, pad), s, 0.001)) && !blocked.some((s) => overlaps(r, s)) && !overlaps(r, path) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
+  const land: Rect = { x: 0, y: 0, w: W, h: D };
+  const clearOf = (r: Rect) => { for (const s of solids) if (overlaps(r, s, 0.001)) return false; return true; };
+  const free = (r: Rect, pad = 0) => inside(r, land) && clearOf(grow(r, pad)) && !blocked.some((s) => overlaps(r, s)) && !overlaps(r, path) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
 
   const n = d.brief.parking;
   if (n && besideHouse) {
@@ -87,10 +89,12 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
     for (const [a, b] of w === h ? [[w, h]] : [[w, h], [h, w]]) for (let x = 0.4; x <= W - a! - 0.4 + 1e-6; x += step) for (let y = 0.4; y <= D - b! - 0.4 + 1e-6; y += step) out.push({ x: r2(x), y: r2(y), w: a!, h: b! });
     return out;
   };
+  /** Only the free places. Most of a plot is taken, and looking is cheaper than scoring. */
+  const spots = (w: number, h: number, pad: number) => candidates(w, h).filter((r) => free(r, pad));
   const best = (w: number, h: number, score: (r: Rect) => number, pad = 0.3): Rect | null => {
     let top: Rect | null = null, ts = -Infinity;
     // Garden courts are for sitting in, so they are the last resort.
-    for (const r of candidates(w, h)) { const s = score(r) - (courts.some((c) => overlaps(r, c)) ? 60 : 0); if (s > ts && free(r, pad)) { ts = s; top = r; } }
+    for (const r of spots(w, h, pad)) { const s = score(r) - (courts.some((c) => overlaps(r, c)) ? 60 : 0); if (s > ts) { ts = s; top = r; } }
     return top;
   };
   const dist = (r: Rect, to: { x: number; y: number }) => gapBetween(r, { x: to.x, y: to.y, w: 0, h: 0 });

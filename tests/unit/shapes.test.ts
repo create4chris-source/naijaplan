@@ -65,6 +65,12 @@ describe("shapes for shallow and narrow land", () => {
       expect(ask("make the kitchen bigger", p).kind).toBe("done");
     }
   });
+  it("gives the same answer whatever was asked before", () => {
+    // The engine remembers strips and room lists between requests. Another state or size must not leak into the next one.
+    const asks = ["1_60x60ft_b_n_lagos_d4_3_2_5", "1_50x100ft_b_n_other-Oyo_d4_2_2_5", "1_100x50ft_b_n_lagos_b2_1_2_5", "1_45x90ft_b_n_ekiti_b3_1_1_5"].map((c) => decodeBrief(c)!.brief);
+    const first = asks.map((b) => JSON.stringify(generate(b)));
+    expect([...asks].reverse().map((b) => JSON.stringify(generate(b))).reverse()).toEqual(first);
+  }, 60_000);
   it("passes every rule on shallow and narrow plots in every state", () => {
     let n = 0;
     for (const state of ["lagos", "ekiti", "anambra", "other-Ogun"]) for (const plot of ["55x62", "70x60", "90x65", "45x95", "47x85", "105x50", "130x52"]) for (const house of ["b2_1", "b3_2", "d3_1", "d5_2"]) {

@@ -2,6 +2,24 @@
 
 Last updated 25 December 2026.
 
+## Land 50 ft deep, and a faster engine
+
+A 100 x 50 ft plot got no plan, and the app said it was too shallow for any house. A new shape, "Along the road", is one room deep. It gives that plot a bungalow with 1 to 3 bedrooms, and a 120 x 50 ft plot up to 4. A finer search also fits a 2-bedroom bungalow with a shared bathroom on 60 x 60 ft. When the land is too shallow for a duplex, the app now says so and offers a bungalow.
+
+The engine is faster too. It worked out the same strips of rooms again and again, so now it keeps them. Every plan stays the same. This is on the branch `faster` and waits for the owner to approve it.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 225 of 225 |
+| Browser tests at 360, 390 and 1280 px | 99 of 99 |
+| New shapes: 300 random briefs, before and after | All 254 that got plans get the same plans |
+| Faster engine: 630 random briefs, before and after | Every answer is the same, also each "no" and its advice |
+| Time for 48 random briefs | 41 s before, 28 s now. The slowest took 8.8 s, now 3.9 s |
+| First offline download | 628 KB, 2 KB more than before |
+
+These times are from our test computer. A cheap phone will be slower, and we have not timed one.
+
 ## Homes for shallow and narrow land
 
 We counted which common plot sizes got a plan. A 60 x 60 ft plot got none, for any house, although the setbacks leave 12.3 x 9.3 m to build on. Our house shapes were too deep, most of them by less than a metre. Three new shapes and a slimmer "Wide front" fix that. "Short and wide" is a duplex with the living room beside the stairs and the dining and kitchen across the back. "Compact, dining behind" is a bungalow for the same land. "Master suite at the back" is a bungalow for plots about 45 ft wide. They are tried only when no other shape fits. The advice after a "no" is better too: it no longer offers the same house twice, and it can suggest fewer bedrooms and fewer bathrooms together. Merged into `main` on 25 December 2026.

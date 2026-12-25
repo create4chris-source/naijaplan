@@ -92,7 +92,14 @@ function frameFor(brief: Brief, at: "rear" | "side" = "rear"): Frame {
   return { bqAt, zone, lim: { W: floor5(zone.w - EXT - side), D: floor5(zone.h - EXT - back) }, maxFootprint: width * depth * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, rules };
 }
 
-const signature = (raw: Raw) => raw.cells.filter((c) => c.type !== "wardrobe").map((c) => [c.level, c.u0 > raw.W * 0.45 ? 1 : 0, Math.round(c.v0 / 3), c.id].join("")).sort().join("|");
+/** Two layouts are alike when every room is on the same floor, the same side and about as far back. Numbers, not text: this runs for every layout. */
+const signature = (raw: Raw) => {
+  const marks: number[] = [], half = raw.W * 0.45;
+  for (const c of raw.cells) if (c.type !== "wardrobe") marks.push(((idNumber(c.id) * 2 + (c.u0 > half ? 1 : 0)) * 64 + Math.round(c.v0 / 3)) * 4 + c.level);
+  return marks.sort((a, b) => a - b).join();
+};
+const idNumbers = new Map<string, number>();
+const idNumber = (id: string) => { let n = idNumbers.get(id); if (n === undefined) idNumbers.set(id, (n = idNumbers.size)); return n; };
 
 function collect(t: Template, prog: Program, lim: B.Limits, maxFootprint: number, keep: number): Raw[] {
   const best = new Map<string, { s: number; raw: Raw }>();
@@ -200,7 +207,7 @@ function runTemplates(brief: Brief, keep: number, { trace, firstOnly, only, down
     houses.sort((a, b) => b.score - a.score);
     let tried = 0;
     for (const h of houses) {
-      if (tried >= (best ? 2 : 10)) break;
+      if (tried >= (best ? (firstOnly ? 0 : 2) : 10)) break;
       const x = finish(h.raw, h.mirror, brief, h.fr, true, why);
       tried++;
       if (x && (!best || x.plan.score > best.plan.score)) best = x;

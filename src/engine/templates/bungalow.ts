@@ -394,7 +394,13 @@ export function backSuite(p: Program, lim: Limits, emit: Emit) {
       const lr = stripRows(lu, L, "hall"), rr = stripRows(ru, R, "hall");
       if (!lr || !rr || !lu.length) continue;
       const left = [l, d, ...lr], right = [...e, ...k, ...rr];
-      for (const r of widthsFor([3.4, 3.6, 3.9, 4.2], "master")) for (const T of lengthsToTry([left, right], lim.D - r)) {
+      for (const r of widthsFor([3.4, 3.6, 3.9, 4.2], "master")) {
+        // Which bathroom and dressing room widths suit this depth. Often none, so ask before drawing the rest.
+        const suites = [1.7, 1.95, 2.2].flatMap((ew) => [0, 1.5, 1.8].map((dw) => ({ ew, dw, mw: r5(W - ew - dw) }))).filter(({ ew, mw }) => {
+          const m = lengthFor("master", mw), b = lengthFor("bath", ew);
+          return m && b && r >= m.min && r <= m.max && r >= b.min && r <= b.max && ew + mw >= lw;
+        });
+        if (suites.length) for (const T of lengthsToTry([left, right], lim.D - r)) {
         const x = placeRows([l, d], { axis: "v", start: 0, length: r5(T - sumPrefIn(lr, T - sumMin([l, d]))), outer: 0, inner: lw, level: 0 });
         if (!x) continue;
         const din = x.cells.find((c) => c.id === "dining")!, hall = din.v1;
@@ -404,15 +410,14 @@ export function backSuite(p: Program, lim: Limits, emit: Emit) {
         if (Math.min(din.v1, kit.v1) - Math.max(din.v0, kit.v0) < 1.15) continue;
         // Rooms on the entry side must reach the hall, not only the dining.
         if (ru.some((u) => { const c = y.cells.find((q) => q.id === u.id)!; return c.v1 - Math.max(c.v0, hall) < 1.15; })) continue;
-        for (const ew of [1.7, 1.95, 2.2]) for (const dw of [0, 1.5, 1.8]) {
-          const mw = r5(W - ew - dw), m = lengthFor("master", mw), b = lengthFor("bath", ew);
-          if (!m || !b || r < m.min || r > m.max || r < b.min || r > b.max || ew + mw < lw) continue;
+        for (const { ew, dw, mw } of suites) {
           const D = r5(T + r);
           const cells = [...x.cells, ...x2.cells, ...y.cells, hallCell("hall", 0, L, hall, T),
             { ...cell("bed1-bath", "bath", "En-suite", 0, 0, ew, T, D), servesRoom: "bed1" }, cell("bed1", "master", "Master bedroom", 0, ew, r5(ew + mw), T, D)];
           const links: Link[] = [...x.links, ...x2.links, ...y.links, { a: "foyer", b: "living", kind: "opening" }, { a: "dining", b: "hall", kind: "door" }, { a: "hall", b: "bed1", kind: "door" }, { a: "bed1", b: "bed1-bath", kind: "door" }];
           if (dw) { cells.push({ ...cell("bed1-ward", "wardrobe", "Dressing", 0, r5(ew + mw), W, T, D), servesRoom: "bed1" }); links.push({ a: "bed1", b: "bed1-ward", kind: "door" }); }
           emit({ concept: "suite", W, D, gardenSide: null, cells, links });
+        }
         }
       }
     }

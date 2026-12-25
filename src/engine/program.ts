@@ -54,21 +54,31 @@ export function orderUnits(units: Unit[]): Unit[] {
 const least = (u: Unit) => (u.type === "bath" ? 1.6 : u.type === "bedroom" || u.type === "master" ? 3 : 2.85);
 
 const splitCache = new Map<string, Unit[][][]>();
+/** One shared list for each group of units, so that everything worked out for a list is worked out once. Never change a list from here. */
+const lists = new Map<string, Map<number, Unit[]>>();
 /**
  * Every way to split units between `n` strips. Bedrooms that are alike are not counted twice, and
  * splits that overfill a strip (longer than its cap in metres) are never started.
  */
 export function splits(units: Unit[], n: number, caps: number[] = []): Unit[][][] {
-  const key = `${n}/${caps.map((c) => c.toFixed(1)).join()}/${units.map((u) => u.id + u.name + (u.ens ? "+" : "")).join()}`;
+  const who = units.map((u) => u.id + u.name + (u.ens ? "+" : "")).join(), key = `${n}/${caps.map((c) => c.toFixed(1)).join()}/${who}`;
   const had = splitCache.get(key);
   if (had) return had;
   const like = units.map((u, i) => (u.type !== "bedroom" ? -1 : units.findLastIndex((v, j) => j < i && v.type === "bedroom" && !!v.ens === !!u.ens)));
+  if (lists.size > 400) lists.clear();
+  let known = lists.get(who);
+  if (!known) lists.set(who, (known = new Map()));
+  const list = (mask: number) => {
+    let l = known.get(mask);
+    if (!l) known.set(mask, (l = orderUnits(units.filter((_, i) => mask & (1 << i)))));
+    return l;
+  };
   const slot: number[] = [], used: number[] = new Array(n).fill(0), all: Unit[][][] = [];
   const fill = (i: number) => {
     if (i === units.length) {
-      const out: Unit[][] = Array.from({ length: n }, () => []);
-      units.forEach((u, k) => out[slot[k]!]!.push(u));
-      all.push(out.map(orderUnits));
+      const masks: number[] = new Array(n).fill(0);
+      for (let k = 0; k < units.length; k++) masks[slot[k]!]! |= 1 << k;
+      all.push(masks.map(list));
       return;
     }
     const need = least(units[i]!);

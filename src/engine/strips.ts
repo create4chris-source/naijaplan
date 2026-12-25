@@ -76,17 +76,19 @@ export function ensuiteRow(unit: Unit, cw: number): Row | null {
  * shared, and the last bedroom keeps the corner with two outside walls.
  */
 export function stripRows(units: Unit[], cw: number, hall: string, opts: { cornerAtStart?: boolean } = {}): Row[] | null {
-  let key = `${hall}${Math.round(cw * 100)}${opts.cornerAtStart ? "c" : ""}`;
-  for (const u of units) key += `|${u.id}${u.name}${u.ens ? "+" : ""}`;
-  let r = stripCache.get(key);
-  if (r === undefined) {
-    if (stripCache.size > 20000) stripCache.clear();
-    stripCache.set(key, (r = buildStrip(units, cw, hall, opts)));
-  }
+  // The splits hand out the same lists again and again, so remember by list. This runs hundreds of thousands of times per brief.
+  let own = stripCache.get(units);
+  if (!own) stripCache.set(units, (own = new Map()));
+  const byHall = `${hall}${opts.cornerAtStart ? "+" : ""}`;
+  let sized = own.get(byHall);
+  if (!sized) own.set(byHall, (sized = new Map()));
+  const w = Math.round(cw * 100);
+  let r = sized.get(w);
+  if (r === undefined) sized.set(w, (r = buildStrip(units, cw, hall, opts)));
   return r && [...r];
 }
-const stripCache = new Map<string, Row[] | null>();
-onNewSizes(() => stripCache.clear());
+let stripCache = new WeakMap<Unit[], Map<string, Map<number, Row[] | null>>>();
+onNewSizes(() => { stripCache = new WeakMap(); });
 
 function buildStrip(units: Unit[], cw: number, hall: string, opts: { cornerAtStart?: boolean }): Row[] | null {
   const n = units.length;
@@ -183,10 +185,20 @@ export const hallCell = (id: string, level: number, u0: number, v0: number, v1: 
 
 /** A few sensible lengths between the tightest and the most comfortable. */
 export function lengthsToTry(groups: Row[][], limit: number, extraMin = 0): number[] {
-  const lo = Math.max(extraMin, ...groups.map(sumMin));
-  const hi = Math.min(limit, ...groups.filter((g) => g.length).map(sumMax));
+  // Plain loops: this runs hundreds of thousands of times per brief.
+  let lo = extraMin, hi = limit, pref = -Infinity;
+  for (const g of groups) {
+    let min = 0, max = 0, p = 0;
+    for (const r of g) { min += r.min; max += r.max; p += r.pref; }
+    if (min > lo) lo = min;
+    if (g.length && max < hi) hi = max;
+    if (p > pref) pref = p;
+  }
   if (hi < lo - 1e-6) return [];
-  const best = Math.min(hi, Math.max(lo, ...groups.map(sumPref)));
-  const set = new Set([lo, lo + (best - lo) * 0.4, lo + (best - lo) * 0.75, best].map((x) => Math.round(x * 20) / 20));
-  return [...set].filter((x) => x >= lo - 1e-6 && x <= hi + 1e-6);
+  const best = Math.min(hi, Math.max(lo, pref)), out: number[] = [];
+  for (const k of [0, 0.4, 0.75, 1]) {
+    const x = Math.round((k === 1 ? best : lo + (best - lo) * k) * 20) / 20;
+    if (x >= lo - 1e-6 && x <= hi + 1e-6 && !out.includes(x)) out.push(x);
+  }
+  return out;
 }
