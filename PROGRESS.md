@@ -8,7 +8,7 @@ A 100 x 50 ft plot got no plan, and the app said it was too shallow for any hous
 
 We also fixed the first page of the PDF. When the description of a house shape ran to three lines or more, it was printed over "Best feature".
 
-The engine is faster too. It worked out the same strips of rooms again and again, so now it keeps them. Every plan stays the same. This is on the branch `faster` and waits for the owner to approve it.
+The engine is faster too. It worked out the same strips of rooms again and again, so now it keeps them. Every plan stays the same. Merged into `main` on 25 December 2026.
 
 | Check | Result |
 |---|---|
