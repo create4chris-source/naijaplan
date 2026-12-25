@@ -49,7 +49,7 @@ function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
       {/* Always here, so it is read out when it appears. */}
       <p role="status" className="font-semibold text-fail">{below.length > 0 && <span className="mt-2 block">Your figures allow more than {rules.regulation}, which ask for {below.join(", ")}. The plans will fail those checks. Use your figures only if the planning office agreed to them in writing.</span>}</p>
       <details open={edited || undefined}>
-        <summary className="link inline-flex min-h-11 items-center">Change these figures</summary>
+        <summary className="link inline-flex min-h-12 items-center">Change these figures</summary>
         <p className="mb-3">Got the real figures from your planning office or estate? Type them here.</p>
         <div className="grid grid-cols-2 gap-3">{box("sb-front", "Front", s.front, "front")}{box("sb-rear", "Back", s.rear, "rear")}{!sharedOn(brief, "left") && box("sb-left", "Left", s.left, "left")}{!sharedOn(brief, "right") && box("sb-right", "Right", s.right, "right")}
           <NumberBox id="sb-cover" label="Coverage limit" value={Math.round(now.maxCoverage * 1000) / 10} suffix="%" min={5} max={100} onChange={(n) => change({}, n / 100)} />
@@ -69,12 +69,12 @@ function RoomSizes({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
     set({ ...brief, roomSizes: Object.keys(roomSizes).length ? roomSizes : undefined });
   };
   return (
-    <fieldset className="md:col-span-2">
+    <fieldset className="col-span-full">
       <legend className="mb-1 flex w-full items-baseline justify-between gap-3 text-lg font-bold tracking-tight">Room sizes<span className="nums text-[0.9375rem] font-normal tracking-normal text-muted">{n ? `${n} chosen` : "Our usual sizes"}</span></legend>
       <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="link inline-flex min-h-11 items-center">Ask for bigger rooms</summary>
+        <summary className="link inline-flex min-h-12 items-center">Ask for bigger rooms</summary>
         <p className="mb-4 max-w-prose text-muted">We draw each room at least this big, measured inside the walls. Bigger rooms need more land, so fewer plans may fit.</p>
-        <div className="grid gap-x-12 gap-y-4 md:grid-cols-2">
+        <div className="grid gap-x-12 gap-y-4 split:grid-cols-2">
           {SIZED_ROOMS.filter((r) => r !== "bedroom" || brief.bedrooms > 1).map((r) => (
             <div key={r}>
               <label htmlFor={`size-${r}`} className="mb-1 block font-semibold">{SIZED_NAMES[r]}</label>
@@ -110,7 +110,7 @@ const Front = ({ floors }: { floors: 1 | 2 }) => (
 function Land({ brief, tight }: { brief: Brief; tight: boolean }) {
   const { w, h } = zoneOf(brief), room = w > 0 && h > 0;
   return (
-    <div className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-2 rounded-sheet bg-raised py-2 pr-4 shadow-rest lg:hidden">
+    <div className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-2 rounded-sheet bg-raised py-2 pr-4 max-[17rem]:grid-cols-1 max-[17rem]:px-4 shadow-rest two:hidden">
       <PlotSketch brief={brief} as="bare" className="h-44 w-full" />
       <div aria-live="polite">
         <p className="text-[0.9375rem] leading-snug text-muted">{room ? "Room for the house, inside the dashed line" : "The setbacks use up the whole plot."}</p>
@@ -136,22 +136,22 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
   const count = (n: number) => brief.features.filter((f) => FEATURE_GROUPS[n]!.items.includes(f)).length;
 
   return (
-    <div className="grid gap-8 pb-28 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-16 lg:pb-16">
+    <div className="grid gap-8 pb-28 two:grid-cols-[minmax(0,1fr)_clamp(17rem,31.25vw,20rem)] lg:gap-16 two:pb-16">
       <form className="min-w-0" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); leave(() => { if (step < 2) setStep(step + 1); else onDone(); }); }}>
-        <ol className="mb-5 flex gap-2 lg:mb-8 lg:max-w-md" aria-label="Steps">
+        <ol className="mb-5 flex gap-2 two:mb-8 two:max-w-md" aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s} className="min-w-0 flex-1">
-              <button type="button" onClick={() => leave(() => setStep(i))} aria-current={i === step ? "step" : undefined} className={`press-tone relative flex min-h-11 w-full items-center text-left text-[0.9375rem] leading-tight before:absolute before:inset-x-0 before:top-0 before:h-1 before:rounded-control ${i <= step ? "before:bg-fg" : "before:bg-hairline"} ${i === step ? "font-bold" : "text-muted"}`}>{s}</button>
+              <button type="button" onClick={() => leave(() => setStep(i))} aria-current={i === step ? "step" : undefined} className={`press-tone relative flex min-h-12 w-full items-center text-left text-[0.9375rem] leading-tight max-[14.5rem]:text-[0.8125rem] before:absolute before:inset-x-0 before:top-0 before:h-1 before:rounded-control ${i <= step ? "before:bg-fg" : "before:bg-hairline"} ${i === step ? "font-bold" : "text-muted"}`}>{s}</button>
             </li>
           ))}
         </ol>
-        <h1 ref={head} tabIndex={-1} className="mb-4 text-[1.75rem] outline-none md:text-4xl lg:mb-7">{["Tell us about your land", "What house do you want?", "What else do you need?"][step]}</h1>
+        <h1 ref={head} tabIndex={-1} className="mb-4 text-[1.75rem] outline-none md:text-4xl two:mb-7">{["Tell us about your land", "What house do you want?", "What else do you need?"][step]}</h1>
 
         {step === 0 && (
           <div className="space-y-9">
             <div className="space-y-4">
               <Land brief={brief} tight={tight} />
-              <Choice big legend="Plot size" name="plot" cols="grid-cols-2 sm:grid-cols-4" value={custom ? -1 : preset} onChange={(v) => { if (v < 0) { setCustom(true); return; } setCustom(false); const [a, b] = PRESETS[v]!; size(a * FT, b * FT, "ft"); }}
+              <Choice big legend="Plot size" name="plot" cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" value={custom ? -1 : preset} onChange={(v) => { if (v < 0) { setCustom(true); return; } setCustom(false); const [a, b] = PRESETS[v]!; size(a * FT, b * FT, "ft"); }}
                 options={[...PRESETS.map(([a, b], i) => ({ value: i as number, label: `${a} x ${b} ft`, sub: `${(a * FT).toFixed(2)} x ${(b * FT).toFixed(2)} m` })), { value: -1, label: "Another size", sub: "feet or metres" }]} />
               {custom && (
                 <div className="space-y-5 pt-2">
@@ -169,11 +169,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
               </div>
             </div>
             <div>
-              <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
+              <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4 max-[19rem]:grid-cols-2" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
               <More label="On a corner, or beside a drain or power line?" className="mt-1"><p>Pick the side your gate will be on. We know about one road only. A second road, a drain, a canal or a power line can push the house further back than we draw it. Ask the planning office how far, then type that distance under &quot;Change these figures&quot; below.</p></More>
             </div>
             <div>
-              <Choice legend="Does the house share a side wall with a neighbour's?" name="walls" cols="grid-cols-2 sm:grid-cols-4" value={brief.attached ?? "none"} onChange={(v) => { const next = { ...brief }; if (v === "none") delete next.attached; else next.attached = v; set(next); }}
+              <Choice legend="Does the house share a side wall with a neighbour's?" name="walls" cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" value={brief.attached ?? "none"} onChange={(v) => { const next = { ...brief }; if (v === "none") delete next.attached; else next.attached = v; set(next); }}
                 options={([["none", "No", "It stands alone"], ["left", "On the left", "Semi-detached"], ["right", "On the right", "Semi-detached"], ["both", "On both sides", "Terrace"]] as const).map(([value, label, sub]) => ({ value, label, sub, art: <Walls on={value} /> }))} />
               <p className="mt-2 text-[0.95rem] text-muted">Left and right are as you see them from the road.</p>
               {brief.attached && <div className="mt-3"><Notice tone="warn" title="Ask before you plan on this"><p>Not every street allows it. Ask the planning office first, and get the neighbour&apos;s agreement in writing. A shared side has no windows, so rooms get their light from the front{brief.attached === "both" ? " and the back" : ", the back and the open side"} only.</p></Notice></div>}
@@ -213,11 +213,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         )}
 
         {step === 2 && (
-          <div className="grid gap-x-12 gap-y-9 md:grid-cols-2">
+          <div className="grid gap-x-12 gap-y-9 split:grid-cols-2">
             {FEATURE_GROUPS.map((g, i) => (
               <fieldset key={g.title}>
                 <legend className="mb-2 flex w-full items-baseline justify-between gap-3 text-lg font-bold tracking-tight">{g.title}<span className="nums text-[0.9375rem] font-normal tracking-normal text-muted">{count(i)} chosen</span></legend>
-                <div className="grid grid-cols-2 gap-2">{g.items.map((f) => <Tile key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} />)}</div>
+                <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">{g.items.map((f) => <Tile key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} />)}</div>
                 <More label="What these are" className="mt-1"><dl className="space-y-2">{g.items.map((f) => <div key={f}><dt className="font-semibold">{FEATURE_INFO[f].name}</dt><dd className="text-muted">{FEATURE_INFO[f].hint}</dd></div>)}</dl></More>
               </fieldset>
             ))}
@@ -225,14 +225,14 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
           </div>
         )}
 
-        <div className="dock fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over lg:static lg:mt-10 lg:bg-transparent lg:p-0 lg:shadow-none">
-          {step > 0 ? <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="w-12 shrink-0 px-0"><Icon name="back" /></Button> : <PlotSketch brief={brief} as="mini" className="-ml-1 size-12 shrink-0 lg:hidden" />}
-          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted lg:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{plotText(brief)}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</span><span aria-hidden="true">{brief.bedrooms}-bed {brief.houseType}</span></span></p>
-          <Button type="submit" look="main" className="shrink-0 px-4 lg:min-w-64">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
+        <div className="dock fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over low:pb-[max(0.375rem,env(safe-area-inset-bottom))] low:pt-1.5 two:static two:mt-10 two:bg-transparent two:p-0 two:shadow-none">
+          {step > 0 ? <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="w-12 shrink-0 px-0"><Icon name="back" /></Button> : <PlotSketch brief={brief} as="mini" className="-ml-1 size-12 shrink-0 max-[17rem]:hidden two:hidden" />}
+          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted max-[17rem]:sr-only two:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{plotText(brief)}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</span><span aria-hidden="true">{brief.bedrooms}-bed {brief.houseType}</span></span></p>
+          <Button type="submit" look="main" className="shrink-0 px-4 max-[17rem]:flex-1 max-[17rem]:shrink max-[17rem]:px-2 two:min-w-64">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
         </div>
       </form>
 
-      <aside aria-label="Your choices so far" className="hidden lg:block">
+      <aside aria-label="Your choices so far" className="hidden two:block">
         <div className="sticky top-6 overflow-hidden rounded-sheet bg-white shadow-sheet">
           <div className="px-4 pb-3 pt-4"><PlotSketch brief={brief} className="w-full" /><p className="nums mt-1 text-[0.9375rem] leading-snug text-muted">{zoneLine(brief)}</p></div>
           <dl className="nums divide-y divide-hairline border-t border-hairline px-4 text-[0.9375rem]" aria-live="polite">

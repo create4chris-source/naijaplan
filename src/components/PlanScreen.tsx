@@ -1,5 +1,5 @@
 "use client";
-import { Component, useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import type { Plan } from "@/engine/model";
 import { checkPlan, type Check } from "@/engine/checks";
 import { storeySheet } from "@/draw/storey";
@@ -133,6 +133,9 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
   const choices = useChoices(), cost = costText(plan, choices);
   const brief = plan.brief, f = facts(plan), title = name.trim() || "My house";
 
+  const tabs = useRef<HTMLDivElement>(null);
+  // Large text makes the row of tabs slide. Keep the open one in the middle.
+  useEffect(() => { const row = tabs.current, t = document.getElementById(`tab-${tab}`); if (row && t && row.scrollWidth > row.clientWidth) row.scrollTo({ left: t.offsetLeft - (row.clientWidth - t.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" }); }, [tab]);
   useEffect(() => { if (!msg || msg.bad) return; const t = setTimeout(() => setMsg(null), 6000); return () => clearTimeout(t); }, [msg]);
   const act = async (what: string, fn: () => Promise<string | null>) => {
     if (busy) return;
@@ -155,34 +158,34 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
   const levels = main.storeys.map((s) => ({ id: String(s.level), label: s.name, short: short(s.name) }));
   const pick = (t: Tab, key = false) => { setByKey(key); if (t === "3d") open3d(); else setTab(t); };
   const on = TABS.findIndex((t) => t.id === tab), drawn = tab === "plan" || tab === "3d";
-  /** The drawing fills what the title, the tabs, the notice and the bar leave free on the first screen. */
-  const tall = "h-[calc(100svh-20.5rem)] min-h-88 lg:h-[calc(100svh-15.5rem)] lg:min-h-128";
-
-  const tallLess = "h-[calc(100svh-23.5rem)] min-h-88 lg:h-[calc(100svh-18.5rem)] lg:min-h-128";
+  /** The drawing fills what the title, the tabs, the notice and the bar leave free on the first screen. On a phone held sideways it fills the screen itself. */
+  const LOW = "low:h-[calc(100svh-4rem)] low:min-h-60";
+  const tall = `h-[calc(100svh-20.5rem)] min-h-88 pane:h-[calc(100svh-15.5rem)] pane:min-h-128 ${LOW}`, tallLess = `h-[calc(100svh-23.5rem)] min-h-88 pane:h-[calc(100svh-18.5rem)] pane:min-h-128 ${LOW}`;
   const floor = sheet.startsWith("f") ? Number(sheet.slice(1)) : null, movingAt = floor ?? 0;
 
   const extra = (label: string, sub: string, icon: IconName, fn: () => unknown, key: string) => (
     <li><button type="button" onClick={() => { setMore(false); void fn(); }} disabled={busy === key} className="press-tone flex min-h-16 w-full items-center gap-4 rounded-control px-2 text-left hover:bg-hover"><Icon name={icon} size={24} /><span><span className="block font-semibold">{label}</span><span className="block text-[0.9375rem] text-muted">{sub}</span></span></button></li>
   );
   return (
-    <div className="pb-24 lg:pb-0">
-      <div className="mb-2 flex items-center gap-1 lg:mb-4">
+    <div className="pb-24 pane:pb-0">
+      <div className="mb-2 flex items-center max-[14.5rem]:flex-wrap max-[14.5rem]:justify-between gap-1 pane:mb-4">
         <a href={back.href} aria-label={back.label} className="press -ml-3 grid size-12 shrink-0 place-items-center rounded-control hover:bg-hover"><Icon name="back" /></a>
-        <div className="min-w-0 flex-1"><h1 className="truncate text-xl leading-tight md:text-3xl">{plan.concept.name}</h1><p className="nums truncate text-[0.9375rem] leading-snug text-muted">{brief.attached ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
+        <div className="min-w-0 flex-1 max-[14.5rem]:order-last max-[14.5rem]:basis-full"><h1 className="truncate max-[21rem]:whitespace-normal text-xl leading-tight md:text-3xl low:text-xl">{plan.concept.name}</h1><p className="nums truncate max-[21rem]:whitespace-normal text-[0.9375rem] leading-snug text-muted">{brief.attached ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
         <Button look="quiet" onClick={save} className="-mr-2 shrink-0 px-3" aria-label="Save here"><Icon name="save" /><span className="max-sm:hidden">Save here</span></Button>
       </div>
       {olderEngine && <div className="mb-3"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}
 
       {lostWalls && <div className="mb-3"><Notice tone="warn">The walls or doors moved in this link no longer fit, so this is the plan before they were moved. Ask the sender for a fresh link or the project file.</Notice></div>}
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+      <div className="pane:grid pane:grid-cols-[minmax(0,1fr)_clamp(17rem,31.25vw,20rem)] pane:items-start pane:gap-[clamp(1.25rem,3vw,2rem)]">
         <div className="-mx-4 overflow-hidden bg-white shadow-sheet sm:mx-0 sm:rounded-sheet">
-          <div className="relative border-b border-hairline">
+          {/* With large text the five names do not fit on a phone, so the row slides. */}
+          <div ref={tabs} className="swipe border-b border-hairline"><div className="relative min-w-[19.5rem]">
             <div role="tablist" aria-label="Views of this plan" className="grid grid-cols-5" onKeyDown={(e) => { const n = e.key === "ArrowRight" ? on + 1 : e.key === "ArrowLeft" ? on - 1 : -9; if (n === -9) return; const t = TABS[(n + TABS.length) % TABS.length]!; pick(t.id, true); document.getElementById(`tab-${t.id}`)?.focus(); }}>
               {TABS.map((t) => <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls="panel" tabIndex={tab === t.id ? 0 : -1} onClick={() => pick(t.id)} className={`press-tone min-h-12 font-semibold focus-visible:-outline-offset-4 ${tab === t.id ? "text-fg" : "text-muted hover:text-fg"}`}>{t.label}</button>)}
             </div>
             <span aria-hidden="true" className={`absolute bottom-0 left-0 h-[3px] w-1/5 bg-fg ${byKey ? "" : "tab-bar"}`} style={{ transform: `translateX(${on * 100}%)` }} />
-          </div>
+          </div></div>
           {!drawn && <Safety className="px-4 py-3" />}
           <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
             {tab === "plan" && <><div className={floor !== null ? tallLess : tall}><Viewer2D key={sheet} drawing={drawing} tools={<Switch label="Which drawing" value={sheet} options={sheets.map(({ id: i, label }) => ({ id: i, label, short: short(label) }))} onChange={setSheet} />} extra={sheet !== "site" && <Furniture on={loose} set={setLoose} />} /></div>
@@ -194,7 +197,7 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
               <>
                 <div className={`flex flex-col ${tall}`}>
                   <div className="min-h-0 flex-1 bg-model-sky" data-testid="viewer3d"><Lazy3D plan={plan} roof={roof} level={level} loose={loose} onFail={() => setNo3d(true)} /></div>
-                  <div className="flex items-center justify-between gap-2 p-1.5">
+                  <div className="flex items-center justify-between gap-2 p-1.5 max-[17rem]:flex-wrap">
                     <Switch label="Roof" value={roof ? "on" : "off"} options={[{ id: "on", label: "Roof on" }, { id: "off", label: "Roof off" }]} onChange={(v) => setRoof(v === "on")} />
                     <div className="flex items-center gap-1.5">
                       {!roof && levels.length > 1 && <Switch label="Floor" value={String(level)} options={levels} onChange={(v) => setLevel(Number(v))} />}
@@ -212,19 +215,19 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
           {tab === "3d" && !no3d && <p className="px-4 py-3 text-[0.9375rem] text-muted">Drag to turn, pinch to zoom, two fingers to move. Supports for porches and covers are not shown, because an engineer must decide them.</p>}
         </div>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-2 lg:mt-0 lg:grid-cols-1">
+        <div className="mt-8 grid gap-8 md:grid-cols-2 pane:mt-0 pane:grid-cols-1">
           <section aria-labelledby="take">
             <h2 id="take" className="text-xl">Take it to your architect</h2>
             <label htmlFor="project-name" className="mb-1.5 mt-3 block font-semibold">Project name</label>
             <input id="project-name" value={name} maxLength={80} autoComplete="off" name="project" onChange={(e) => setName(e.target.value)} className="min-h-12 w-full rounded-control bg-raised px-3 shadow-[inset_0_0_0_1px_var(--edge)]" />
             {/* On phones these stay in reach at the bottom of the screen. */}
-            <div className="dock fixed inset-x-0 bottom-0 z-20 flex gap-1.5 bg-raised lg:gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over lg:static lg:mt-3 lg:grid lg:grid-cols-[1fr_auto] lg:bg-transparent lg:p-0 lg:shadow-none">
-              <Button look="main" className="flex-1 whitespace-nowrap px-2.5 max-sm:px-1.5 max-sm:text-[0.9375rem] lg:col-span-2" onClick={pdf} disabled={busy === "PDF"}><span className="max-sm:hidden"><Icon name="file" /></span>{busy === "PDF" ? "Making…" : "Download PDF"}</Button>
-              <button type="button" onClick={whatsapp} aria-label="Share on WhatsApp" className={buttonClass("plain", "whitespace-nowrap px-2.5 max-sm:px-2 max-sm:gap-1 max-sm:text-[0.9375rem]")}><Icon name="chat" /><span className="lg:hidden">WhatsApp</span><span className="max-lg:hidden">Share on WhatsApp</span></button>
-              <Button onClick={() => setMore(true)} aria-label="More ways to save or send" className="w-12 shrink-0 px-0"><Icon name="more" /></Button>
+            <div className="dock fixed inset-x-0 bottom-0 z-20 flex gap-1.5 bg-raised pane:gap-2 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over not-pane:sm:justify-end not-pane:low:pb-[max(0.375rem,env(safe-area-inset-bottom))] not-pane:low:pt-1.5 pane:static pane:mt-3 pane:grid pane:grid-cols-[1fr_auto] pane:bg-transparent pane:p-0 pane:shadow-none">
+              <Button look="main" className="flex-1 whitespace-nowrap px-2.5 max-sm:px-1.5 max-sm:text-[0.9375rem] not-pane:sm:max-w-72 pane:col-span-2" onClick={pdf} disabled={busy === "PDF"}><span className="max-sm:hidden"><Icon name="file" /></span>{busy === "PDF" ? "Making…" : <span><span className="max-[14.5rem]:sr-only">Download </span>PDF</span>}</Button>
+              <button type="button" onClick={whatsapp} aria-label="Share on WhatsApp" className={buttonClass("plain", "whitespace-nowrap px-2.5 max-sm:px-2 max-sm:gap-1 max-sm:text-[0.9375rem] max-[20rem]:w-12 max-[20rem]:shrink-0 max-[17rem]:w-[48px]")}><Icon name="chat" /><span className="max-[20rem]:hidden pane:hidden">WhatsApp</span><span className="not-pane:hidden">Share on WhatsApp</span></button>
+              <Button onClick={() => setMore(true)} aria-label="More ways to save or send" className="w-12 shrink-0 px-0 max-[17rem]:w-[48px]"><Icon name="more" /></Button>
             </div>
-            <div role={msg?.bad ? "alert" : "status"} className="pointer-events-none fixed inset-x-0 bottom-22 z-30 px-4 lg:static lg:mt-3 lg:px-0">
-              {msg && <p key={msg.text} className={`toast pointer-events-auto mx-auto flex max-w-md items-start gap-2.5 rounded-sheet px-4 py-3 font-semibold leading-snug shadow-over lg:shadow-none ${msg.bad ? "bg-fail-tint text-fail" : "bg-pass-tint text-pass"}`}><Icon name={msg.bad ? "fail" : "tick"} /><span className="flex-1">{msg.text}</span>{msg.bad && <button type="button" aria-label="Close this message" className="-my-3 -mr-4 grid size-12 shrink-0 place-items-center" onClick={() => setMsg(null)}><Icon name="close" size={18} /></button>}</p>}
+            <div role={msg?.bad ? "alert" : "status"} className="pointer-events-none fixed inset-x-0 bottom-22 z-30 px-4 pane:static pane:mt-3 pane:px-0">
+              {msg && <p key={msg.text} className={`toast pointer-events-auto mx-auto flex max-w-md items-start gap-2.5 rounded-sheet px-4 py-3 font-semibold leading-snug shadow-over pane:shadow-none ${msg.bad ? "bg-fail-tint text-fail" : "bg-pass-tint text-pass"}`}><Icon name={msg.bad ? "fail" : "tick"} /><span className="flex-1">{msg.text}</span>{msg.bad && <button type="button" aria-label="Close this message" className="-my-3 -mr-4 grid size-12 shrink-0 place-items-center" onClick={() => setMsg(null)}><Icon name="close" size={18} /></button>}</p>}
             </div>
             <Sheet open={more} onClose={() => setMore(false)} title="More ways to save or send">
               <ul className="-mx-2">

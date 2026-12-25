@@ -30,7 +30,7 @@ export function Compare({ items }: { items: CompareItem[] }) {
   return (
     <>
       <table className="nums w-full table-fixed border-collapse text-left text-[0.9375rem] leading-snug">
-        <thead><tr className="align-bottom"><td className="w-[22%]" />{items.map((x) => <th key={x.id} scope="col" className="px-1 pb-3 text-[0.875rem] font-bold [overflow-wrap:anywhere] md:px-1.5 md:text-[0.9375rem]">{x.name}{x.idea && <span className="mt-0.5 block font-normal text-muted">{x.idea}</span>}<a href={x.href} className="link mt-1 flex min-h-11 items-center font-semibold">Open<span className="sr-only"> {x.name}</span></a></th>)}</tr></thead>
+        <thead><tr className="align-bottom"><td className="w-[22%]" />{items.map((x) => <th key={x.id} scope="col" className="px-1 pb-3 text-[0.875rem] font-bold [overflow-wrap:anywhere] md:px-1.5 md:text-[0.9375rem]">{x.name}{x.idea && <span className="mt-0.5 block font-normal text-muted">{x.idea}</span>}<a href={x.href} className="link mt-1 flex min-h-12 items-center font-semibold">Open<span className="sr-only"> {x.name}</span></a></th>)}</tr></thead>
         <tbody>{rows.map(([k, v]) => <tr key={k} className="border-t border-hairline align-top"><th scope="row" className="py-3 pr-1.5 font-normal text-muted">{k}</th>{v.map((x, i) => <td key={i} className="px-1 py-3 font-semibold md:px-1.5">{x}</td>)}</tr>)}</tbody>
       </table>
       <p className="mt-3 text-[0.9375rem] text-muted">Rooms are measured inside the walls, in metres. {oneBasis ? `${all[0]!.cost.basis}. ` : ""}Costs are a rough guide, not a quotation.</p>

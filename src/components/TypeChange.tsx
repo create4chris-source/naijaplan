@@ -39,7 +39,7 @@ export function TypeChange({ plan, level, setLevel, loose, setLoose, take, undo,
     // A saved plan has no address of its own to come back to with its changes.
     say(x.kind === "redraw" && plan.edits && window.location.hash.startsWith("#saved") ? `${x.says} Press Done and save this plan first, or changes you have not saved are lost.` : x.says);
   };
-  const pill = "min-h-11 px-3 text-[0.9375rem]";
+  const pill = "min-h-12 px-3 text-[0.9375rem]";
   return (
     <>
       <div className="min-h-0">

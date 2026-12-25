@@ -2,6 +2,28 @@
 
 Last updated 25 December 2026.
 
+## Fitting every screen and text size
+
+A layout check of the live site found four faults. All four are fixed on the branch `better-layout`.
+
+| Fault | Now |
+|---|---|
+| Buttons and tabs cut off when the browser's text is set to 125% or more | Everything fits up to 200% at 360 and 390 px, and at 320 px with normal text. The row of tabs slides when it must |
+| Two columns only from 1024 px, with stretched buttons below that | Two columns from 840 px. Two whole plans side by side from 768 px. Dropdowns and main buttons stop at 460 px |
+| On a phone held sideways, the bottom bar hid half the drawing | The buttons sit beside the drawing on phones at least 640 px long |
+| Many controls 44 px high, and source links 19 px | 48 px or more on the screens the test opens |
+
+`tests/e2e/layout.spec.ts` opens the screens at nine window sizes and six text settings, and names anything cut, split or too small to tap. It does not open the wall and door editor.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 253 of 253 |
+| Browser tests at 360, 390 and 1280 px | 141 of 141 |
+| axe scan of 19 screen and size pairs | No findings |
+
+Plans did not change, so `ENGINE_VERSION` stays at 4. Not tested: a real iPhone or Android phone.
+
 ## Homes that share a wall
 
 Small plots used to end in "no plan". The form now asks if the house shares a side wall with a neighbour's: left, right or both. A new narrow shape, "Slim, light front and back", fits a 3-bedroom duplex on land 25 ft wide.

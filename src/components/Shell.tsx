@@ -8,12 +8,12 @@ export const REPO = "https://github.com/create4chris-source/naijaplan";
 
 /** Dark on the landing page, light on the tool screens: it takes the colours of the page it sits on. */
 export function Header() {
-  const link = "flex min-h-12 min-w-11 items-center justify-center px-[min(0.75rem,2.6vw)] font-semibold no-underline underline-offset-8 hover:underline";
+  const link = "flex min-h-12 min-w-12 items-center justify-center px-[min(0.75rem,2.6vw)] font-semibold no-underline underline-offset-8 hover:underline";
   return (
     <>
       <header className="relative z-10 bg-page">
         <div className="mx-auto flex h-13 max-w-6xl items-center justify-between gap-2 px-4">
-          <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2.5 px-1 text-lg font-bold tracking-tight no-underline"><Mark size={22} /><span translate="no">NaijaPlan</span></Link>
+          <Link href="/" className="-ml-1 flex min-h-12 items-center gap-2.5 px-1 text-lg font-bold tracking-tight no-underline"><Mark size={22} /><span translate="no" className="max-[17rem]:sr-only">NaijaPlan</span></Link>
           <nav aria-label="Main" className="-mr-[min(0.75rem,2.6vw)] flex items-center"><Link href="/saved/" className={link}>Saved</Link><Link href="/rules/" className={link}>Rules</Link></nav>
         </div>
       </header>
@@ -37,7 +37,7 @@ export function Footer({ notice = true }: { notice?: boolean }) {
     <footer className="mt-20">
       <div className="mx-auto grid max-w-6xl gap-5 border-t border-hairline px-4 py-8 text-[0.95rem] text-muted md:grid-cols-[2fr_1fr]">
         {notice && <p className="max-w-prose">{DISCLAIMER}</p>}
-        <p className={`flex flex-wrap items-center gap-x-5 ${notice ? "md:justify-end" : ""}`}><Link className="inline-flex min-h-11 items-center underline" href="/prices/">Building prices</Link><a className="inline-flex min-h-11 items-center underline" href={REPO}>Open source on GitHub</a></p>
+        <p className={`flex flex-wrap items-center gap-x-5 ${notice ? "md:justify-end" : ""}`}><Link className="inline-flex min-h-12 items-center underline" href="/prices/">Building prices</Link><a className="inline-flex min-h-12 items-center underline" href={REPO}>Open source on GitHub</a></p>
       </div>
     </footer>
   );

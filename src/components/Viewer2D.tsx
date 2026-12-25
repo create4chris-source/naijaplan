@@ -102,13 +102,13 @@ export function Viewer2D({ drawing, tools, extra, onTap }: { drawing: Drawing; t
     };
     if (keys[e.key]) { e.preventDefault(); keys[e.key]!(); }
   };
-  const btn = "press grid size-11 place-items-center rounded-control hover:bg-hover disabled:text-line";
+  const btn = "press grid size-12 place-items-center rounded-control hover:bg-hover disabled:text-line";
   return (
     <div className="flex h-full flex-col">
       <div ref={box} tabIndex={0} role="group" aria-label={`${drawing.label}. Use plus and minus to zoom, arrow keys to move, 0 to fit.`} onKeyDown={key} data-zoom={zoom}
         className="min-h-0 flex-1 cursor-grab overflow-hidden bg-white select-none focus-visible:-outline-offset-4 active:cursor-grabbing" style={{ touchAction: zoom > 1.02 ? "none" : "pan-y" }} dangerouslySetInnerHTML={html} />
-      <div className="flex items-center gap-1 border-t border-hairline p-1.5">
-        <div className="min-w-0 flex-1">{tools}</div>
+      <div className="flex items-center gap-1 border-t border-hairline p-1.5 max-[17rem]:flex-wrap">
+        <div className="min-w-0 flex-1 max-[17rem]:basis-full">{tools}</div>
         {extra}
         <p className="hidden px-2 text-[0.875rem] text-muted xl:block">Scroll or double-tap to zoom. Sizes in metres.</p>
         <button type="button" className={`${btn} max-sm:hidden`} aria-label="Zoom out" disabled={zoom <= 1.01} onClick={() => zoomAt(1 / 1.6, undefined, undefined, true)}><Icon name="minus" /></button>

@@ -19,10 +19,10 @@ function Option({ plan, n, href, alone }: { plan: Plan; n: number; href: string;
   const f = facts(plan);
   const cells: [string, React.ReactNode][] = [["Built-up", sqm(f.builtUp)], ["Plot covered", `${(f.coverage * 100).toFixed(0)}%`], ["Checks", <CheckCount key="c" plan={plan} />]];
   return (
-    <li className={`flex min-w-0 shrink-0 snap-center flex-col overflow-hidden rounded-sheet bg-white shadow-sheet ${alone ? "w-full lg:grid lg:grid-cols-[1.2fr_1fr]" : "w-[86%] sm:w-[24rem] lg:w-auto lg:shrink"}`}>
+    <li className={`flex min-w-0 shrink-0 snap-center flex-col overflow-hidden rounded-sheet bg-white shadow-sheet ${alone ? "w-full lg:grid lg:grid-cols-[1.2fr_1fr]" : "w-[86%] sm:w-[24rem] md:w-[calc(50%-0.375rem)] lg:w-auto lg:shrink"}`}>
       <a href={href} tabIndex={-1} aria-hidden="true" className={`block p-4 pb-2 [&_svg]:mx-auto [&_svg]:h-[clamp(14rem,34svh,24rem)] [&_svg]:w-full ${alone ? "lg:[&_svg]:h-[32rem]" : ""}`} dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="flex flex-1 flex-col p-4 pt-2">
-        <h2 className="text-[1.375rem]">{plan.concept.name}</h2>
+        <h2 className="text-[min(1.375rem,10vw)]">{plan.concept.name}</h2>
         <dl className="nums mt-3 grid grid-cols-[auto_auto_1fr] gap-x-5">{cells.map(([k, v]) => <div key={k} className="min-w-0"><dt className="text-[0.8125rem] leading-snug text-muted">{k}</dt><dd className="font-bold leading-snug">{v}</dd></div>)}</dl>
         <dl className="mb-4 mt-4 space-y-2.5 border-t border-hairline pt-3.5 text-[0.9375rem] leading-snug">
           {bestOf(plan).map(([k, v, icon, tone]) => <div key={k} className="grid grid-cols-[1.25rem_1fr] gap-x-2"><dt className={`contents ${tone}`}><Icon name={icon} size={20} /><span className="font-semibold">{k}</span></dt><dd className="col-start-2">{nb(v)}</dd></div>)}
@@ -41,7 +41,10 @@ function Options({ plans, optionHref }: { plans: Plan[]; optionHref: (key: strin
     // The plan nearest the middle is the one on show. On a tablet two fit at once, so "in view" is not enough.
     const el = list.current!, mid = (c: Element) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2; };
     let queued = 0;
-    const look = () => { queued = 0; const centre = mid(el), far = [...el.children].map((c) => Math.abs(mid(c) - centre)); setAt(far.indexOf(Math.min(...far))); };
+    const look = () => { queued = 0; const left = el.scrollWidth - el.clientWidth;
+      // At either end two cards can be equally near the middle.
+      if (el.scrollLeft < 2) { setAt(0); return; } if (el.scrollLeft > left - 2) { setAt(el.children.length - 1); return; }
+      const centre = mid(el), far = [...el.children].map((c) => Math.abs(mid(c) - centre)); setAt(far.indexOf(Math.min(...far))); };
     const ask = () => { queued ||= requestAnimationFrame(look); };
     el.addEventListener("scroll", ask, { passive: true });
     return () => { el.removeEventListener("scroll", ask); cancelAnimationFrame(queued); };
@@ -54,10 +57,10 @@ function Options({ plans, optionHref }: { plans: Plan[]; optionHref: (key: strin
         {plans.map((p, i) => <Option key={p.id} plan={p} n={i + 1} href={hrefs[i]!} alone={n === 1} />)}
       </ol>
       {n > 1 && (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 lg:hidden">
             <button type="button" className={arrow} aria-label="Previous plan" disabled={at === 0} onClick={() => go(at - 1)}><Icon name="back" /></button>
-            <p className="nums min-w-16 text-center font-semibold" aria-live="polite">{at + 1} of {n}</p>
+            <p className="nums min-w-16 text-center max-[17rem]:min-w-0 font-semibold" aria-live="polite">{at + 1} of {n}</p>
             <button type="button" className={arrow} aria-label="Next plan" disabled={at === n - 1} onClick={() => go(at + 1)}><Icon name="next" /></button>
           </div>
           <Button className="ml-auto lg:ml-0" onClick={() => setCompare(true)}><Icon name="table" />Compare</Button>
@@ -80,7 +83,7 @@ export function Working() {
 }
 
 export function Results({ brief, result, confirmed, olderEngine, optionHref, onEdit, onTry }: { brief: Brief; result: Result; confirmed: boolean; olderEngine: boolean; optionHref: (key: string) => string; onEdit: (step: number) => void; onTry: (b: Brief) => void }) {
-  const line = <p className="nums mt-1 flex items-center justify-between gap-4 leading-snug text-muted sm:justify-start"><span>{houseText(brief)} on {plotText(brief)}, {stateText(brief)}</span><button type="button" className="link inline-flex min-h-11 shrink-0 items-center" onClick={() => onEdit(0)}>Change</button></p>;
+  const line = <p className="nums mt-1 flex items-center justify-between gap-4 leading-snug text-muted max-[17rem]:block sm:justify-start"><span>{houseText(brief)} on {plotText(brief)}, {stateText(brief)}</span>{" "}<button type="button" className="link inline-flex min-h-12 shrink-0 items-center" onClick={() => onEdit(0)}>Change</button></p>;
   if (!result.ok) return (
     <div className="max-w-2xl">
       <h1 className="text-[1.75rem] md:text-4xl">{result.title}</h1>
@@ -91,7 +94,7 @@ export function Results({ brief, result, confirmed, olderEngine, optionHref, onE
           <h2 className="text-2xl">What would fit</h2>
           <p className="mt-1 text-muted">We tested each of these on your plot.</p>
           <ul className="mt-4 space-y-3">{result.suggestions.map((s) => (
-            <li key={s.label} className="rounded-sheet bg-raised p-4 shadow-rest sm:flex sm:items-center sm:justify-between sm:gap-6"><div><p className="text-lg font-bold leading-snug tracking-tight">{s.label}</p><p className="mt-0.5 text-muted">{s.why}</p></div><Button look="main" className="mt-3 w-full shrink-0 sm:mt-0 sm:w-auto" onClick={() => onTry(s.brief)}>Draw this<span className="sr-only">: {s.label}</span></Button></li>
+            <li key={s.label} className="rounded-sheet bg-raised p-4 shadow-rest sm:flex sm:items-center sm:justify-between sm:gap-6"><div><p className="text-lg font-bold leading-snug tracking-tight">{s.label}</p><p className="mt-0.5 text-muted">{s.why}</p></div><Button look="main" className="mt-3 w-full max-w-md shrink-0 sm:mt-0 sm:w-auto" onClick={() => onTry(s.brief)}>Draw this<span className="sr-only">: {s.label}</span></Button></li>
           ))}</ul>
         </section>
       )}

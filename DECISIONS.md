@@ -134,3 +134,13 @@ Choices made while building v0.1, with the reason for each.
 | A page that loses a script file reloads itself at most twice, then asks | Reloading for ever would eat data. A page that already works is never reloaded |
 | The reload script is added to the finished pages by `scripts/offline.mjs`, not in the layout | It must run before anything else, and in the layout it cost 18 KB or more of extra files |
 | Old links warn only when their plans can really differ | A warning on every old link teaches people to ignore it |
+
+## Screen and text sizes
+
+| Decision | Why |
+|---|---|
+| The plan and its buttons sit side by side from 840 px | Google's Material 3 guide puts two panes there. Result cards still wait for 1024 px, because three drawings need more room |
+| Width breakpoints are in rem | Someone who sets larger text gets the phone layout sooner, so words still fit |
+| Below 640 px long, a phone held sideways keeps the bottom bar | There is no room for a side panel, so the bar is only made thinner |
+| Controls are 48 px high | Google asks for 48 and Apple for 44. One size passes both |
+| At very large text some headings stop growing, and "Download PDF" becomes "PDF" | A whole word in slightly smaller letters is easier to read than a split one. Screen readers still hear the full name |

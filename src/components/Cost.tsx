@@ -26,7 +26,7 @@ function Stage({ p, n, top, extra, has }: { p: Phase; n: number; top: number; ex
           <span className="grid grid-cols-[1.25rem_1fr] gap-x-2">
             <span className="font-bold leading-snug text-muted">{n}</span>
             <span className="min-w-0">
-              <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-bold leading-snug">{p.name}</span><span className="ml-auto whitespace-nowrap font-bold leading-snug">{range(p)}</span></span>
+              <span className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="font-bold leading-snug">{p.name}</span><span className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal font-bold leading-snug">{range(p)}</span></span>
               <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">{p.ends}.</span>
               <span aria-hidden="true" className="relative mt-2.5 block h-2 rounded-[3px] bg-hover"><span className="absolute inset-y-0 overflow-hidden rounded-[3px] bg-line" style={{ left: pc(p.soFar.high - p.high), width: pc(p.high) }}>{has && <span className="stage-fill block h-full w-full bg-pass" style={{ transform: `scaleX(${has.filled})` }} />}</span></span>
               <span className="mt-2 flex min-h-6 items-center justify-between gap-3 text-[0.9375rem] leading-snug">
@@ -40,7 +40,7 @@ function Stage({ p, n, top, extra, has }: { p: Phase; n: number; top: number; ex
         <ul className="pb-4 pl-7">
           {p.lines.map((l) => (
             <li key={l.key} className="border-t border-hairline py-2">
-              <p className="flex items-baseline justify-between gap-3"><span>{l.label}</span><span className="whitespace-nowrap text-right font-semibold">{range(l)}</span></p>
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span>{l.label}</span><span className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal text-right font-semibold">{range(l)}</span></p>
               <p className="text-[0.9375rem] text-muted">{quantity(l)} at {rateText(l.rate)}{l.unit === "each" ? " each" : ""}.{l.status === "unverified" && <span className="font-semibold text-warning"> Unverified price</span>}</p>
             </li>
           ))}
@@ -59,19 +59,19 @@ export function Cost({ plan }: { plan: Plan }) {
   const changed = c.ground !== null || c.finish !== DEFAULTS.finish || c.run !== DEFAULTS.run || c.fence !== DEFAULTS.fence || c.adjust !== 0;
   const running = c.run === "builder" ? "Builder's costs, profit and VAT" : "Running the site yourselves";
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 md:grid-cols-2 md:grid-rows-[auto_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 split:grid-cols-2 split:grid-rows-[auto_1fr]">
       <section aria-labelledby="cost-head">
         <h2 id="cost-head" className="text-2xl">Rough building cost</h2>
         <p className="nums mt-1.5 text-[2.125rem] font-bold leading-tight tracking-tight" aria-live="polite" data-testid="cost-total">{range(e.total)}</p>
-        <p className="nums mt-1 text-muted">{FINISH_INFO[c.finish].name} finish, {e.place}, at {e.priced} prices{c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. <button type="button" onClick={() => { const h = document.getElementById("assumed")!; h.focus({ preventScroll: true }); h.scrollIntoView(); }} className="link -my-3 py-3 md:hidden">Change this</button></p>
+        <p className="nums mt-1 text-muted">{FINISH_INFO[c.finish].name} finish, {e.place}, at {e.priced} prices{c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. <button type="button" onClick={() => { const h = document.getElementById("assumed")!; h.focus({ preventScroll: true }); h.scrollIntoView(); }} className="link -my-3.5 py-3.5 split:hidden">Change this</button></p>
         {age >= OLD_PRICES && <div className="mt-4"><Notice tone="warn" title={`These prices are ${age} months old`}><p>Building prices have probably gone up since {e.priced}. Raise every price below until it matches what you hear near you.</p></Notice></div>}
         <dl className="nums mt-4 divide-y divide-hairline border-y border-hairline">
-          {[["The buildings", range(e.house)], ["Per m² of floor", range(e.perM2)], ["The compound", range(e.compound)]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt>{k}</dt><dd className="whitespace-nowrap font-semibold">{v}</dd></div>)}
+          {[["The buildings", range(e.house)], ["Per m² of floor", range(e.perM2)], ["The compound", range(e.compound)]].map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-4 py-2"><dt>{k}</dt><dd className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal font-semibold">{v}</dd></div>)}
         </dl>
         <div className="mt-4"><Notice tone="warn" title={NOT_A_QUOTE}><p>Prices published in Nigeria disagree widely, and they move every month. Use this to compare plans and to see if your budget is close. A quantity surveyor (QS) can price the real job.</p></Notice></div>
       </section>
 
-      <section aria-labelledby="stages" className="md:col-start-2 md:row-span-2 md:row-start-1">
+      <section aria-labelledby="stages" className="split:col-start-2 split:row-span-2 split:row-start-1">
         <h2 id="stages" className="text-2xl">Build it in stages</h2>
         <p className="mt-1 text-muted">See how far your money goes before you start.</p>
 
@@ -94,10 +94,10 @@ export function Cost({ plan }: { plan: Plan }) {
           {ps.map((p, i) => <Stage key={p.key} p={p} n={i + 1} top={e.total.high} has={far?.stages[i]} extra={c.run === "builder" ? "Builder's costs and surprises" : "Running the site, and surprises"} />)}
         </ol>
         <dl className="nums">
-          <div className="flex items-baseline justify-between gap-3 border-b-2 border-fg py-3 text-lg font-bold"><dt>Total</dt><dd className="text-right">{range(e.total)}</dd></div>
-          {[[running, range(e.running)], ["Kept aside for surprises, 15%", range(e.contingency)]].map(([k, v]) => <div key={k} className="flex items-baseline justify-between gap-3 border-b border-hairline py-2.5"><dt><span className="text-muted">Includes: </span>{k}</dt><dd className="whitespace-nowrap font-semibold">{v}</dd></div>)}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b-2 border-fg py-3 text-lg font-bold"><dt>Total</dt><dd className="ml-auto text-right">{range(e.total)}</dd></div>
+          {[[running, range(e.running)], ["Kept aside for surprises, 15%", range(e.contingency)]].map(([k, v]) => <div key={k} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-hairline py-2.5"><dt><span className="text-muted">Includes: </span>{k}</dt><dd className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal font-semibold">{v}</dd></div>)}
         </dl>
-        <p className="mt-3 text-[0.9375rem] text-muted">This is the usual order, and your builder may change it. Amounts are measured from this plan. &quot;Unverified price&quot; means we worked it out from other figures or set our own allowance. <Link href="/prices/" className="link">See every price and its source</Link></p>
+        <p className="mt-3 text-[0.9375rem] text-muted">This is the usual order, and your builder may change it. Amounts are measured from this plan. &quot;Unverified price&quot; means we worked it out from other figures or set our own allowance. <Link href="/prices/" className="link reach">See every price and its source</Link></p>
         <div className="mt-4"><Notice tone="warn" title="Before you stop between stages"><p>Rain damages open walls and bare steel. Ask your engineer how to protect the work until you continue.</p></Notice></div>
 
         <h3 className="mt-8 text-xl">Not counted here</h3>
@@ -118,9 +118,9 @@ export function Cost({ plan }: { plan: Plan }) {
             <p id="adjust-label" className="font-semibold">Raise or lower every price</p>
             <p className="mb-2 text-[0.95rem] text-muted">For when prices near you are different, or have moved since {e.priced}.</p>
             <div className="flex items-center gap-2">
-              <Button className="w-14 text-xl" aria-label={`Lower prices by ${ADJUST.step}%`} disabled={c.adjust <= ADJUST.min} onClick={() => setChoices({ adjust: c.adjust - ADJUST.step })}>−</Button>
-              <output className="nums min-w-24 text-center text-xl font-bold" aria-live="polite">{c.adjust > 0 ? "+" : c.adjust < 0 ? "−" : ""}{Math.abs(c.adjust)}%</output>
-              <Button className="w-14 text-xl" aria-label={`Raise prices by ${ADJUST.step}%`} disabled={c.adjust >= ADJUST.max} onClick={() => setChoices({ adjust: c.adjust + ADJUST.step })}>+</Button>
+              <Button className="w-14 text-xl max-[17rem]:w-[48px] max-[17rem]:shrink-0 max-[17rem]:px-0" aria-label={`Lower prices by ${ADJUST.step}%`} disabled={c.adjust <= ADJUST.min} onClick={() => setChoices({ adjust: c.adjust - ADJUST.step })}>−</Button>
+              <output className="nums min-w-16 text-center sm:min-w-24 text-xl font-bold" aria-live="polite">{c.adjust > 0 ? "+" : c.adjust < 0 ? "−" : ""}{Math.abs(c.adjust)}%</output>
+              <Button className="w-14 text-xl max-[17rem]:w-[48px] max-[17rem]:shrink-0 max-[17rem]:px-0" aria-label={`Raise prices by ${ADJUST.step}%`} disabled={c.adjust >= ADJUST.max} onClick={() => setChoices({ adjust: c.adjust + ADJUST.step })}>+</Button>
             </div>
           </div>
           {changed && <Button onClick={() => setChoices({ ...DEFAULTS, firstJobs: c.firstJobs })}>Go back to our assumptions</Button>}

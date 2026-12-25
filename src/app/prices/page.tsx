@@ -16,10 +16,10 @@ const day = (d: string) => { const [y, m, dd] = d.split("-"); return m ? new Dat
 
 const Status = ({ s }: { s: Price["status"] }) => <Badge ok={s === "sourced"} yes="Published" no="Unverified" />;
 const Sources = ({ of }: { of: Pick<Price, "sources" | "note"> }) => (
-  <div className="text-[0.95rem] text-muted"><p>{of.note}</p>{of.sources.length > 0 && <ul className="mt-1 space-y-1">{of.sources.map((q) => { const s = PRICES.sources[q.id]!; return <li key={q.id}><a className="underline" href={s.url} rel="noreferrer" target="_blank">{s.name}</a>, {day(s.date)}: {q.says}.</li>; })}</ul>}</div>
+  <div className="text-[0.95rem] text-muted"><p>{of.note}</p>{of.sources.length > 0 && <ul>{of.sources.map((q) => { const s = PRICES.sources[q.id]!; return <li key={q.id}><a className="flex min-h-12 w-fit max-w-full items-center leading-snug underline [overflow-wrap:anywhere]" href={s.url} rel="noreferrer" target="_blank">{s.name}</a>{day(s.date)}: {q.says}.</li>; })}</ul>}</div>
 );
 const pct = (f: Factor) => (f.low === f.high ? `${Math.round(f.low * 100)}%` : `${Math.round(f.low * 100)}% to ${Math.round(f.high * 100)}%`);
-const row = "grid gap-x-6 gap-y-1.5 py-4 md:grid-cols-2 md:items-baseline lg:grid-cols-[14rem_14rem_8rem_1fr]";
+const row = "grid grid-cols-[minmax(0,1fr)] gap-x-6 gap-y-1.5 py-4 md:grid-cols-2 md:items-baseline lg:grid-cols-[14rem_14rem_8rem_1fr]";
 
 export default function Page() {
   const extra: [string, string, Factor][] = [
@@ -39,7 +39,7 @@ export default function Page() {
           <p>These are {PRICES.base} prices, collected for {PRICES.label} and last checked on {day(PRICES.checked)}. The rough cost of a plan is what the plan needs, times these prices.</p>
           <p><strong>Published</strong> means we found the price in a dated list or guide. We read them as search extracts, and most come from building companies and websites that sell something. None is an official figure. <strong>Unverified</strong> means we worked it out from other figures, or set our own allowance.</p>
           <p>Whole-house figures online disagree even more. For a standard finish we found from {naira(120000)} to {naira(640000)} per m². Adding up the work lands in the upper half of that.</p>
-          <p>Are you a quantity surveyor or a builder? <a className="link" href={`${REPO}/blob/main/CONTRIBUTING.md#correct-a-price`}>Correct a price</a>. You do not need to write code.</p>
+          <p>Are you a quantity surveyor or a builder? <a className="link reach" href={`${REPO}/blob/main/CONTRIBUTING.md#correct-a-price`}>Correct a price</a>. You do not need to write code.</p>
         </div>
         {STAGE_INFO.map((s) => (
           <section key={s.key} aria-labelledby={s.key} className="mt-10">

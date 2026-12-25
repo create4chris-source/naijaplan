@@ -63,10 +63,10 @@ function Plots() {
     <section aria-labelledby="plots" className={`${WIDE} pb-24 pt-8 lg:grid lg:grid-cols-[1fr_1.35fr] lg:items-end lg:gap-16 lg:pb-36 lg:pt-32`}>
       <h2 id="plots" className="display lg:self-start">How big is your land?</h2>
       <div className="mt-10 lg:mt-0">
-        <ul className="flex items-end gap-2.5 sm:gap-4">
+        <ul className="flex items-end gap-2.5 max-[20rem]:flex-col max-[20rem]:items-stretch sm:gap-4">
           {PLOTS.map(([w, d]) => (
-            <li key={w + d} style={{ flex: `${w} 1 0` }} className="min-w-0">
-              <Link href={`/design/#from=${encodeBrief({ ...START, plot: { kind: "rect", width: w * FT, depth: d * FT, unit: "ft" } })}`} style={{ aspectRatio: `${w} / ${d}` }} className="press flex origin-bottom flex-col justify-between rounded-t-control bg-act p-2.5 text-[1.0625rem] font-bold leading-tight text-on-act no-underline hover:bg-act-lift sm:p-4 sm:text-2xl">
+            <li key={w + d} style={{ "--w": w } as CSSProperties} className="min-w-0 flex-[var(--w)_1_0] max-[20rem]:flex-none">
+              <Link href={`/design/#from=${encodeBrief({ ...START, plot: { kind: "rect", width: w * FT, depth: d * FT, unit: "ft" } })}`} style={{ "--shape": `${w} / ${d}` } as CSSProperties} className="press flex aspect-[var(--shape)] origin-bottom max-[20rem]:aspect-auto max-[20rem]:min-h-14 max-[20rem]:flex-row max-[20rem]:items-center flex-col justify-between rounded-t-control bg-act p-2.5 text-[1.0625rem] font-bold leading-tight text-on-act no-underline hover:bg-act-lift sm:p-4 sm:text-2xl">
                 <span>{w} x <span className="whitespace-nowrap">{d} ft</span></span><Icon name="next" />
               </Link>
             </li>
@@ -107,14 +107,14 @@ function Rules({ plan }: { plan: Plan }) {
       <div className={`${WIDE} lg:grid lg:grid-cols-[auto_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-24`}>
         <div className="lg:col-start-2">
           <h2 id="fits" className="display">Checked against the rules</h2>
-          <p className="mt-4 max-w-[28rem] text-[1.0625rem] text-muted lg:text-xl">The house stays inside the copper line. For Lagos, Ekiti and Anambra it comes from <Link href="/rules/" className="link">published rules</Link>. Anywhere else we start from Lagos figures, and you type in your own.</p>
+          <p className="mt-4 max-w-[28rem] text-[1.0625rem] text-muted lg:text-xl">The house stays inside the copper line. For Lagos, Ekiti and Anambra it comes from <Link href="/rules/" className="link reach">published rules</Link>. Anywhere else we start from Lagos figures, and you type in your own.</p>
         </div>
         <div className="site-view relative -mx-4 mt-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:mt-0 [&_.setback]:absolute [&_.setback]:inset-0 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full lg:[&_svg]:h-[88svh] lg:[&_svg]:min-h-[40rem] lg:[&_svg]:w-auto">
           <Sheet id="site" d={d} title="Site plan of the example house, with its setback line" />
           <div dangerouslySetInnerHTML={{ __html: line }} />
         </div>
         <ul className="checked mt-8 lg:col-start-2">
-          {SHOWN.map((id) => checks.find((c) => c.id === id)!).map((c) => <li key={c.id} className="flex items-center justify-between gap-4 border-b border-edge/40 py-3 text-[1.0625rem] font-semibold"><span>{c.label}</span><Chip ok={c.status === "pass"} /></li>)}
+          {SHOWN.map((id) => checks.find((c) => c.id === id)!).map((c) => <li key={c.id} className="flex items-center justify-between gap-4 max-[17rem]:flex-col max-[17rem]:items-start max-[17rem]:gap-2 border-b border-edge/40 py-3 text-[1.0625rem] font-semibold"><span>{c.label}</span><Chip ok={c.status === "pass"} /></li>)}
           <li className="nums pt-4 text-muted">{n.pass} pass, {plural(n.warning, "warning")}</li>
         </ul>
       </div>
@@ -133,7 +133,7 @@ function TakeAway({ plan }: { plan: Plan }) {
           <img src="/pdf-page.webp" alt="First page of the PDF: the site plan, plot details and safety notice" width={760} height={1075} loading="lazy" className="paper w-[86%] shadow-[0_30px_60px_-20px_rgb(5_11_22/0.9)]" />
           <figcaption className="absolute bottom-0 right-0 w-[82%] max-w-[23rem] rounded-sheet bg-hover p-4 shadow-[0_20px_40px_-16px_rgb(5_11_22/0.9)]">
             <p className="flex items-center gap-2 font-bold"><Icon name="chat" />PDF and WhatsApp link</p>
-            <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted">My house: {nb(`${houseText(sample)} on ${plotText(sample)}, ${sqm(facts(plan).builtUp)}`)}. See the plan: naijaplan.pages.dev<wbr />/design</p>
+            <p className="mt-1.5 text-[0.9375rem] leading-snug text-muted [overflow-wrap:anywhere]">My house: {nb(`${houseText(sample)} on ${plotText(sample)}, ${sqm(facts(plan).builtUp)}`)}. See the plan: naijaplan.pages.dev<wbr />/design</p>
           </figcaption>
         </figure>
         <div className="lg:col-start-2 lg:self-end lg:pb-20">
@@ -149,7 +149,7 @@ function Straight() {
   return (
     <section aria-labelledby="talk" className={`${WIDE} pb-8`}>
       <h2 id="talk" className="text-xl text-muted lg:text-2xl">Straight talk</h2>
-      <ul className="mt-5 space-y-5 text-[1.75rem] font-bold leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:mt-8 lg:space-y-6 lg:text-6xl">
+      <ul className="mt-5 space-y-5 text-[min(1.75rem,13vw)] font-bold leading-[1.12] tracking-[-0.03em] sm:text-4xl lg:mt-8 lg:space-y-6 lg:text-6xl">
         <li>No foundations or structure.</li>
         <li>No planning approval.</li>
         <li>No replacement for your architect.</li>

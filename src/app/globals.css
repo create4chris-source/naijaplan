@@ -3,6 +3,8 @@
 
 @theme {
   --font-sans: var(--font-jakarta), Arial, Helvetica, sans-serif;
+  /* 840 px, where Google's Material 3 guide puts two panes side by side. In rem, so large text keeps one. */
+  --breakpoint-two: 52.5rem;
   --radius-*: initial;
   --radius-control: 6px;
   --radius-sheet: 10px;
@@ -17,6 +19,14 @@
 /* Room for a panel beside the drawing: a wide screen, or a phone held sideways. */
 @custom-variant beside (@media (width >= 64rem) or ((orientation: landscape) and (height < 36rem)));
 @custom-variant not-beside (@media not ((width >= 64rem) or ((orientation: landscape) and (height < 36rem))));
+
+/* The plan with its buttons beside it: from 840 px, or on a phone held sideways, where a bar at the bottom would hide the drawing. */
+@custom-variant pane (@media (width >= 52.5rem) or ((orientation: landscape) and (width >= 40rem) and (height < 30rem)));
+@custom-variant not-pane (@media not ((width >= 52.5rem) or ((orientation: landscape) and (width >= 40rem) and (height < 30rem))));
+/* Room for two columns inside the main part. From 840 to 1023 px the side panel takes that room. */
+@custom-variant split (@media ((width >= 48rem) and (width < 52.5rem)) or (width >= 64rem));
+/* Very little height: a phone held sideways. */
+@custom-variant low (@media (orientation: landscape) and (height < 30rem));
 
 /* What a colour is for. Screens use these names, so one component works on the light tool and on the dark landing page. */
 @theme inline {
@@ -44,10 +54,11 @@
   html { color-scheme: light; background: var(--page); -webkit-text-size-adjust: 100%; scroll-padding-top: 1rem; }
   html:has([data-theme="dark"]) { color-scheme: dark; }
   /* Keep the focused field clear of the bar at the bottom on phones. */
-  @media (width < 64rem) { html:has(.dock) { scroll-padding-bottom: 8rem; } }
+  @media (width < 52.5rem) { html:has(.dock) { scroll-padding-bottom: 8rem; } }
+  @media (orientation: landscape) and (height < 30rem) { html:has(.dock) { scroll-padding-bottom: 5rem; } }
   body, [data-theme] { background: var(--page); color: var(--fg); }
   body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; caret-color: var(--act); -webkit-tap-highlight-color: transparent; }
-  h1, h2, h3, h4 { font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+  h1, h2, h3, h4 { font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; overflow-wrap: break-word; }
   p { text-wrap: pretty; }
   ::selection { background: var(--fg); color: var(--page); }
   :focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
@@ -63,6 +74,8 @@
 
 @layer components {
   .link { color: var(--act); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+  /* A link inside a sentence, with 48 px to tap. The space above and below does not move the lines. */
+  .reach { padding-block: 0.95rem; }
   .press { transition: transform 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, box-shadow 140ms ease; }
   /* Down fast, back a little slower. */
   .press:active:not(:disabled) { transform: scale(0.97); transition-duration: 90ms; }
@@ -149,7 +162,7 @@
   }
 
   /* ── The sections below it ── */
-  .display { font-size: clamp(2.5rem, 10.6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+  .display { font-size: clamp(min(2.5rem, 17vw), 10.6vw, 4.5rem); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
   .paper { background: var(--color-white); color: var(--color-ink); border-radius: var(--radius-sheet); }
   .pile > li { position: sticky; top: calc(0.75rem + var(--i) * 3.75rem); }
 

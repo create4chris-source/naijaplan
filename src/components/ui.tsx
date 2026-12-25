@@ -7,6 +7,12 @@ export function Button({ look = "plain", className = "", ...p }: ButtonHTMLAttri
   return <button type="button" {...p} className={buttonClass(look, className)} />;
 }
 
+/** Columns for a row of short choices: all in one row, or fewer when large text would not fit its longest word. */
+const columns = (labels: ReactNode[]) => {
+  const longest = Math.max(4, ...labels.flatMap((l) => (typeof l === "string" ? l.split(" ").map((w) => w.length) : []))), n = labels.length;
+  return `repeat(auto-fit, minmax(min(100%, max(${(longest * 0.6 + 0.5).toFixed(2)}rem, calc((100% - ${(n - 1) * 0.5}rem) / ${n} - 0.1px))), 1fr))`;
+};
+
 /** Radio buttons drawn as a row of blocks. Real inputs underneath, so arrow keys work. */
 export function Choice<T extends string | number>({ legend, name, value, options, onChange, cols, hint, big, bare }: {
   legend: ReactNode; name: string; value: T; options: { value: T; label: ReactNode; sub?: ReactNode; art?: ReactNode; disabled?: boolean }[]; onChange: (v: T) => void; cols?: string; hint?: ReactNode; big?: boolean; /** Keep the legend for screen readers only. */ bare?: boolean;
@@ -15,9 +21,9 @@ export function Choice<T extends string | number>({ legend, name, value, options
     <fieldset className="min-w-0">
       <legend className={bare ? "sr-only" : "mb-2.5 text-lg font-bold tracking-tight"}>{legend}</legend>
       {hint && <p className="-mt-1.5 mb-3 text-muted">{hint}</p>}
-      <div className={`grid gap-2 ${cols ?? ""}`} style={cols ? undefined : { gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <div className={`grid gap-2 ${cols ?? ""}`} style={cols ? undefined : { gridTemplateColumns: columns(options.map((o) => o.label)) }}>
         {options.map((o) => (
-          <label key={o.value} className={`press relative flex flex-col justify-center rounded-control px-2 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${big ? "min-h-18" : "min-h-14"} ${o.value === value ? "bg-fg text-page shadow-rest" : "bg-raised shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover"}`}>
+          <label key={o.value} className={`press relative flex flex-col justify-center rounded-control px-1 py-2 text-center has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-fg ${big ? "min-h-18" : "min-h-14"} ${o.value === value ? "bg-fg text-page shadow-rest" : "bg-raised shadow-[inset_0_0_0_1px_var(--edge)] hover:bg-hover"}`}>
             <input type="radio" className="absolute inset-0 cursor-pointer opacity-0" name={name} value={String(o.value)} checked={o.value === value} onChange={() => onChange(o.value)} />
             {o.art}
             <span className="font-semibold leading-tight">{o.label}</span>
@@ -51,14 +57,14 @@ export function Tile({ checked, onChange, label }: { checked: boolean; onChange:
 }
 
 export function Select({ id, value, onChange, children }: { id: string; value: string; onChange: (v: string) => void; children: ReactNode }) {
-  return <div className="relative"><select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-13 w-full appearance-none truncate rounded-control bg-raised pl-3 pr-11 font-semibold text-fg shadow-[inset_0_0_0_1px_var(--edge)]">{children}</select><span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center"><Icon name="down" /></span></div>;
+  return <div className="relative max-w-md"><select id={id} value={value} onChange={(e) => onChange(e.target.value)} className="min-h-13 w-full appearance-none truncate rounded-control bg-raised pl-3 pr-11 font-semibold text-fg shadow-[inset_0_0_0_1px_var(--edge)]">{children}</select><span className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center"><Icon name="down" /></span></div>;
 }
 
 /** Longer explanations, one tap away. */
 export function More({ label = "Why we ask", children, className = "" }: { label?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <details className={`text-[0.95rem] ${className}`}>
-      <summary className="inline-flex min-h-11 items-center gap-1 font-semibold text-muted underline decoration-1 underline-offset-4">{label}<span className="turn"><Icon name="down" size={18} /></span></summary>
+      <summary className="inline-flex min-h-12 items-center gap-1 font-semibold text-muted underline decoration-1 underline-offset-4">{label}<span className="turn"><Icon name="down" size={18} /></span></summary>
       <div className="max-w-prose space-y-2 pb-2">{children}</div>
     </details>
   );
