@@ -35,7 +35,7 @@ const wrong = (page: Page) => page.evaluate(() => {
 
 const small = (page: Page) => page.evaluate(() => {
   const out: string[] = [];
-  for (const e of document.querySelectorAll<HTMLElement>("a, button, summary, select, input")) {
+  for (const e of (document.querySelector("dialog[open]") ?? document).querySelectorAll<HTMLElement>("a, button, summary, select, input")) {
     const box = e.matches("input[type=radio], input[type=checkbox], input[type=file]") ? e.closest("label") ?? e : e, r = box.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.bottom < 0 || !box.checkVisibility({ visibilityProperty: true }) || e.getAttribute("href") === "#main") continue;
     if (r.height < 47.5 || r.width < 47.5) out.push(`"${(e.getAttribute("aria-label") ?? box.innerText).trim().slice(0, 30)}" ${Math.round(r.width)} x ${Math.round(r.height)}`);
@@ -64,6 +64,15 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await page.goto(`/design/#plan=${PLAN}`);
   await page.getByRole("link", { name: "Open plan 1" }).click();
   for (const t of TABS) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(t); }
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  await page.getByRole("button", { name: "Change this plan" }).click();
+  const editor = page.getByRole("dialog");
+  for (const m of ["Walls", "Doors", "Type"]) {
+    await editor.getByRole("button", { name: m, exact: true }).click();
+    await look(`editor, ${m}`);
+    expect((await editor.locator("[data-zoom]").boundingBox())!.height, `drawing in the editor, ${m}`).toBeGreaterThan(110);
+  }
+  await editor.getByRole("button", { name: "Done" }).click();
 }
 
 for (const [text, width] of [[20, 360], [24, 360], [24, 390], [32, 360], [32, 390], [16, 320]] as const) test(`everything fits with text at ${(text / 16) * 100}% on a ${width} px phone`, async ({ playwright, baseURL }) => {

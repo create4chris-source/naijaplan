@@ -74,7 +74,7 @@ export function Walls({ plan, level, setLevel, loose, setLoose, take, said, say,
   const stop = reach && !reach.out.plan ? reach.out.why : null;
   const step = (way: "in" | "out", label: string) => {
     const r = reach?.[way], dead = !r?.plan;
-    return <button type="button" aria-label={label} aria-disabled={dead} onClick={() => r && go(r)} className={`press grid size-12 shrink-0 touch-manipulation place-items-center rounded-control ${dead ? "text-line shadow-[inset_0_0_0_1px_var(--hairline)]" : "bg-fg text-page"}`}><Icon name={way === "out" ? "plus" : "minus"} /></button>;
+    return <button type="button" aria-label={label} aria-disabled={dead} onClick={() => r && go(r)} className={`press grid h-12 w-[48px] shrink-0 touch-manipulation place-items-center rounded-control ${dead ? "text-line shadow-[inset_0_0_0_1px_var(--hairline)]" : "bg-fg text-page"}`}><Icon name={way === "out" ? "plus" : "minus"} /></button>;
   };
   return (
     <>
@@ -92,11 +92,11 @@ export function Walls({ plan, level, setLevel, loose, setLoose, take, said, say,
         <Choice bare big legend="Wall to move" name={`${id}-w`} value={side ?? ""} onChange={(v) => choose({ ...pick, side: v as Side })}
           options={sides.map((x) => ({ value: x.side as string, label: `${SIDE_NAME[x.side]} wall`, sub: !x.beyond.length ? "Outside" : x.beyond.length > 2 ? `${x.beyond[0]!.name} and ${x.beyond.length - 1} more` : x.beyond.map((r) => r.name).join(", ") }))} />
         {side && room && (
-          <div className="flex items-center gap-2">
-            <label htmlFor={`${id}-n`} className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">{wide(side) ? "Width" : "Depth"}</span><span className="nums block text-[0.9375rem] text-muted">{nb(feet(now))}</span></label>
-            {step("in", `Make the ${wide(side) ? "width" : "depth"} smaller`)}
-            <span className="relative w-28 shrink-0"><input id={`${id}-n`} value={typed ?? now.toFixed(2)} name="size" spellCheck={false} inputMode="decimal" enterKeyHint="done" autoComplete="off" maxLength={12} onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="nums min-h-12 w-full rounded-control bg-raised px-2 pr-7 text-center text-lg font-semibold shadow-[inset_0_0_0_1px_var(--edge)]" /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted">m</span></span>
-            {step("out", `Make the ${wide(side) ? "width" : "depth"} larger`)}
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor={`${id}-n`} className="min-w-0 grow basis-[5.25rem] leading-tight"><span className="block font-semibold">{wide(side) ? "Width" : "Depth"}</span><span className="nums block text-[0.9375rem] text-muted">{nb(feet(now))}</span></label>
+            <div className="flex max-w-full items-center gap-2">{step("in", `Make the ${wide(side) ? "width" : "depth"} smaller`)}
+            <span className="relative w-28 min-w-0"><input id={`${id}-n`} value={typed ?? now.toFixed(2)} name="size" spellCheck={false} inputMode="decimal" enterKeyHint="done" autoComplete="off" maxLength={12} onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="nums min-h-12 w-full rounded-control bg-raised px-2 pr-7 text-center text-lg font-semibold shadow-[inset_0_0_0_1px_var(--edge)]" /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted">m</span></span>
+            {step("out", `Make the ${wide(side) ? "width" : "depth"} larger`)}</div>
           </div>
         )}
         {/* Always three lines tall, so the drawing above does not jump. */}

@@ -13,7 +13,7 @@ A layout check of the live site found four faults. All four are fixed on the bra
 | On a phone held sideways, the bottom bar hid half the drawing | The buttons sit beside the drawing on phones at least 640 px long |
 | Many controls 44 px high, and source links 19 px | 48 px or more on the screens the test opens |
 
-`tests/e2e/layout.spec.ts` opens the screens at nine window sizes and six text settings, and names anything cut, split or too small to tap. It does not open the wall and door editor.
+`tests/e2e/layout.spec.ts` opens the screens at nine window sizes and six text settings and in the wall and door editor, and names anything cut, split or too small to tap.
 
 | Check | Result |
 |---|---|
@@ -21,6 +21,7 @@ A layout check of the live site found four faults. All four are fixed on the bra
 | Unit tests | 253 of 253 |
 | Browser tests at 360, 390 and 1280 px | 141 of 141 |
 | axe scan of 19 screen and size pairs | No findings |
+| Text size on 13 phone screens at 360, 390, 412 and 430 px, live site against this branch | The same for all 5,904 matched pieces of text |
 
 Plans did not change, so `ENGINE_VERSION` stays at 4. Not tested: a real iPhone or Android phone.
 

@@ -54,7 +54,7 @@ export function Doors({ plan, level, setLevel, loose, setLoose, take, said, say,
     if (near && near.far < 0.9) choose(near.d.id); else say("Tap a door on the drawing, or pick one from the list.");
   };
   const flat = door?.axis === "x", ways = flat ? (["left", "right"] as const) : (["down", "up"] as const);
-  const step = (r: Slide | undefined, way: (typeof ways)[number]) => <button type="button" aria-label={`Move the door ${way}`} aria-disabled={!r?.plan} onClick={() => r && go(r)} className={`press grid size-12 shrink-0 touch-manipulation place-items-center rounded-control ${r?.plan ? "bg-fg text-page" : "text-line shadow-[inset_0_0_0_1px_var(--hairline)]"}`}><Icon name={({ left: "back", right: "next", down: "down", up: "up" } as const)[way]} /></button>;
+  const step = (r: Slide | undefined, way: (typeof ways)[number]) => <button type="button" aria-label={`Move the door ${way}`} aria-disabled={!r?.plan} onClick={() => r && go(r)} className={`press grid h-12 w-[48px] shrink-0 touch-manipulation place-items-center rounded-control ${r?.plan ? "bg-fg text-page" : "text-line shadow-[inset_0_0_0_1px_var(--hairline)]"}`}><Icon name={({ left: "back", right: "next", down: "down", up: "up" } as const)[way]} /></button>;
   const other = now && side.length > 1 ? side[(side.indexOf(now.side) + 1) % side.length]! : null, into = now && now.into !== null && door && !door.between.includes(null) ? door.between[now.into ? 0 : 1] : null;
   return (
     <>
@@ -70,14 +70,14 @@ export function Doors({ plan, level, setLevel, loose, setLoose, take, said, say,
         </div>
         {door && now && (
           <>
-            <div className="flex items-center gap-2">
-              <label htmlFor={`${id}-n`} className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">{flat ? "From left" : "From front"}<span className="sr-only"> wall</span></span><span className="nums block text-[0.9375rem] text-muted">{nb(feet(away))}</span></label>
-              {step(reach?.back, ways[0])}
-              <span className="relative w-28 shrink-0"><input id={`${id}-n`} value={typed ?? away.toFixed(2)} name="distance" spellCheck={false} inputMode="decimal" enterKeyHint="done" autoComplete="off" maxLength={12} onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="nums min-h-12 w-full rounded-control bg-raised px-2 pr-7 text-center text-lg font-semibold shadow-[inset_0_0_0_1px_var(--edge)]" /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted">m</span></span>
-              {step(reach?.on, ways[1])}
+            <div className="flex flex-wrap items-center gap-2">
+              <label htmlFor={`${id}-n`} className="min-w-0 grow basis-[5.25rem] leading-tight"><span className="block font-semibold">{flat ? "From left" : "From front"}<span className="sr-only"> wall</span></span><span className="nums block text-[0.9375rem] text-muted">{nb(feet(away))}</span></label>
+              <div className="flex max-w-full items-center gap-2">{step(reach?.back, ways[0])}
+              <span className="relative w-28 min-w-0"><input id={`${id}-n`} value={typed ?? away.toFixed(2)} name="distance" spellCheck={false} inputMode="decimal" enterKeyHint="done" autoComplete="off" maxLength={12} onFocus={(e) => e.target.select()} onChange={(e) => type(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} className="nums min-h-12 w-full rounded-control bg-raised px-2 pr-7 text-center text-lg font-semibold shadow-[inset_0_0_0_1px_var(--edge)]" /><span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-muted">m</span></span>
+              {step(reach?.on, ways[1])}</div>
             </div>
             {(now.hinge || other) && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">
                 {now.hinge && <Button onClick={() => go(placeDoor(plan, { ...now, hinge: now.hinge === "start" ? "end" : "start" }))} className="px-2">Swap hinge side</Button>}
                 {into && <Button onClick={() => go(placeDoor(plan, { ...now, into: now.into ? 0 : 1 }))} className="px-2">Open other way</Button>}
                 {other && <Button onClick={() => go(toWall(plan, level, door.id, other))} className="px-2">Put on {other} wall</Button>}

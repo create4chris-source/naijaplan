@@ -34,10 +34,11 @@ export function Bench({ plan, level: from, loose, setLoose, onChange, onDone }: 
   const panel: Panel = { plan, level, setLevel, loose, setLoose, take, undo: past.length ? undo : null, said, say, typed, type };
   return (
     <dialog ref={box} className="bench" aria-labelledby={`${id}-t`} onClose={() => onDone(plan !== first)}>
-      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] beside:grid-cols-[minmax(0,1fr)_24rem] beside:grid-rows-[auto_minmax(0,1fr)]">
-        <header className="flex items-center gap-1 border-b border-hairline px-3 py-1.5 max-[22.4rem]:px-2 beside:col-span-2 beside:px-6">
+      {/* With large text the parts do not fit on one screen, so the drawing keeps half of it and the rest scrolls. */}
+      <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto] max-[19rem]:grid-rows-[auto_55svh_auto] max-[19rem]:overflow-y-auto beside:grid-cols-[minmax(0,1fr)_min(24rem,55%)] beside:grid-rows-[auto_minmax(0,1fr)]">
+        <header className="flex items-center gap-1 border-b border-hairline px-3 py-1.5 max-[22.4rem]:px-2 max-[19rem]:sticky max-[19rem]:top-0 max-[19rem]:z-10 max-[19rem]:flex-wrap max-[19rem]:bg-raised beside:col-span-2 beside:px-6">
           <h2 id={`${id}-t`} className="sr-only">Change this plan</h2>
-          <Switch label="How to change it" value={mode} options={[{ id: "walls", label: "Walls" }, { id: "doors", label: "Doors" }, { id: "type", label: "Type" }]} onChange={(m) => { setMode(m); say(null); type(null); }} />
+          <div className="min-w-0 max-[19rem]:order-last max-[19rem]:basis-full"><Switch label="How to change it" value={mode} options={[{ id: "walls", label: "Walls" }, { id: "doors", label: "Doors" }, { id: "type", label: "Type" }]} onChange={(m) => { setMode(m); say(null); type(null); }} /></div>
           <span className="flex-1" />
           <Button look="quiet" onClick={undo} disabled={!past.length} className="px-3"><Icon name="undo" /><span className="max-[26rem]:sr-only">Undo</span></Button>
           <Button look="main" onClick={() => box.current?.close()}>Done</Button>
