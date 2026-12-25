@@ -11,7 +11,7 @@ import { check3d, checkForUpdate } from "@/lib/offline";
 import { planHash, shareUrl } from "@/lib/share";
 import { houseText, nb, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
 import { Button, More, Notice, Sheet } from "./ui";
-import { Safety } from "./Shell";
+import { Contact, Safety } from "./Shell";
 import { buttonClass } from "./buttons";
 import { Icon, type IconName } from "./icons";
 import { Viewer2D } from "./Viewer2D";
@@ -57,7 +57,7 @@ const STATUS: Record<Check["status"], { icon: IconName; label: string; look: str
   pass: { icon: "tick", label: "Pass", look: "bg-pass-tint text-pass" }, warning: { icon: "warn", label: "Warning", look: "bg-warning-tint text-warning" }, fail: { icon: "fail", label: "Fail", look: "bg-fail-tint text-fail" },
 };
 const Status = ({ of }: { of: Check["status"] }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-control px-2 py-1 text-[0.875rem] font-bold leading-none ${STATUS[of].look}`}><Icon name={STATUS[of].icon} size={16} />{STATUS[of].label}</span>;
-const RULE_WORD = { verified: "Verified figure", unverified: "Unverified figure", edited: "Figure you typed" };
+const RULE_WORD = { verified: "Verified figure", quoted: "Partly checked figure", unverified: "Unverified figure", edited: "Figure you typed" };
 const Source = ({ rule: r }: { rule: NonNullable<Check["rule"]> }) => <p>{r.source}. {r.note} Checked {r.checked}. {r.status !== "edited" && <a className="link break-all" href={r.url} rel="noreferrer" target="_blank">Open the source</a>}</p>;
 
 /** What needs attention comes first and in full. Passes are a short list that opens. */
@@ -82,6 +82,7 @@ function Checks({ plan }: { plan: Plan }) {
         return !!list.length && (
           <section key={g} className="mt-8">
             <h2 className="text-xl">{g === "planning" ? "Planning rules passed" : "Living in it, passed"}</h2>
+            {g === "planning" && list.some((c) => c.rule?.status === "quoted") && <p className="mt-1 text-warning"><strong>Partly checked.</strong> We read these figures as quotes from the regulation, not in the full document. Confirm them with the planning office.</p>}
             <ul className="mt-2 divide-y divide-hairline border-y border-hairline">
               {list.map((c) => (
                 <li key={c.id}>
@@ -244,6 +245,7 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
             <Facts rows={[["Built-up area", <>{sqm(f.builtUp)} ({sqft(f.builtUp)})</>], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`], [brief.plot.unit === "ft" ? "Plot in metres" : "Plot in feet", nb(plotOther(brief))], ["Rules", stateText(brief)], ["Rough building cost", <>{cost.range}<span className="block text-[0.875rem] font-normal text-muted">{cost.basis}</span></>]]} />
             {plan.notes.map((n) => <p key={n} className="mt-3 text-muted">{n}</p>)}
             {others && <div className="mt-4">{others}</div>}
+            <Contact className="mt-4" text={`Hello NaijaPlan. I have a question about this plan, or I found a mistake in it: ${url()}`}>Ask about this plan on WhatsApp</Contact>
           </section>
         </div>
       </div>

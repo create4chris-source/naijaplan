@@ -1,5 +1,5 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
-import { carsBesideHouse, rulesFor, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
+import { carsBesideHouse, published, rulesFor, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
 import { DRAIN_GAP, HABITABLE, homes, isBed, isRooms, type Plan, type Rect } from "./model";
 import { frontOf, clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { gapsTo, landArea } from "./plot";
@@ -30,11 +30,11 @@ export function actualSetbacks(p: Plan) {
 export function checkPlan(p: Plan): Check[] {
   const set: RuleSet = rulesFor(p.brief), out: Check[] = [], x = measure(p), main = mainBuilding(p), flats = p.brief.houseType === "flats", rooms1 = isRooms(p.brief), n = homes(p.brief);
   const place = p.brief.ruleSet.startsWith("other") ? set.label : "this area";
-  /** A rule check. Meeting a figure we could not verify is a warning, not a pass. */
+  /** A rule check. Meeting a figure that is only our assumption is a warning, not a pass. */
   const rule = (key: RuleKey | ExtraKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key, under?: string) => {
     const r = set.rules[key];
     if (!r) return;
-    const sure = r.status === "verified" && !edited;
+    const sure = published(r) && !edited;
     out.push({
       id, group: "planning", label, // A figure nobody has confirmed cannot fail a plan, only raise a question.
       status: under ? "fail" : !ok ? (sure || edited ? "fail" : "warning") : sure ? "pass" : "warning",
@@ -44,8 +44,8 @@ export function checkPlan(p: Plan): Check[] {
   };
   // The plan carries its own figures, and a project file can be changed by hand. So we compare them with ours, whoever says where they came from.
   const have = actualSetbacks(p), need = p.plot.kind === "quad" ? p.plot.margins : p.setbacks, t = 0.02;
-  /** A figure someone typed in can allow less than a rule we have confirmed. The plan then fails that rule, and says which. */
-  const tooLoose = (key: RuleKey, meets: boolean, fact: string, asks: string) => (meets || set.rules[key].status !== "verified" ? undefined
+  /** A figure someone typed in can allow less than a published rule. The plan then fails that rule, and says which. */
+  const tooLoose = (key: RuleKey, meets: boolean, fact: string, asks: string) => (meets || !published(set.rules[key]) ? undefined
     : `${fact} ${(set.regulation ?? "the regulations").replace(/^t/, "T")} ask for ${asks}. Go below that only if the planning office agrees in writing.`);
   const shop = p.buildings.find((b) => b.kind === "shop"), line = shop ? frontOf(main) : have.front;
   const same = (key: RuleKey, v: number) => Math.abs(set.rules[key].value - v) < 0.001;

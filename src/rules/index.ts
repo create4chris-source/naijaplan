@@ -87,16 +87,20 @@ export function sizeNeeds({ rules: r }: RuleSet): SizeNeeds {
     hall: r.minHallWidth?.value ?? 0, tread: r.minTread?.value ?? 0, ceiling: r.minCeiling.value,
   };
 }
+/** Does the figure come from a regulation, read in full or as a quote? If not, it is our assumption. */
+export const published = (r: Rule) => r.status !== "unverified";
+/** How sure we are of a figure, in words. */
+export const STATUS_WORD: Record<Rule["status"], string> = { verified: "Verified", quoted: "Partly checked", unverified: "Unverified" };
 /**
- * What the published rules ask for wherever the figures in use allow less, in words: ["6 m at the front"]. Only for rules we have
- * confirmed. An office can agree to less, so this never stops anyone. It makes sure they know.
+ * What the published rules ask for wherever the figures in use allow less, in words: ["6 m at the front"]. Only for rules that
+ * come from a regulation. An office can agree to less, so this never stops anyone. It makes sure they know.
  */
 export function belowPublished({ rules: r }: RuleSet, s: Setbacks, maxCoverage: number): string[] {
   const less = (a: number, b: number) => a < b - 0.001, wide = r.setbackSideWide ?? r.setbackSide, out: string[] = [];
-  if (r.setbackFront.status === "verified" && less(s.front, r.setbackFront.value)) out.push(`${r.setbackFront.value} m at the front`);
-  if (r.setbackRear.status === "verified" && less(s.rear, r.setbackRear.value)) out.push(`${r.setbackRear.value} m at the back`);
-  if (r.setbackSide.status === "verified" && !sidesMeet(r, s)) out.push(wide.value > r.setbackSide.value ? `${r.setbackSide.value} m on one side and ${wide.value} m on the other` : `${r.setbackSide.value} m at each side`);
-  if (r.maxCoverage.status === "verified" && less(r.maxCoverage.value, maxCoverage)) out.push(`${Math.round(r.maxCoverage.value * 100)}% coverage`);
+  if (published(r.setbackFront) && less(s.front, r.setbackFront.value)) out.push(`${r.setbackFront.value} m at the front`);
+  if (published(r.setbackRear) && less(s.rear, r.setbackRear.value)) out.push(`${r.setbackRear.value} m at the back`);
+  if (published(r.setbackSide) && !sidesMeet(r, s)) out.push(wide.value > r.setbackSide.value ? `${r.setbackSide.value} m on one side and ${wide.value} m on the other` : `${r.setbackSide.value} m at each side`);
+  if (published(r.maxCoverage) && less(r.maxCoverage.value, maxCoverage)) out.push(`${Math.round(r.maxCoverage.value * 100)}% coverage`);
   return out;
 }
 /** Where one side must be wider, it can be either side. */

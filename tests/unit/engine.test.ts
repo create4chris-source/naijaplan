@@ -96,6 +96,11 @@ describe("rules files", () => {
     const [p] = plans({ ruleSet: "other:Kano" });
     for (const c of checkPlan(p!)) if (c.rule && c.rule.status !== "verified") expect(c.status).not.toBe("pass");
   });
+  it("calls no Lagos figure verified until someone has read the full document", () => {
+    for (const id of ["lagos", "lagos-vi"]) for (const [k, r] of Object.entries(getRuleSet(id).rules)) expect(r.status, `${id} ${k}`).toBe(/quoted extracts/.test(r.source) ? "quoted" : "unverified");
+    const c = checkPlan(plans({ ruleSet: "lagos" })[0]!).find((q) => q.id === "setbackFront")!;
+    expect([c.status, c.rule!.status]).toEqual(["pass", "quoted"]);
+  });
   it("names the document behind every checked set", () => { for (const r of RULE_SETS) if (r.id !== "other") expect(r.regulation).toMatch(/regulations$/); });
   it.each([["ekiti", 0.5], ["ekiti-gra", 0.3]] as const)("%s draws to its own setbacks and coverage, and fails nothing", (ruleSet, cover) => {
     for (const o of [{ w: 50, d: 100 }, { w: 60, d: 120, houseType: "duplex", bedrooms: 4 }] as const) for (const p of plans({ ...o, ruleSet })) {

@@ -8,7 +8,7 @@
     "setbackFront": {
       "value": 9,
       "unit": "m",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -44,7 +44,7 @@
     "parkingPerDwelling": {
       "value": 2,
       "unit": "spaces",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -53,7 +53,7 @@
     "minHabitableArea": {
       "value": 10.8,
       "unit": "m2",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -62,7 +62,7 @@
     "minHabitableSide": {
       "value": 2.7,
       "unit": "m",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -71,7 +71,7 @@
     "minKitchenArea": {
       "value": 5.4,
       "unit": "m2",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -80,7 +80,7 @@
     "minCeiling": {
       "value": 2.7,
       "unit": "m",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -89,7 +89,7 @@
     "softLandscaping": {
       "value": 0.1,
       "unit": "ratio",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",
@@ -98,7 +98,7 @@
     "utilityGap": {
       "value": 3,
       "unit": "m",
-      "status": "verified",
+      "status": "quoted",
       "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)",
       "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf",
       "checked": "2026-12-23",

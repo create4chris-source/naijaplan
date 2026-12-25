@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { WHATSAPP } from "../../src/lib/contact";
 
 const CODE = "4_60x120ft_b_0_lagos_d4_3_2_5";
 let errors: string[] = [];
@@ -590,6 +591,28 @@ test("typed figures below the published rule are called out, on the form and on 
   await page.getByRole("link", { name: "Open plan 1" }).click();
   await page.getByRole("tab", { name: "Checks" }).click();
   await expect(page.getByText(/The 2019 Lagos regulations ask for at least 6\.00\sm/).filter({ visible: true }).first()).toBeVisible();
+});
+
+test("Lagos figures say they are partly checked, on the form, the plan and the rules page", async ({ page }) => {
+  await openPlan(page);
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByText(/We read these figures as quotes from the regulation/)).toBeVisible();
+  await page.goto("/rules/");
+  await expect(page.getByText("11 of 12 partly checked")).toBeVisible();
+  await expect(page.locator("details[open]").getByText("Verified", { exact: true })).toHaveCount(0);
+  await page.goto("/design/");
+  await expect(page.getByText("Partly checked: figures quoted from the 2019 Lagos regulations")).toBeVisible();
+});
+
+test("people can write to us on WhatsApp, about a plan or a rule", async ({ page }) => {
+  test.skip(!WHATSAPP, "no number set in src/lib/contact.ts");
+  const text = async (name: string) => { const href = await page.getByRole("link", { name }).getAttribute("href"); expect(href).toContain(`https://wa.me/${WHATSAPP}?text=`); return decodeURIComponent(href!.split("text=")[1]!); };
+  await page.goto("/");
+  expect(await text("Chat with us on WhatsApp")).toContain("Hello NaijaPlan");
+  await page.goto("/rules/");
+  expect(await text("Send us a correction on WhatsApp")).toContain("planning rules");
+  await openPlan(page);
+  expect(await text("Ask about this plan on WhatsApp")).toContain(`/design/#plan=${CODE}`);
 });
 
 test("one damaged saved plan does not lock away the others", async ({ page }) => {

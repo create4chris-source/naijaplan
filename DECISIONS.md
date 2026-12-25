@@ -19,7 +19,7 @@ Choices made while building v0.1, with the reason for each.
 | People pick room sizes from a short list, always as "at least" | Every size on the list has been drawn on a real plot, so nobody is offered one we cannot reach. Typing any number would give more failures than plans |
 | A plot under the state's smallest size is a warning, not a fail | Many older plots are smaller, and only the office can say if one can be built on |
 | Where a regulation contradicts itself, use the stricter figure and say so | Ekiti gives 30% and 50% coverage for GRAs. A plan that meets 30% meets both |
-| "Verified" for Lagos means we found the figure quoted from the 2019 regulation | The full PDF was blocked. The app and the docs both say this |
+| Lagos figures say "Partly checked", not "Verified" | We found them quoted from the 2019 regulation. The full PDF was blocked. They still pass and fail plans like a verified figure, because they do come from the regulation |
 | The house keeps to the setbacks. Parking, generator, tanks and soakaway may sit inside them | The Lagos extracts allow parking there. Users should still confirm the others |
 | Septic tank and soakaway are ticked at the start | Most streets have no public sewer, and leaving them out makes a site plan look roomier than it is |
 | North can be left as "not sure" | Many people will not know. The drawing then says "North not set" and sun is not judged |

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BEDS, FT, homes, isRooms, ROOMS_FEATURES, shopDepth, type Brief, type Feature } from "@/engine/model";
 import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
-import { belowPublished, effectiveRules, getRuleSet, rulesFor, sharedOn, STATE_OPTIONS } from "@/rules";
+import { belowPublished, effectiveRules, getRuleSet, published, rulesFor, sharedOn, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
 import { toHouse, toRooms } from "@/lib/retype";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, nb, plotOther, plotText, plural, stateText } from "@/lib/words";
@@ -78,12 +78,12 @@ function FourSides({ plot, set }: { plot: Four; set: (p: Four) => void }) {
 function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   // The figures for open sides. A shared side has no gap, but that is not a figure anyone typed.
   const rules = rulesFor(brief), now = effectiveRules({ ...brief, attached: undefined }), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
-  const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides, calm = sure && !edited, below = belowPublished(rules, s, now.maxCoverage);
+  const sure = all.every((r) => r.status === "verified"), quoted = !sure && all.every(published), edited = !!brief.ruleOverrides, calm = sure && !edited, below = belowPublished(rules, s, now.maxCoverage);
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
     <div className={`rounded-sheet p-4 ${calm ? "bg-raised shadow-rest" : "bg-warning-tint"}`}>
-      <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? `Figures from ${rules.regulation}` : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
+      <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? `Figures from ${rules.regulation}` : quoted ? `Partly checked: figures quoted from ${rules.regulation}` : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
       <p className="nums mt-2">Setbacks: {s.front} m front, {s.rear} m back, {brief.attached ? (brief.attached === "both" ? "none at the sides, where you share the walls" : `${effectiveRules(brief).setbacks[brief.attached === "left" ? "right" : "left"]} m on the ${brief.attached === "left" ? "right" : "left"}, none on the ${brief.attached}, where you share the wall`) : s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
       {calm ? <More label="What could change this" className="mt-1"><p>{rules.note}</p></More> : <p className="mt-1.5 text-[0.95rem]">{rules.note}</p>}
       {/* Always here, so it is read out when it appears. */}

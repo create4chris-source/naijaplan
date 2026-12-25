@@ -27,6 +27,7 @@ Prefer not to edit files? [Open an issue](https://github.com/create4chris-source
 ### What the words mean
 
 - `verified`: you have seen the figure in an official document and can link to it. Give the page number.
+- `quoted`: you have seen the figure quoted from an official document, but not in the document itself. The app shows it as "Partly checked".
 - `unverified`: anything else, including what "everybody knows". Please do not guess. An honest "unverified" is more use than a wrong "verified".
 - `checked`: the date you looked, written year-month-day.
 - `maxCoverage` is a fraction, so 60% is `0.6`.

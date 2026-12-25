@@ -4,7 +4,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 
 ## Medium
 
-1. **Lagos rules need a line-by-line check.** The figures come from quoted extracts of the 2019 regulation. A planner should compare them with the PDF and add page numbers.
+1. **Lagos rules need a line-by-line check.** The figures come from quoted extracts of the 2019 regulation. The app marks them "Partly checked". A planner should compare them with the PDF and add page numbers. Then change `quoted` to `verified` in `lagos.json` and `lagos-vi.json`.
 2. **Every state except Lagos, Ekiti and Anambra is unverified.** The app says so, but the numbers may be wrong.
 3. **Small plots get little choice.** Land 50 to 60 ft deep, and bungalows on land 45 ft wide, usually get one plan. In Lagos, plots of 25 x 100, 30 x 60, 30 x 100, 40 x 60 and 50 x 50 ft get no house that stands alone. Most of them get one that shares a side wall. 25 x 60 ft still gets nothing, and 50 x 50 ft only a 1-bedroom bungalow with no extras.
    **Shared walls are not confirmed by any rule.** The Ekiti and Anambra regulations say nothing about side setbacks for semi-detached or terrace homes, and we have not read the full Lagos text. A planner should tell us where they are allowed. The app warns on every such plan.
@@ -47,7 +47,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 35. On about 1 plot in 30 the septic tank or soakaway cannot stand 1.5 m from everything. The checks say so. Outside Anambra we have no figure from the state.
 36. We do not check Ekiti's rule that a front fence stands 0.9 m inside the boundary. Its rule of a toilet and bathroom in every 3 main rooms can be read in two ways. Below the looser reading the check fails, and between the two it warns.
 37. A project file can still be edited to carry other room names or remarks. The rule checks are worked out afresh, but the words are not. A PDF can be edited too, so neither proves anything.
-38. The only way to report a mistake is on GitHub, which most families do not use.
+38. The WhatsApp links show only when `src/lib/contact.ts` holds a number. Without one, the only way to report a mistake is on GitHub, which most families do not use.
 39. When a script file is lost on a weak network the page loads itself again. A choice made in the first moments, before the page works, cannot be lost, because the form is locked until then. We have only tested this with files we dropped ourselves.
 40. Flats come as two only, both with the same rooms. A block of four, or a small flat over a large one, is not possible yet.
 41. The upstairs flat has one way out. We found no fire rule for it in Lagos. A planner and the fire service have to say if that is enough.

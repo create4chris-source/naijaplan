@@ -5,7 +5,8 @@ import { EXTRA_KEYS, RULE_KEYS, type ExtraKey, type RuleKey } from "./index";
 export const RuleSchema = z.object({
   value: z.number().nonnegative(),
   unit: z.enum(["m", "m2", "ratio", "spaces", "toilets", "count"]),
-  status: z.enum(["verified", "unverified"]),
+  /** `quoted`: read as a quote from the document, not in the full text. It counts like a verified figure, but we say so. */
+  status: z.enum(["verified", "quoted", "unverified"]),
   source: z.string().min(3),
   url: z.url(),
   checked: z.iso.date(),
