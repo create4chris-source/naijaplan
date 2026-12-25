@@ -619,6 +619,17 @@ test("people can see who made this, and email about a plan or a rule", async ({ 
   await says("Ask about this plan by email", `/design/#plan=${CODE}`);
 });
 
+test("a plan link opened while the form is still starting is not lost", async ({ page }) => {
+  // The moment the framework arrives, which is after it has been given the address and before it writes that address back.
+  await page.addInitScript((code) => {
+    let next: unknown;
+    Object.defineProperty(window, "next", { configurable: true, get: () => next, set: (v) => { next = v; if (!location.hash) setTimeout(() => { location.hash = `plan=${code}`; }, 0); } });
+  }, CODE);
+  await page.goto("/design/");
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+  expect(page.url()).toContain(`#plan=${CODE}`);
+});
+
 test("one damaged saved plan does not lock away the others", async ({ page }) => {
   await openPlan(page);
   await page.getByRole("button", { name: /^Save/ }).filter({ visible: true }).first().click();
