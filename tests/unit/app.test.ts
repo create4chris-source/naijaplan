@@ -9,7 +9,7 @@ import type { Plan } from "@/engine/model";
 import { planPdf } from "@/export/document";
 import { readProjectFile, toFile } from "@/lib/projects";
 import { schedule } from "@/lib/schedule";
-import { decodeBrief, encodeBrief, normalise } from "@/lib/share";
+import { decodeBrief, encodeBrief, ENGINE_VERSION, normalise } from "@/lib/share";
 import { DISCLAIMER } from "@/lib/words";
 import { buildModel } from "@/three/build";
 import { brief } from "../briefs";
@@ -30,7 +30,7 @@ describe("share links", () => {
   });
   it.each(["", "1", "1_50x100ft", "1_50x100ft_b_n_lagos_b9_1_2_5", "1_0x100ft_b_n_lagos_b3_1_2_5", "1_50x100ft_b_720_lagos_b3_1_2_5", "1_50x100ft_b_n_<script>_b3_1_2_5", "1_9999x9999m_b_n_lagos_b3_1_2_5", "1_50x100ft_b_n_lagos_b3_1_2_5_NaNx3x3x3x60"])("refuse the damaged code %j", (c) => expect(decodeBrief(c)).toBeNull());
   it("still open after a state gets its own rules, and say the plan may differ", () => {
-    const old = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5")!, typed = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5_4x2x2x2x50")!;
+    const old = decodeBrief("1_50x100ft_b_n_other-Ekiti_b3_1_2_5")!, typed = decodeBrief(`${ENGINE_VERSION}_50x100ft_b_n_other-Ekiti_b3_1_2_5_4x2x2x2x50`)!;
     expect([old.brief.ruleSet, old.olderEngine]).toEqual(["ekiti", true]);
     expect(decodeBrief("1_50x100ft_b_n_other-Anambra_b3_1_2_5")!.brief.ruleSet).toBe("anambra");
     expect([typed.brief.ruleSet, typed.brief.ruleOverrides?.setbacks.front, typed.olderEngine]).toEqual(["ekiti", 4, false]);

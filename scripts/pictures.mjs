@@ -2,7 +2,7 @@
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-const base = process.env.BASE ?? "http://localhost:4173", code = "1_60x120ft_b_0_lagos_d4_3_2_5";
+const base = process.env.BASE ?? "http://localhost:4173", code = "2_60x120ft_b_0_lagos_d4_3_2_5";
 mkdirSync("docs/images", { recursive: true });
 const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 const phone = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };

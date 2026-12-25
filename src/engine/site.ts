@@ -1,6 +1,6 @@
 /** Places everything outside the house: parking, gate, generator, water and drainage. */
-import { EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
-import { centre, covered, gapBetween, grow, inside, nearest, overlaps } from "./geometry";
+import { DRAIN_GAP, EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
+import { centre, covered, drainGap, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
 
 type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
 export const BAY = { w: 2.5, h: 5 };
@@ -29,7 +29,16 @@ function sideBays(n: number, W: number, D: number, front: number, fits: (r: Rect
   return { bays: [...right, ...left], drives: [drive(right), drive(left)] };
 }
 
-export function placeSite(d: Draft, full = true, besideHouse = false): { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" } {
+type Placed = { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" };
+/** The septic tank and soakaway keep their distance first. Only when something else then has no place do they give way. */
+export function placeSite(d: Draft, full = true, besideHouse = false, drainRule = 0): Placed {
+  const s = place(d, full, besideHouse, true);
+  // Where the state has a rule for this, a layout that cannot keep to it is no layout.
+  if (drainRule) return !("fail" in s) && (drainGap({ ...d, site: s.items }) ?? drainRule) < drainRule - 0.005 ? { fail: "septic" } : s;
+  return "fail" in s && (s.fail === "septic" || s.fail === "borehole" || s.fail === "overheadTank") ? place(d, full, besideHouse, false) : s;
+}
+
+function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): Placed {
   const { width: W, depth: D } = d.plot;
   const has = (f: Feature) => d.brief.features.includes(f);
   const items: SiteItem[] = [];
@@ -121,11 +130,12 @@ export function placeSite(d: Draft, full = true, besideHouse = false): { items: 
   }
   if (has("septic")) {
     const baths = d.buildings.flatMap((b) => b.storeys[0]!.rooms.filter((r) => r.type === "bath" || r.type === "wc" || r.type === "kitchen").map((r) => centre(r.shape)));
+    const close = (q: Rect) => (apart ? 100 * Math.max(0, DRAIN_GAP - openAround(q, solids, d.plot)) : 0);
     const near = (q: Rect) => baths.reduce((t, b) => t + dist(q, b), 0) / Math.max(1, baths.length);
-    const s = best(1.4, 2.6, (q) => -near(q) * 0.5 + (inFront(q) ? -9 : 0) + centre(q).y * 0.25 + Math.min(1.5, toHouse(q)) * 2, 0.5);
+    const s = best(1.4, 2.6, (q) => -near(q) * 0.5 + (inFront(q) ? -9 : 0) + centre(q).y * 0.25 + Math.min(1.5, toHouse(q)) * 2 - close(q), 0.5);
     if (!s) return { fail: "septic" };
     items.push(item("septic", "septic", "Septic tank", s));
-    const k = best(1.8, 1.8, (q) => (inFront(q) ? -9 : 0) + centre(q).y * 0.35 - Math.max(0, gapBetween(q, s) - 1.5) * 0.4 + Math.min(1.5, toHouse(q)) * 2 - (gapBetween(q, s) < 0.6 ? 5 : 0), 0.5);
+    const k = best(1.8, 1.8, (q) => (inFront(q) ? -9 : 0) + centre(q).y * 0.35 - Math.max(0, gapBetween(q, s) - 1.5) * 0.4 + Math.min(1.5, toHouse(q)) * 2 - (gapBetween(q, s) < 0.6 ? 5 : 0) - close(q), 0.5);
     if (!k) return { fail: "septic" };
     items.push(item("soakaway", "soakaway", "Soakaway", k));
   }

@@ -106,8 +106,8 @@ function Rules({ plan }: { plan: Plan }) {
     <section aria-labelledby="fits" className="bg-raised py-20 lg:py-32">
       <div className={`${WIDE} lg:grid lg:grid-cols-[auto_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-24`}>
         <div className="lg:col-start-2">
-          <h2 id="fits" className="display">It fits the rules</h2>
-          <p className="mt-4 max-w-[28rem] text-[1.0625rem] text-muted lg:text-xl">The copper line is as far as you may build. We check each plan and <Link href="/rules/" className="link">show the source</Link>.</p>
+          <h2 id="fits" className="display">Checked against the rules</h2>
+          <p className="mt-4 max-w-[28rem] text-[1.0625rem] text-muted lg:text-xl">The house stays inside the copper line. For Lagos, Ekiti and Anambra it comes from <Link href="/rules/" className="link">published rules</Link>. Anywhere else we start from Lagos figures, and you type in your own.</p>
         </div>
         <div className="site-view relative -mx-4 mt-8 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:mt-0 [&_.setback]:absolute [&_.setback]:inset-0 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full lg:[&_svg]:h-[88svh] lg:[&_svg]:min-h-[40rem] lg:[&_svg]:w-auto">
           <Sheet id="site" d={d} title="Site plan of the example house, with its setback line" />

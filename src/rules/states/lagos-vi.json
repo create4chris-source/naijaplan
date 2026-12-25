@@ -3,7 +3,7 @@
   "state": "Lagos",
   "label": "Lagos: Victoria Island, Ikoyi, Lekki",
   "regulation": "the 2019 Lagos regulations",
-  "note": "These areas use an Approval Order. The regulation gives 9 m at the front and leaves the other air spaces and coverage to that Order, which we have not seen. Ask the LASPPPA district office.",
+  "note": "These areas use an Approval Order. The regulation gives 9 m at the front and leaves the other air spaces and coverage to that Order, which we have not seen. Ask the LASPPPA district office. We read the figures as quoted extracts, not in the full document.",
   "rules": {
     "setbackFront": {
       "value": 9,

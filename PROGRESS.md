@@ -2,6 +2,33 @@
 
 Last updated 25 December 2026.
 
+## An audit of the whole project
+
+We looked for ways a plan could seem better than it is, and fixed the ones below. On the branch `audit`, not merged yet.
+
+| What was wrong | What happens now |
+|---|---|
+| Anambra regulation 4(14) keeps septic tanks and soakaways 1.5 m from any building or fence. We had missed it, and 35 of 41 test plans broke it | None of 40 breaks it. In other states 126 of 183 plans were closer than 1.5 m, now 6, and those get a warning |
+| Someone could type a 0 m setback for Lagos and only get a warning that never named the 6 m rule | The check fails and names the rule. The form says so while they type |
+| A project file changed by hand could show loose setbacks as "verified" | Those figures show as typed in, and fail where they break a rule. A file with another plot size is refused |
+| One damaged saved plan stopped the Saved page from opening, and saving could drop plans it could not read | The others open as usual. Nothing is deleted unless the person asks |
+| The home page said every plan "fits the rules" | It says which three states have published rules, and that the rest start from Lagos figures |
+| Nothing warned about corner plots, drains and power lines | A note under the road question |
+| Prices could be years old with only a date to show it | From 6 months on, the cost tab and the PDF say how old they are |
+| Anambra asks for cross-ventilation in every main room. The app could say "pass" with some rooms on one side | A warning that names the rooms |
+| The PDF named one regulation for every figure from the same document | It lists them all |
+| No content security policy | Added, and the browser tests now run with it |
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Unit tests | 239 of 239 |
+| Browser tests at 360, 390 and 1280 px, with the live headers | 108 of 108 |
+| 300 random briefs, before and after | Outside Anambra all 193 that got plans have the same houses. In Anambra 38 of 40 do, and nobody lost their plans |
+| axe scan of the changed screens | No findings |
+
+The septic tank, soakaway, borehole and water tank can stand in new places, so `ENGINE_VERSION` is now 2 and old links say that the plan may differ.
+
 ## Land 50 ft deep, and a faster engine
 
 A 100 x 50 ft plot got no plan, and the app said it was too shallow for any house. A new shape, "Along the road", is one room deep. It gives that plot a bungalow with 1 to 3 bedrooms, and a 120 x 50 ft plot up to 4. A finer search also fits a 2-bedroom bungalow with a shared bathroom on 60 x 60 ft. When the land is too shallow for a duplex, the app now says so and offers a bungalow.

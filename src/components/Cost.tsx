@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import type { Plan } from "@/engine/model";
 import { ADJUST, DEFAULTS, estimate, NOT_A_QUOTE, notCounted, quantity, range, rateText, usualGround, type Choices } from "@/cost/estimate";
 import { firstJobs, phases, reach, reachText, readMoney, type Phase, type Reach } from "@/cost/phases";
-import { FINISH_INFO, FINISHES } from "@/cost/prices";
+import { FINISH_INFO, FINISHES, monthsOld, OLD_PRICES } from "@/cost/prices";
 import { setChoices, setMoney, useChoices, useMoney } from "@/lib/costChoices";
 import { Button, Choice, Notice, Tick } from "./ui";
 import { Icon, type IconName } from "./icons";
@@ -52,6 +52,7 @@ function Stage({ p, n, top, extra, has }: { p: Phase; n: number; top: number; ex
 }
 
 export function Cost({ plan }: { plan: Plan }) {
+  const [age] = useState(() => monthsOld(new Date()));
   const c = useChoices(), { e, ps } = useMemo(() => { const x = estimate(plan, c); return { e: x, ps: phases(plan, x) }; }, [plan, c]);
   const typed = useMoney(), money = readMoney(typed), far = money === null ? null : reach(ps, money), says = money === null ? null : reachText(ps, money), jobs = firstJobs(e);
   const bad = typed.trim() !== "" && money === null, inMillions = !bad && !/[a-z]/i.test(typed) && (money === null || money !== Number(typed.replace(/[₦,\s]/g, "")));
@@ -63,6 +64,7 @@ export function Cost({ plan }: { plan: Plan }) {
         <h2 id="cost-head" className="text-2xl">Rough building cost</h2>
         <p className="nums mt-1.5 text-[2.125rem] font-bold leading-tight tracking-tight" aria-live="polite" data-testid="cost-total">{range(e.total)}</p>
         <p className="nums mt-1 text-muted">{FINISH_INFO[c.finish].name} finish, {e.place}, at {e.priced} prices{c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. <button type="button" onClick={() => { const h = document.getElementById("assumed")!; h.focus({ preventScroll: true }); h.scrollIntoView(); }} className="link -my-3 py-3 md:hidden">Change this</button></p>
+        {age >= OLD_PRICES && <div className="mt-4"><Notice tone="warn" title={`These prices are ${age} months old`}><p>Building prices have probably gone up since {e.priced}. Raise every price below until it matches what you hear near you.</p></Notice></div>}
         <dl className="nums mt-4 divide-y divide-hairline border-y border-hairline">
           {[["The buildings", range(e.house)], ["Per m² of floor", range(e.perM2)], ["The compound", range(e.compound)]].map(([k, v]) => <div key={k} className="flex justify-between gap-4 py-2"><dt>{k}</dt><dd className="whitespace-nowrap font-semibold">{v}</dd></div>)}
         </dl>

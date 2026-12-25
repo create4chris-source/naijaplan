@@ -18,7 +18,7 @@ export type RuleKey = (typeof RULE_KEYS)[number];
 /** Rules only some states have. A state file may leave them out, and the app then says nothing about them. */
 export const EXTRA_KEYS = [
   "setbackSideWide", "parkingInFront", "minKitchenSide", "minHallWidth", "minTread", "minBathArea", "minWcArea",
-  "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea",
+  "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation",
 ] as const;
 export type ExtraKey = (typeof EXTRA_KEYS)[number];
 
@@ -67,5 +67,20 @@ export function sizeNeeds({ rules: r }: RuleSet): SizeNeeds {
     hall: r.minHallWidth?.value ?? 0, tread: r.minTread?.value ?? 0, ceiling: r.minCeiling.value,
   };
 }
+/**
+ * What the published rules ask for wherever the figures in use allow less, in words: ["6 m at the front"]. Only for rules we have
+ * confirmed. An office can agree to less, so this never stops anyone. It makes sure they know.
+ */
+export function belowPublished({ rules: r }: RuleSet, s: Setbacks, maxCoverage: number): string[] {
+  const less = (a: number, b: number) => a < b - 0.001, wide = r.setbackSideWide ?? r.setbackSide, out: string[] = [];
+  if (r.setbackFront.status === "verified" && less(s.front, r.setbackFront.value)) out.push(`${r.setbackFront.value} m at the front`);
+  if (r.setbackRear.status === "verified" && less(s.rear, r.setbackRear.value)) out.push(`${r.setbackRear.value} m at the back`);
+  if (r.setbackSide.status === "verified" && !sidesMeet(r, s)) out.push(wide.value > r.setbackSide.value ? `${r.setbackSide.value} m on one side and ${wide.value} m on the other` : `${r.setbackSide.value} m at each side`);
+  if (r.maxCoverage.status === "verified" && less(r.maxCoverage.value, maxCoverage)) out.push(`${Math.round(r.maxCoverage.value * 100)}% coverage`);
+  return out;
+}
+/** Where one side must be wider, it can be either side. */
+export const sidesMeet = (r: RuleSet["rules"], s: Pick<Setbacks, "left" | "right">, slack = 0.001) =>
+  Math.min(s.left, s.right) >= r.setbackSide.value - slack && Math.max(s.left, s.right) >= (r.setbackSideWide ?? r.setbackSide).value - slack;
 /** Some states do not count cars parked in front of the house. */
 export const carsBesideHouse = (set: RuleSet) => set.rules.parkingInFront?.value === 0;

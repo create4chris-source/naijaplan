@@ -8,7 +8,7 @@ const LABEL: Record<RuleKey | ExtraKey, string> = {
   setbackFront: "Front setback", setbackSide: "Side setback", setbackRear: "Rear setback", maxCoverage: "Most of the plot you may cover", parkingPerDwelling: "Parking for one home", minHabitableArea: "Smallest main room",
   minHabitableSide: "Shortest side of a main room", minKitchenArea: "Smallest kitchen", minCeiling: "Lowest ceiling", softLandscaping: "Kept for planting", utilityGap: "Gap from house to outbuildings", wellToSoakaway: "Borehole to soakaway",
   setbackSideWide: "Side setback, the wider side", parkingInFront: "Cars counted in front of the house", minKitchenSide: "Shortest side of a kitchen", minHallWidth: "Narrowest hall", minTread: "Depth of each stair", minBathArea: "Smallest bathroom", minWcArea: "Smallest toilet on its own",
-  minStoreArea: "Smallest store", minStoreSide: "Shortest side of a store", toiletsBungalow: "Toilets in a bungalow", toiletsDuplex: "Toilets in a duplex", minPlotArea: "Smallest plot for a home",
+  minStoreArea: "Smallest store", minStoreSide: "Shortest side of a store", toiletsBungalow: "Toilets in a bungalow", toiletsDuplex: "Toilets in a duplex", minPlotArea: "Smallest plot for a home", drainGap: "Septic tank and soakaway to buildings and fence", crossVentilation: "Main rooms with cross-ventilation",
 };
 const keysOf = (s: RuleSet) => [...RULE_KEYS, ...EXTRA_KEYS.filter((k) => s.rules[k])];
 const show = (r: Rule) => (r.unit === "ratio" ? `${Math.round(r.value * 100)}%` : r.unit === "m2" ? `${r.value} m²` : r.unit === "spaces" ? (r.value ? `${r.value} spaces` : "None") : r.unit === "toilets" ? `${r.value}` : `${r.value} m`);

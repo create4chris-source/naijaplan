@@ -160,10 +160,10 @@ function settleSite(plan: Plan, base: Plan): { plan: Plan } | { why: string } {
   const porch = (p: Plan) => JSON.stringify(mainBuilding(p).storeys[0]!.rooms.filter((r) => r.type === "porch").map((r) => r.shape));
   const doors = plan.buildings.flatMap((b) => b.storeys[0]!.doors.filter((d) => d.between.includes(null)).map((d): Rect => (d.axis === "x" ? { x: d.at.x - 0.6, y: d.at.y - 1.2, w: 1.2, h: 2.4 } : { x: d.at.x - 1.2, y: d.at.y - 0.6, w: 2.4, h: 1.2 })));
   const solid = (i: SiteItem) => !["path", "drive", "gate", "pedestrianGate"].includes(i.kind);
-  const bad = (p: Plan) => checkPlan(p).filter((c) => (c.id === "utilityGap" || c.id === "generator") && c.status !== "pass" && c.rule?.status !== "unverified").length;
+  const bad = (p: Plan) => checkPlan(p).filter((c) => (c.id === "utilityGap" || c.id === "generator" || c.id === "drainGap") && c.status !== "pass" && c.rule?.status !== "unverified").length;
   const fine = porch(plan) === porch(base) && !validatePlan(plan).some((v) => v.rule === "site") && !plan.site.some((i) => solid(i) && doors.some((d) => overlaps(d, i.shape))) && bad(plan) <= bad(base);
   if (fine) return { plan };
-  const site = placeSite(plan, true, carsBesideHouse(effectiveRules(plan.brief).set));
+  const site = placeSite(plan, true, carsBesideHouse(effectiveRules(plan.brief).set), effectiveRules(plan.brief).set.rules.drainGap?.value);
   return "fail" in site ? { why: `There would be no good place left for ${LOST[site.fail] ?? "everything outside"}.` } : { plan: { ...plan, site: site.items, notes: site.notes } };
 }
 

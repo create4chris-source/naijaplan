@@ -7,7 +7,7 @@ import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
 /** Raise this when a change to the engine changes the plans, so old links can say so. */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 const round = (n: number, dp = 2) => Math.round(n * 10 ** dp) / 10 ** dp;
 const slug = (v: string) => v.replace(":", "-").replace(/ /g, "+");

@@ -124,3 +124,6 @@ Choices made while building v0.1, with the reason for each.
 | A door keeps its distance from the corner of its room | It stays in place when a wall moves later |
 | Doors have their own part of the link, `&d=` | Links with moved walls stay as they were |
 | The wall jumps to its place with no animation | People tap many times in a row, and movement would slow them down |
+| A typed figure looser than a confirmed rule fails the check, even if the family has a reason | The office may agree to less, but the plan must not look as if it meets the regulation |
+| Septic tank and soakaway keep 1.5 m from buildings and the fence in every state | It is the one Nigerian figure we found. A must in Anambra, a strong wish elsewhere |
+| Saved plans we cannot read stay in storage | They may come from a newer version, and they belong to the person |

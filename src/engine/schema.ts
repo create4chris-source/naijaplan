@@ -3,6 +3,8 @@ import { z } from "zod";
 import { FEATURES, PLAN_VERSION, ROOM_TYPES, SITE_KINDS } from "./model";
 
 const num = z.number().finite();
+/** Words in a file someone may have changed. Long enough for all of ours, too short to take over the page. */
+const words = z.string().max(600), name = z.string().max(80);
 
 /** `kind` leaves room for polygon rooms and irregular plots (v0.4) without breaking saved files. */
 export const RectShape = z.object({ kind: z.literal("rect"), x: num, y: num, w: num.positive(), h: num.positive() });
@@ -10,7 +12,7 @@ export const RectShape = z.object({ kind: z.literal("rect"), x: num, y: num, w: 
 export const RoomSchema = z.object({
   id: z.string(),
   type: z.enum(ROOM_TYPES),
-  name: z.string(),
+  name,
   /** Wall centre lines, in plot coordinates. Clear sizes come from `clearRect`. */
   shape: RectShape,
   /** Bedroom this room belongs to, for en-suites and wardrobes. */
@@ -107,7 +109,7 @@ export const DoorMoveSchema = z.object({ level: z.number().int().min(0).max(3), 
 export const PlanSchema = z.object({
   version: z.literal(PLAN_VERSION),
   id: z.string(),
-  concept: z.object({ key: z.string(), name: z.string(), idea: z.string() }),
+  concept: z.object({ key: name, name, idea: words }),
   brief: BriefSchema,
   plot: z.object({ kind: z.literal("rect"), width: num.positive(), depth: num.positive() }),
   /** Compass bearing you face when you stand at the front door looking at the road. */
@@ -117,9 +119,9 @@ export const PlanSchema = z.object({
   buildings: z.array(BuildingSchema).min(1),
   site: z.array(SiteItemSchema),
   score: num,
-  bestFeature: z.string(),
-  compromise: z.string(),
-  notes: z.array(z.string()),
+  bestFeature: words,
+  compromise: words,
+  notes: z.array(words).max(40),
   /** Walls and doors the family moved, and the house as it was drawn before, so they can go back. */
   edits: z.object({
     moves: z.array(MoveSchema).max(200),

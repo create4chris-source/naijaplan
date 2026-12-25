@@ -88,4 +88,11 @@ export const buildable = (p: Pick<Plan, "plot" | "setbacks">): Rect => ({
 });
 /** Outline boxes of a storey to the outside wall face. */
 export const outerRects = (s: Storey) => covered(s).map((r) => grow(r.shape, EXT / 2));
+/** Smallest gap from the septic tank or the soakaway to any building or the fence. Null when the plan has neither. */
+export function drainGap(p: Pick<Plan, "plot" | "buildings" | "site">): number | null {
+  const drains = p.site.filter((i) => i.kind === "septic" || i.kind === "soakaway").map((i) => i.shape), solid = p.buildings.flatMap((b) => outerRects(b.storeys[0]!));
+  return drains.length ? Math.min(...drains.map((r) => openAround(r, solid, p.plot))) : null;
+}
+/** Open ground around something in the compound, up to the nearest building or the fence. */
+export const openAround = (r: Rect, solid: Rect[], plot: { width: number; depth: number }) => Math.min(nearest(r, solid), r.x, r.y, plot.width - r.x - r.w, plot.depth - r.y - r.h);
 export { EXT, INT };

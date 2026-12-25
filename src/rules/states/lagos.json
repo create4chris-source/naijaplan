@@ -3,7 +3,7 @@
   "state": "Lagos",
   "label": "Lagos (most areas)",
   "regulation": "the 2019 Lagos regulations",
-  "note": "Your area may have its own Operative Development Plan or Approval Order, which overrides these figures. Ask the LASPPPA district office.",
+  "note": "Your area may have its own Operative Development Plan or Approval Order, which overrides these figures. Ask the LASPPPA district office. We read the figures as quoted extracts, not in the full document.",
   "rules": {
     "setbackFront": { "value": 6, "unit": "m", "status": "verified", "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)", "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf", "checked": "2026-12-23", "note": "Not less than 6 m, including 900 mm of soft landscaping." },
     "setbackSide": { "value": 3, "unit": "m", "status": "verified", "source": "Lagos State Physical Planning Permit Regulations 2019 (read as quoted extracts, not the full PDF)", "url": "https://epp.lagosstate.gov.ng/regulations/REVISED_LASPPPA_REGULATION_2019_1.pdf", "checked": "2026-12-23", "note": "Air space for residential buildings: not less than 3 m." },

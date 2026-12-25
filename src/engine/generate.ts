@@ -165,7 +165,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
     buildings.push(bq);
   }
   const base = { plot: { kind: "rect" as const, width: brief.plot.width, depth: brief.plot.depth }, setbacks: f.rules.setbacks, brief, buildings };
-  const site = placeSite(base, withSite, carsBesideHouse(f.rules.set));
+  const site = placeSite(base, withSite, carsBesideHouse(f.rules.set), f.rules.set.rules.drainGap?.value);
   if ("fail" in site) return bad(`site:${site.fail}`);
   const info = conceptInfo(raw.concept);
   const plan: Plan = {

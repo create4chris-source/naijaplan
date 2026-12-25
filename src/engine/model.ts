@@ -48,6 +48,8 @@ export const r2 = (n: number) => Math.round(n * 100) / 100;
 export const EPS = 0.011;
 /** Sandcrete block walls: 9-inch (225 mm) outside, 6-inch (150 mm) inside. */
 export const EXT = 0.225;
+/** Septic tanks and soakaways keep this far from any building and the fence. The one Nigerian figure we found: Anambra regulations 2015, 4(14). */
+export const DRAIN_GAP = 1.5;
 export const INT = 0.15;
 
 export const HABITABLE: ReadonlySet<RoomType> = new Set<RoomType>(["living", "dining", "kitchen", "master", "bedroom", "study", "lounge", "prayer"]);

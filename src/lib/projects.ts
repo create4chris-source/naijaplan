@@ -8,22 +8,46 @@ const KEY = "naijaplan.projects.v1";
 /** Used when the browser blocks storage, so opening a file still works for this visit. */
 let memory: Project[] = [];
 
+const isRect = (s: unknown) => { const r = s as Record<string, unknown> | null | undefined; return !!r && [r.x, r.y, r.w, r.h].every(Number.isFinite); };
+const every = (x: unknown, ok: (v: never) => boolean) => Array.isArray(x) && x.every((v) => !!v && typeof v === "object" && ok(v as never));
+/** Enough of a check to list and draw a plan without breaking the page. Files from other people get the full one, in readProjectFile. */
+function readable(x: unknown): x is Project {
+  const p = x as Project | null, plan = p?.plan;
+  return !!p && typeof p.id === "string" && typeof p.name === "string" && !Number.isNaN(Date.parse(p.savedAt)) && plan?.version === 1 && !!plan.concept && !!plan.setbacks
+    && Number.isFinite(plan.brief?.plot?.width) && Number.isFinite(plan.brief.plot.depth) && typeof plan.brief.ruleSet === "string" && Array.isArray(plan.brief.features)
+    && Number.isFinite(plan.plot?.width) && Number.isFinite(plan.plot.depth) && every(plan.site, (i: { shape: unknown }) => isRect(i.shape)) && every(plan.buildings, () => true) && plan.buildings.length > 0
+    && plan.buildings.every((b) => Array.isArray(b.stairs) && every(b.storeys, (s: Project["plan"]["buildings"][0]["storeys"][0]) => every(s.rooms, (r: { shape: unknown }) => isRect(r.shape)) && s.rooms.length > 0
+      && every(s.walls, (w: { a: unknown; b: unknown; rooms: unknown }) => !!w.a && !!w.b && Array.isArray(w.rooms)) && every(s.doors, (d: { at: unknown; between: unknown }) => !!d.at && Array.isArray(d.between)) && every(s.windows, (w: { at: unknown }) => !!w.at)) && b.storeys.length > 0);
+}
+/** Everything in storage, sound or not. Throws when storage is blocked or is not a list. */
+function stored(): unknown[] {
+  const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+  if (!Array.isArray(x)) throw new Error("not a list");
+  return x;
+}
 export function listProjects(): Project[] {
   try {
-    const x: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    const stored = Array.isArray(x) ? (x as Project[]).filter((p) => p && typeof p.id === "string" && p.plan?.version === 1) : [];
-    return [...memory.filter((m) => !stored.some((s) => s.id === m.id)), ...stored];
+    const mine = stored().filter(readable);
+    return [...memory.filter((m) => !mine.some((s) => s.id === m.id)), ...mine];
   } catch { return memory; }
 }
+/** How many saved plans this version cannot read: damaged, or saved by a newer NaijaPlan. They stay in storage. */
+export function unreadable(): number {
+  let text: string | null = null;
+  try { text = localStorage.getItem(KEY); return stored().filter((x) => !readable(x)).length; } catch { return text ? 1 : 0; }
+}
+/** Only when the person asks. */
+export function dropUnreadable() { try { localStorage.setItem(KEY, JSON.stringify(listProjects())); memory = []; } catch { /* storage is blocked, so there is nothing to clear */ } }
+/** Changes the list and leaves alone what this version cannot read. */
+const write = (mine: Project[]) => localStorage.setItem(KEY, JSON.stringify([...mine, ...stored().filter((x) => !readable(x))]));
 /** Returns false when storage is full or blocked, so the project is only kept for this visit. Never drops an older one. */
 export function saveProject(p: Project): boolean {
-  const rest = listProjects().filter((x) => x.id !== p.id);
-  const next = [p, ...rest];
-  try { localStorage.setItem(KEY, JSON.stringify(next)); memory = memory.filter((x) => x.id !== p.id); return true; } catch { memory = [p, ...memory.filter((x) => x.id !== p.id)]; return false; }
+  const next = [p, ...listProjects().filter((x) => x.id !== p.id)];
+  try { write(next); memory = memory.filter((x) => x.id !== p.id); return true; } catch { memory = [p, ...memory.filter((x) => x.id !== p.id)]; return false; }
 }
 export function removeProject(id: string) {
   memory = memory.filter((x) => x.id !== id);
-  try { localStorage.setItem(KEY, JSON.stringify(listProjects().filter((x) => x.id !== id))); } catch { /* nothing was stored */ }
+  try { write(listProjects().filter((x) => x.id !== id)); } catch { /* nothing was stored */ }
 }
 export const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -39,6 +63,8 @@ export async function readProjectFile(text: string): Promise<{ ok: true; name: s
   const [{ PlanSchema }, { validatePlan }, { original }] = await Promise.all([import("@/engine/schema"), import("@/engine/validate"), import("@/engine/edit")]);
   const plan = PlanSchema.safeParse(f.plan);
   if (!plan.success) return { ok: false, why: "This project file is damaged, so we cannot open it. Ask for a fresh copy, or use the share link." };
+  const { plot, brief } = plan.data;
+  if (Math.abs(plot.width - brief.plot.width) > 0.02 || Math.abs(plot.depth - brief.plot.depth) > 0.02) return { ok: false, why: "This project file has been changed: the plan was drawn for another plot size. We did not open it." };
   let faults = 0;
   try { faults = validatePlan(plan.data).length + (plan.data.edits ? validatePlan(original(plan.data)).length : 0); } catch { faults = 1; }
   if (faults) return { ok: false, why: "This project file has been changed and the plan no longer works, so we did not open it." };

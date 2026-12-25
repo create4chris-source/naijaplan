@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FT, type Brief, type Feature } from "@/engine/model";
 import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
-import { effectiveRules, getRuleSet, STATE_OPTIONS } from "@/rules";
+import { belowPublished, effectiveRules, getRuleSet, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
@@ -37,7 +37,7 @@ function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id:
 
 function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   const rules = getRuleSet(brief.ruleSet), now = effectiveRules(brief), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
-  const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides, calm = sure && !edited;
+  const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides, calm = sure && !edited, below = belowPublished(rules, s, now.maxCoverage);
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
@@ -45,6 +45,8 @@ function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
       <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? `Figures from ${rules.regulation}` : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
       <p className="nums mt-2">Setbacks: {s.front} m front, {s.rear} m back, {s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
       {calm ? <More label="What could change this" className="mt-1"><p>{rules.note}</p></More> : <p className="mt-1.5 text-[0.95rem]">{rules.note}</p>}
+      {/* Always here, so it is read out when it appears. */}
+      <p role="status" className="font-semibold text-fail">{below.length > 0 && <span className="mt-2 block">Your figures allow more than {rules.regulation}, which ask for {below.join(", ")}. The plans will fail those checks. Use your figures only if the planning office agreed to them in writing.</span>}</p>
       <details open={edited || undefined}>
         <summary className="link inline-flex min-h-11 items-center">Change these figures</summary>
         <p className="mb-3">Got the real figures from your planning office or estate? Type them here.</p>
@@ -158,7 +160,10 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                 <More className="pl-10"><p>&quot;One plot&quot; is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.</p></More>
               </div>
             </div>
-            <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
+            <div>
+              <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
+              <More label="On a corner, or beside a drain or power line?" className="mt-1"><p>Pick the side your gate will be on. We know about one road only. A second road, a drain, a canal or a power line can push the house further back than we draw it. Ask the planning office how far, then type that distance under &quot;Change these figures&quot; below.</p></More>
+            </div>
             <div>
               <label htmlFor="north" className={LEGEND}>Where does the north arrow point?</label>
               <Select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(v) => set({ ...brief, northKnown: v !== "", north: Number(v || 0) })}>

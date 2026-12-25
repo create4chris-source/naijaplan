@@ -8,7 +8,7 @@ import type { Drawing } from "@/draw/list";
 import { effectiveRules } from "@/rules";
 import { DEFAULTS, estimate, NOT_A_QUOTE, notCounted, quantity, range, type Choices } from "@/cost/estimate";
 import { phases } from "@/cost/phases";
-import { FINISH_INFO } from "@/cost/prices";
+import { FINISH_INFO, monthsOld, OLD_PRICES } from "@/cost/prices";
 import { schedule, facts } from "@/lib/schedule";
 import { compass, DISCLAIMER, FEATURE_INFO, houseText, plotOther, plotText, plural, sqft, sqm, stateText } from "@/lib/words";
 import { shareUrl } from "@/lib/share";
@@ -18,6 +18,18 @@ import { Page, wrap, writePdf } from "./pdf";
 const W = 595.28, H = 841.89, M = 28, FOOT = 74;
 const INK = light.ink, SOFT = light.slate, RED = light.copperDeep, RULE = light.hair;
 const PT = 72 / 0.0254; // points in a real metre
+
+/** One line for each document behind the checks, naming every regulation we used from it. Figures someone typed in have no document. */
+export function sources(p: Plan): { text: string; url: string }[] {
+  const by = new Map<string, { base: string; parts: Set<string>; url: string; checked: string }>();
+  for (const { rule: r } of checkPlan(p)) if (r && r.status !== "edited") {
+    const [, base, part] = /^(.*?)(?:, (?:regulation|schedule) (.*))?$/.exec(r.source.replace(/\.$/, ""))!, key = `${r.url} ${base}`, had = by.get(key) ?? { base: base!, parts: new Set(), url: r.url, checked: r.checked };
+    if (part) had.parts.add(`${/, schedule /.test(r.source) ? "schedule " : ""}${part.replace(/, page .*/, "")}`);
+    if (r.checked > had.checked) had.checked = r.checked;
+    by.set(key, had);
+  }
+  return [...by.values()].map((x) => ({ url: x.url, text: `${x.base}${x.parts.size ? `, regulation${x.parts.size > 1 ? "s" : ""} ${[...x.parts].join(", ")}` : ""}. Checked ${x.checked}.` }));
+}
 const SCALES = [50, 75, 100, 125, 150, 200, 250, 300, 400, 500, 750, 1000];
 const TINT = { pass: status.pass, warning: status.warning, fail: status.fail };
 
@@ -94,7 +106,7 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     const e = estimate(p, o.cost ?? DEFAULTS), c = e.choices, xs = [M + 12, M + 330, W - M - 12];
     const need = (h: number) => { if (y - h < M + FOOT + 6) { g = sheet("Rough cost"); y = top - 8; } };
     g.text(xs[0]!, y, `Rough building cost: ${range(e.total)}`, 14, { bold: true });
-    y = g.para(xs[0]!, y - 15, W - 2 * M - 24, `${NOT_A_QUOTE}. ${FINISH_INFO[c.finish].name} finish, ${e.place}, at ${e.priced} prices${c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. ${e.ground === "wet" ? "Wet or sand-filled land" : "Firm, dry land"}. ${c.run === "builder" ? "Run by a builder" : "Workers hired by the family"}. The buildings come to about ${range(e.perM2)} for each m² of floor. Published prices disagree widely, so ask a quantity surveyor to price the real job.`, 8.6, { fill: SOFT }) - 6;
+    y = g.para(xs[0]!, y - 15, W - 2 * M - 24, `${NOT_A_QUOTE}. ${FINISH_INFO[c.finish].name} finish, ${e.place}, at ${e.priced} prices${c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. ${e.ground === "wet" ? "Wet or sand-filled land" : "Firm, dry land"}. ${c.run === "builder" ? "Run by a builder" : "Workers hired by the family"}. The buildings come to about ${range(e.perM2)} for each m² of floor. Published prices disagree widely, so ask a quantity surveyor to price the real job.${monthsOld(new Date()) >= OLD_PRICES ? ` These prices were ${monthsOld(new Date())} months old when this was made, so expect to pay more.` : ""}`, 8.6, { fill: SOFT }) - 6;
     const row = (a: string, b: string, v: string, bold = false) => { need(13); g.text(xs[0]!, y, a, 8.6, { bold }); if (b) g.text(xs[1]!, y, b, 8.6, { anchor: "end", fill: SOFT }); g.text(xs[2]!, y, v, 8.6, { anchor: "end", bold }); g.line(M + 8, y - 3.2, W - M - 8, y - 3.2, RULE, 0.35); y -= 11; };
     phases(p, e).forEach((s, i, all) => {
       // The total stays with the last stage.
@@ -149,11 +161,11 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
       ...(askedText(b) ? [`Smallest room sizes asked for: ${askedText(b)}.`] : []),
     ];
     for (const n of notes) { const h = wrap(n, W - 2 * M - 40, 8.6).length * 11 + 4; need(h); g.circleBullet(M + 16, y + 2.8); y = g.para(M + 26, y, W - 2 * M - 40, n, 8.6, { lead: 11 }) - 4; }
-    const seen = new Map(checkPlan(p).filter((c) => c.rule).map((c) => [c.rule!.url, c.rule!]));
-    y -= 8; need(20 + seen.size * 26);
+    const from = sources(p);
+    y -= 8; need(20 + from.length * 26);
     g.text(M + 12, y, "Where the figures come from", 10.5, { bold: true });
     y -= 14;
-    for (const r of seen.values()) { need(26); g.text(M + 12, y, `${r.source.replace(/\.$/, "")}. Checked ${r.checked}.`, 8); y -= 10; const w = g.text(M + 12, y, r.url, 7.4, { fill: SOFT }); g.link(M + 12, y - 2, w, 9, r.url); y -= 14; }
+    for (const r of from) { need(36); y = g.para(M + 12, y, W - 2 * M - 24, r.text, 8, { lead: 10 }); const w = g.text(M + 12, y, r.url, 7.4, { fill: SOFT }); g.link(M + 12, y - 2, w, 9, r.url); y -= 14; }
   }
 
   // Frame and title block, last, because each sheet shows the total.

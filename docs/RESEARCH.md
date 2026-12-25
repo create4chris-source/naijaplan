@@ -62,6 +62,8 @@ Source: [Anambra State Physical Planning Board (Building) Regulations 2015](http
 | Ceiling | Regulation 4(7), page 6: 3.048 m | verified. We draw 3.05 m |
 | Stairs | Regulation 4(9), page 6: at least 900 mm wide, rise up to 200 mm, tread at least 280 mm | verified. We draw 178 mm and 280 mm |
 | Halls | Regulation 4(11), page 6: 1.5 m | verified |
+| Septic tank and soakaway | Regulation 4(14), page 7: 1.5 m from any building or fence wall | verified |
+| Cross-ventilation | Regulation 4(1), page 5: in every main room. It does not say how to measure it | A warning when a room has windows on one side only |
 | Smallest plot | Regulation 13, page 13: 557 m² high density, 1,115 m² medium, 1,394 m² low | 557 m². A smaller plot gets a warning |
 
 Not checked by the app: window sizes, balcony width, distances from highways, power lines and streams, and the most homes allowed per hectare.
@@ -72,7 +74,9 @@ We found no figures we could quote for the FCT, and heard of regulations for Nig
 
 ### Borehole, septic tank and soakaway
 
-We found no Nigerian rule we could quote. These sources disagree, which is why the app shows a warning and never a pass:
+Septic tank and soakaway: Anambra regulation 4(14), page 7, says at least 1.5 m from any building or fence wall. We missed this at first and added it on 25 December 2026. Ekiti only asks for them on the block plan, regulation 2.
+
+For the distance to a borehole we found no Nigerian rule we could quote. These sources disagree, which is why the app shows a warning and never a pass:
 
 - [WEDC guide G023](https://wedc-knowledge.lboro.ac.uk/resources/booklets/G023-Latrine-pit-design-online.pdf), Loughborough University: 30 m between a pit and a water source as a general guide.
 - The Sphere handbook also uses 30 m. UNHCR guidance changes the distance with the soil.

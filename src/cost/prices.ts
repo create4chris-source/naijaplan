@@ -11,6 +11,12 @@ export type StageKey = (typeof S.STAGES)[number];
 
 /** Checked against the schema in tests, so the app does not pay for parsing at start-up. */
 export const PRICES = book as unknown as PriceBook;
+/** Building prices move fast. From this age on we say so beside every total. */
+export const OLD_PRICES = 6;
+export function monthsOld(now: Date): number {
+  const [y, m, d] = PRICES.checked.split("-").map(Number) as [number, number, number];
+  return Math.max(0, (now.getFullYear() - y) * 12 + now.getMonth() + 1 - m - (now.getDate() < d ? 1 : 0));
+}
 export const PRICE_KEYS = Object.keys(book.items) as PriceKey[];
 
 export const FINISHES = ["basic", "standard", "high"] as const;

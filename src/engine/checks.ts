@@ -1,7 +1,7 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
-import { carsBesideHouse, getRuleSet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
-import { HABITABLE, isBed, type Plan, type Rect } from "./model";
-import { clearArea, clearRect, coverage, covered, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
+import { carsBesideHouse, getRuleSet, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
+import { DRAIN_GAP, HABITABLE, isBed, type Plan, type Rect } from "./model";
+import { clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { measure } from "./score";
 import { tooSmall } from "./validate";
 import { askedRooms, askedText } from "./sizes";
@@ -16,7 +16,7 @@ export interface Check {
   rule?: { status: Rule["status"] | "edited"; source: string; url: string; checked: string; note: string };
 }
 
-const m = (n: number) => `${n.toFixed(2)} m`;
+const m = (n: number) => `${(Math.abs(n) < 0.005 ? 0 : n).toFixed(2)} m`;
 const list = (a: string[]) => (a.length < 2 ? (a[0] ?? "") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -33,26 +33,30 @@ export function checkPlan(p: Plan): Check[] {
   const set: RuleSet = getRuleSet(p.brief.ruleSet), out: Check[] = [], x = measure(p), main = mainBuilding(p);
   const place = p.brief.ruleSet.startsWith("other") ? set.label : "this area";
   /** A rule check. Meeting a figure we could not verify is a warning, not a pass. */
-  const rule = (key: RuleKey | ExtraKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key) => {
+  const rule = (key: RuleKey | ExtraKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key, under?: string) => {
     const r = set.rules[key];
     if (!r) return;
     const sure = r.status === "verified" && !edited;
     out.push({
       id, group: "planning", label, // A figure nobody has confirmed cannot fail a plan, only raise a question.
-      status: !ok ? (sure || edited ? "fail" : "warning") : sure ? "pass" : "warning",
-      line: sure ? (ok ? good : bad) : !ok ? `${bad} ${edited ? "" : `That figure is an assumption for ${place}.`}`.trim() : `${good} ${edited ? "You typed this figure in" : `This figure is an assumption for ${place}`}, so confirm it with the planning office.`,
-      rule: { status: edited ? "edited" : r.status, source: edited ? "Entered by you" : r.source, url: r.url, checked: r.checked, note: r.note },
+      status: under ? "fail" : !ok ? (sure || edited ? "fail" : "warning") : sure ? "pass" : "warning",
+      line: under ? under : sure ? (ok ? good : bad) : !ok ? `${bad} ${edited ? "" : `That figure is an assumption for ${place}.`}`.trim() : `${good} ${edited ? "This figure was typed in" : `This figure is an assumption for ${place}`}, so confirm it with the planning office.`,
+      rule: { status: edited ? "edited" : r.status, source: edited ? "Typed in by hand" : r.source, url: r.url, checked: r.checked, note: r.note },
     });
   };
-  const e = p.brief.ruleOverrides, have = actualSetbacks(p), need = p.setbacks, t = 0.02;
+  // The plan carries its own figures, and a project file can be changed by hand. So we compare them with ours, whoever says where they came from.
+  const have = actualSetbacks(p), need = p.setbacks, t = 0.02;
+  /** A figure someone typed in can allow less than a rule we have confirmed. The plan then fails that rule, and says which. */
+  const tooLoose = (key: RuleKey, meets: boolean, fact: string, asks: string) => (meets || set.rules[key].status !== "verified" ? undefined
+    : `${fact} ${(set.regulation ?? "the regulations").replace(/^t/, "T")} ask for ${asks}. Go below that only if the planning office agrees in writing.`);
   const same = (key: RuleKey, v: number) => Math.abs(set.rules[key].value - v) < 0.001;
   const wide = set.rules.setbackSideWide?.value ?? set.rules.setbackSide.value;
-  rule("setbackFront", "Front setback", have.front >= need.front - t, `The house starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !!e && !same("setbackFront", need.front));
+  rule("setbackFront", "Front setback", have.front >= need.front - t, `The house starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !same("setbackFront", need.front), "setbackFront", tooLoose("setbackFront", have.front >= set.rules.setbackFront.value - t, `The house starts ${m(have.front)} from the road boundary.`, `at least ${m(set.rules.setbackFront.value)}`));
   const side = Math.min(have.left - need.left, have.right - need.right) >= -t;
-  rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !!e && !(same("setbackSide", need.left) && Math.abs(wide - need.right) < 0.001));
-  rule("setbackRear", "Rear setback", have.rear >= need.rear - t, `${m(have.rear)} is left at the back. At least ${m(need.rear)} is needed.`, `Only ${m(have.rear)} at the back. At least ${m(need.rear)} is needed.`, !!e && !same("setbackRear", need.rear));
+  rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !(same("setbackSide", need.left) && Math.abs(wide - need.right) < 0.001), "setbackSide", tooLoose("setbackSide", sidesMeet(set.rules, have, t), `${m(have.left)} is left on the left and ${m(have.right)} on the right.`, wide > set.rules.setbackSide.value ? `at least ${m(set.rules.setbackSide.value)} on one side and ${m(wide)} on the other` : `at least ${m(wide)} on each side`));
+  rule("setbackRear", "Rear setback", have.rear >= need.rear - t, `${m(have.rear)} is left at the back. At least ${m(need.rear)} is needed.`, `Only ${m(have.rear)} at the back. At least ${m(need.rear)} is needed.`, !same("setbackRear", need.rear), "setbackRear", tooLoose("setbackRear", have.rear >= set.rules.setbackRear.value - t, `${m(have.rear)} is left at the back.`, `at least ${m(set.rules.setbackRear.value)}`));
   const c = coverage(p), pc = (n: number) => `${Math.round(n * 1000) / 10}%`;
-  rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !!e && !same("maxCoverage", p.maxCoverage));
+  rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !same("maxCoverage", p.maxCoverage), "maxCoverage", tooLoose("maxCoverage", c <= set.rules.maxCoverage.value + 1e-6, `Roofed buildings cover ${pc(c)} of the plot.`, `no more than ${pc(set.rules.maxCoverage.value)}`));
 
   const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= have.front - t)).length, wantCars = set.rules.parkingPerDwelling.value, where = beside ? " beside or behind the house" : "";
   rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m${where}. A home needs ${wantCars}.`, `${s(cars, "space")} drawn${where}, but a home needs ${wantCars}. Go back and add parking.`);
@@ -109,14 +113,21 @@ export function checkPlan(p: Plan): Check[] {
     });
   }
 
-  const add = (id: string, label: string, status: CheckStatus, line: string) => out.push({ id, group: "comfort", label, status, line });
+  const add = (id: string, label: string, status: CheckStatus, line: string, r?: Rule) => out.push({ id, group: r ? "planning" : "comfort", label, status, line, ...(r ? { rule: { status: r.status, source: r.source, url: r.url, checked: r.checked, note: r.note } } : {}) });
+  const drain = drainGap(p);
+  if (drain !== null) {
+    const own = x2.drainGap, ask = own?.value ?? DRAIN_GAP, ok = drain >= ask - 0.005, fact = ok ? `The septic tank and soakaway are at least ${m(drain)} from every building and the fence.` : `The septic tank or soakaway is only ${m(drain)} from a building or the fence.`;
+    add("drainGap", "Septic tank and soakaway", ok ? "pass" : own ? "fail" : "warning", ok ? fact : own ? `${fact} At least ${m(ask)} is needed.` : `${fact} We found no figure for ${place}, but Anambra's regulations ask for ${m(ask)}. Ask your engineer before you dig.`, own);
+  }
   const mine = askedRooms(p), ft = (n: number) => { const i = Math.floor(n / 0.0254 + 0.5); return `${Math.floor(i / 12)} ft${i % 12 ? ` ${i % 12} in` : ""}`; };
   if (mine.length) {
     const miss = mine.filter((r) => !r.ok);
     add("asked", "Sizes you asked for", miss.length ? "fail" : "pass", miss.length ? `${list(miss.map((r) => r.name))} came out smaller than you asked.` : `You asked for at least: ${askedText(p.brief)}. Drawn: ${mine.map((r) => `${r.name.toLowerCase()} ${ft(Math.min(r.w, r.h))} x ${ft(Math.max(r.w, r.h))}`).join(", ")}.`);
   }
   const total = x.crossVent.length + x.oneSided.length;
-  if (x.oneSided.length) add("air", "Cross-ventilation", x.oneSided.length > total / 2 ? "warning" : "pass", `${x.crossVent.length} of ${total} main rooms have windows on two sides. ${list(x.oneSided)} ${x.oneSided.length > 1 ? "rely" : "relies"} on an open door for a cross breeze.`);
+  // The rule does not say how a cross breeze is measured, and an open door gives some. So this asks, and does not fail the plan.
+  if (x.oneSided.length && x2.crossVentilation) add("air", "Cross-ventilation", "warning", `${x.crossVent.length} of ${total} main rooms have windows on two sides. The regulations ask for cross-ventilation in every main room, so ask the planning office about ${list(x.oneSided)}.`, x2.crossVentilation);
+  else if (x.oneSided.length) add("air", "Cross-ventilation", x.oneSided.length > total / 2 ? "warning" : "pass", `${x.crossVent.length} of ${total} main rooms have windows on two sides. ${list(x.oneSided)} ${x.oneSided.length > 1 ? "rely" : "relies"} on an open door for a cross breeze.`);
   else add("air", "Cross-ventilation", "pass", "The living room and every bedroom have windows on two sides.");
   if (!p.brief.northKnown) add("west", "West sun", "warning", "You have not set north, so we cannot tell which rooms get the hot afternoon sun.");
   else if (x.westBeds.length) add("west", "West sun", "warning", `${list(x.westBeds)} ${x.westBeds.length > 1 ? "face" : "faces"} west only. Shade the windows with deep hoods, fins or trees.`);

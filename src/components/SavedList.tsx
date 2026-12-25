@@ -5,23 +5,23 @@ import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { storeySheet } from "@/draw/storey";
 import { DRAW_FONT, toSvg } from "@/draw/svg";
 import type { Plan } from "@/engine/model";
-import { listProjects, newId, readProjectFile, removeProject, saveProject, type Project } from "@/lib/projects";
+import { dropUnreadable, listProjects, newId, readProjectFile, removeProject, saveProject, unreadable, type Project } from "@/lib/projects";
 import { houseText, plotText } from "@/lib/words";
 import { Compare } from "./Compare";
 import { Button, Notice, Sheet } from "./ui";
 import { buttonClass } from "./buttons";
 import { Icon } from "./icons";
 
-let version = 0, snap: { v: number; list: Project[] } | null = null;
+let version = 0, snap: { v: number; list: Project[]; lost: number } | null = null;
 const listeners = new Set<() => void>();
 const MOST = 3;
 const ROW = "press-tone flex min-w-0 flex-1 items-center gap-4 p-3 no-underline hover:bg-hover";
 const changed = () => { version++; listeners.forEach((f) => f()); };
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); if (!listeners.size) snap = null; }; };
-const read = () => { if (!snap || snap.v !== version) snap = { v: version, list: listProjects() }; return snap.list; };
+const read = () => { if (!snap || snap.v !== version) snap = { v: version, list: listProjects(), lost: unreadable() }; return snap; };
 
 export function SavedList() {
-  const list = useSyncExternalStore<Project[] | null>(subscribe, read, () => null), router = useRouter();
+  const all = useSyncExternalStore(subscribe, read, () => null), list = all?.list ?? null, lost = all?.lost ?? 0, router = useRouter();
   const [error, setError] = useState<string | null>(null), [gone, setGone] = useState<Project | null>(null), input = useRef<HTMLInputElement>(null);
   /** Null while the list is a list. An array of ids while plans are being ticked for comparison. */
   const [ticked, setTicked] = useState<string[] | null>(null), [show, setShow] = useState(false);
@@ -45,10 +45,11 @@ export function SavedList() {
         <Button className="max-sm:flex-1" onClick={() => input.current?.click()}><Icon name="folder" />Open a file</Button>
       </div>
       {error && <Notice tone="bad" role="alert" title="We could not open that file">{error}</Notice>}
+      {lost > 0 && <Notice tone="warn" title={lost === 1 ? "One saved plan cannot be opened" : `${lost} saved plans cannot be opened`}><p>{lost === 1 ? "It is" : "They are"} damaged, or saved by a newer NaijaPlan. Reload this page once to get the newest version. We have not deleted anything.</p><Button onClick={() => { if (window.confirm("Delete what cannot be opened? This cannot be undone.")) { dropUnreadable(); changed(); } }}>Delete {lost === 1 ? "it" : "them"}</Button></Notice>}
       {gone && <div role="status" className="toast flex items-center justify-between gap-3 rounded-sheet bg-fg py-1 pl-4 pr-1 text-page"><p className="min-w-0 truncate">Deleted {gone.name}.</p><button type="button" className="press min-h-12 px-4 font-bold underline underline-offset-4" onClick={() => { saveProject(gone); setGone(null); changed(); }}>Undo</button></div>}
       {/* Holds the space until the saved plans have been read, so the page does not jump. */}
       {list === null && <div aria-hidden="true" className="h-[8.5rem]" />}
-      {list?.length === 0 && <div className="flex min-h-[8.5rem] items-center gap-5 rounded-sheet bg-raised p-5 shadow-rest"><svg viewBox="0 0 120 150" aria-hidden="true" className="h-24 shrink-0 text-line" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="9 7"><path d="M10 10h100v130H10zM10 60h55M65 10v90M65 100h45" /></svg><div><p className="text-xl font-bold tracking-tight">Nothing saved yet</p><p className="mt-1 text-muted">Open any plan and press &quot;Save here&quot;.</p></div></div>}
+      {list?.length === 0 && !lost && <div className="flex min-h-[8.5rem] items-center gap-5 rounded-sheet bg-raised p-5 shadow-rest"><svg viewBox="0 0 120 150" aria-hidden="true" className="h-24 shrink-0 text-line" fill="none" stroke="currentColor" strokeWidth="4" strokeDasharray="9 7"><path d="M10 10h100v130H10zM10 60h55M65 10v90M65 100h45" /></svg><div><p className="text-xl font-bold tracking-tight">Nothing saved yet</p><p className="mt-1 text-muted">Open any plan and press &quot;Save here&quot;.</p></div></div>}
       {!!list && list.length > 1 && (
         <div className="flex min-h-12 items-center justify-between gap-3">
           <p className="text-muted" aria-live="polite">{!ticked ? `${list.length} plans` : chosen.length < 2 ? "Tick two or three plans" : full ? "Three ticked, the most that fit" : "Two ticked"}</p>
