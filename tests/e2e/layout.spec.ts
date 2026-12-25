@@ -51,6 +51,15 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
     if (i === "your land") await page.getByRole("radio", { name: /Another size/ }).check({ force: true });
     await expect(page.locator(".first-form, form").first()).toBeVisible();
     await look(i);
+    if (i === "your land") {
+      await page.getByRole("radio", { name: /sides differ/ }).check({ force: true });
+      await page.getByRole("radio", { name: "Neither" }).check({ force: true });
+      await look("uneven land");
+      await page.locator("#plot-x").fill("160");
+      await expect(page.getByText("These four sides cannot meet")).toBeVisible();
+      await look("sides that cannot meet");
+      await page.locator("#plot-x").fill("112");
+    }
     if (next) await page.getByRole("button", { name: next }).click();
   }
   await page.goto(`/design/#plan=${PLAN}`);

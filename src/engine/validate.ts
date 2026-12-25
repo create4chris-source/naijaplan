@@ -4,6 +4,7 @@
  */
 import { EPS, EXT, HABITABLE, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
 import { blankWalls, buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength, type Blank } from "./geometry";
+import { gapsTo, toFence } from "./plot";
 import { swingRect } from "./realise";
 import { sizeNeeds, type RuleSet } from "@/rules";
 
@@ -101,14 +102,25 @@ export function tooSmall(p: Plan, set: RuleSet): { name: string; why: "room" | "
   return out;
 }
 
+/** The boundary this box stands too close to, furthest over first. */
+export function crossing(box: Rect, plot: Extract<Plan["plot"], { kind: "quad" }>): keyof Plan["setbacks"] | null {
+  const gap = gapsTo(box, plot), short = (k: keyof typeof gap) => plot.margins[k] - gap[k];
+  const worst = (Object.keys(gap) as (keyof typeof gap)[]).sort((a, b) => short(b) - short(a))[0]!;
+  return short(worst) > 0.02 ? worst : null;
+}
+
 export function validatePlan(p: Plan): Violation[] {
   const out: Violation[] = [];
   const fail = (rule: string, detail: string) => out.push({ rule, detail });
   const zone = buildable(p);
   for (const b of p.buildings) {
     for (const s of b.storeys) {
-      checkStorey(s, b.kind === "bq", blankWalls(p.plot.width, p.setbacks), out);
-      for (const r of covered(s)) if (!inside(grow(r.shape, OPEN_AIR.has(r.type) ? 0 : EXT / 2), zone, 0.02)) fail("setback", `${r.name} crosses a setback`);
+      checkStorey(s, b.kind === "bq", blankWalls(p.plot, p.setbacks), out);
+      for (const r of covered(s)) {
+        const box = grow(r.shape, OPEN_AIR.has(r.type) ? 0 : EXT / 2);
+        // On land with slanted sides the true boundaries count, not the square-cornered part of it.
+        if (p.plot.kind === "quad" ? crossing(box, p.plot) : !inside(box, zone, 0.02)) fail("setback", `${r.name} crosses a setback`);
+      }
     }
     const { edges, rooms } = graph(b);
     const all = reach(edges, () => false, () => true);
@@ -157,13 +169,13 @@ export function validatePlan(p: Plan): Violation[] {
     for (const x of covered(a.storeys[0]!)) for (const y of covered(b.storeys[0]!)) if (gapBetween(grow(x.shape, EXT / 2), grow(y.shape, EXT / 2)) < 3 - 0.02) { fail("bq-gap", "Boys' quarters too close to the house"); break; }
   }
   if (coverage(p) > p.maxCoverage + 1e-6) fail("coverage", "Covers too much of the plot");
-  const plot = { x: 0, y: 0, w: p.plot.width, h: p.plot.depth };
   const solid = p.site.filter((i) => !["path", "drive", "gate", "pedestrianGate"].includes(i.kind));
   for (const i of solid) {
-    if (!inside(i.shape, plot)) fail("site", `${i.name} is outside the plot`);
+    if (toFence(i.shape, p.plot) < -EPS) fail("site", `${i.name} is outside the plot`);
     for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `${i.name} overlaps the ${r.name}`);
     for (const j of solid) if (i.id < j.id && overlaps(i.shape, j.shape)) fail("site", `${i.name} overlaps ${j.name}`);
   }
+  if (p.plot.kind === "quad") for (const i of p.site) if ((i.kind === "path" || i.kind === "drive") && toFence(i.shape, p.plot) < -EPS) fail("site", `The ${i.name.toLowerCase()} leaves the plot`);
   for (const i of p.site) if (i.kind === "drive") for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `The drive runs into the ${r.name}`);
   const want = p.site.filter((i) => i.kind === "parking").length;
   if (want < p.brief.parking) fail("brief", `Only ${want} parking spaces`);

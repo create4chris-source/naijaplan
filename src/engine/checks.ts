@@ -2,6 +2,7 @@
 import { carsBesideHouse, getRuleSet, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
 import { DRAIN_GAP, HABITABLE, isBed, type Plan, type Rect } from "./model";
 import { clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
+import { gapsTo, landArea } from "./plot";
 import { measure } from "./score";
 import { tooSmall } from "./validate";
 import { askedRooms, askedText } from "./sizes";
@@ -23,10 +24,8 @@ const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : 
 /** Smallest distance from the outside face of any building to each boundary. */
 export function actualSetbacks(p: Plan) {
   const outer = p.buildings.flatMap((b) => covered(b.storeys[0]!).map((r): Rect => (r.type === "porch" ? r.shape : grow(r.shape, EXT / 2))));
-  return {
-    front: Math.min(...outer.map((r) => r.y)), rear: p.plot.depth - Math.max(...outer.map((r) => r.y + r.h)),
-    left: Math.min(...outer.map((r) => r.x)), right: p.plot.width - Math.max(...outer.map((r) => r.x + r.w)),
-  };
+  const gaps = outer.map((r) => gapsTo(r, p.plot)), least = (k: keyof Plan["setbacks"]) => Math.min(...gaps.map((g) => g[k]));
+  return { front: least("front"), rear: least("rear"), left: least("left"), right: least("right") };
 }
 
 export function checkPlan(p: Plan): Check[] {
@@ -45,7 +44,7 @@ export function checkPlan(p: Plan): Check[] {
     });
   };
   // The plan carries its own figures, and a project file can be changed by hand. So we compare them with ours, whoever says where they came from.
-  const have = actualSetbacks(p), need = p.setbacks, t = 0.02;
+  const have = actualSetbacks(p), need = p.plot.kind === "quad" ? p.plot.margins : p.setbacks, t = 0.02;
   /** A figure someone typed in can allow less than a rule we have confirmed. The plan then fails that rule, and says which. */
   const tooLoose = (key: RuleKey, meets: boolean, fact: string, asks: string) => (meets || set.rules[key].status !== "verified" ? undefined
     : `${fact} ${(set.regulation ?? "the regulations").replace(/^t/, "T")} ask for ${asks}. Go below that only if the planning office agrees in writing.`);
@@ -100,7 +99,7 @@ export function checkPlan(p: Plan): Check[] {
   }
   const ceil = Math.min(...main.storeys.map((st) => st.ceiling)), cn = set.rules.minCeiling.value;
   rule("minCeiling", "Ceiling height", ceil >= cn - 1e-6, `Ceilings are drawn at ${m(ceil)}. At least ${m(cn)} is needed.`, `Ceilings are ${m(ceil)}, under ${m(cn)}.`);
-  const plot = p.plot.width * p.plot.depth, mp = set.rules.minPlotArea;
+  const plot = landArea(p.plot), mp = set.rules.minPlotArea;
   if (mp) {
     const big = plot >= mp.value - 1;
     rule("minPlotArea", "Plot size", big, `Your plot is ${Math.round(plot)} m². The smallest home plot in the regulations is ${mp.value} m².`, `Your plot is ${Math.round(plot)} m², and the smallest home plot in the regulations is ${mp.value} m². Many older plots are smaller, so ask the planning office if yours can be built on.`);

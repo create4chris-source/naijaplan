@@ -6,6 +6,7 @@
 import { EXT, OPEN_AIR, type Plan, type Rect, type Storey, type Wall } from "@/engine/model";
 import { covered, grow, ROOF, wallAxis, wallLength } from "@/engine/geometry";
 import { sharedOn } from "@/rules";
+import type { Pt } from "@/engine/plot";
 
 export type Material = "wall" | "inner" | "floor" | "wet" | "paving" | "grass" | "court" | "road" | "glass" | "frame" | "door" | "step" | "roof" | "fascia" | "tank" | "earth" | "metal" | "fence" | "car"
   | "timber" | "fabric" | "cushion" | "linen" | "cover" | "worktop" | "unit" | "ceramic" | "steel" | "screen" | "rug";
@@ -20,6 +21,14 @@ const EAVES = ROOF.eaves;
 
 /** A box from plan rectangles: x, y are plot coordinates, z0 to z1 is height. */
 export const box = (m: Material, r: Rect, z0: number, z1: number): Box => ({ m, x: r.x + r.w / 2, y: (z0 + z1) / 2, z: -(r.y + r.h / 2), w: r.w, h: z1 - z0, d: r.h });
+
+/** A solid with any flat outline, corners given anticlockwise in plan. For land and fences that are not square. */
+export function slab(m: Material, pts: Pt[], z0: number, z1: number): Mesh {
+  const v = (p: Pt, h: number) => [p.x, h, -p.y], out: number[][] = [];
+  for (let i = 1; i + 1 < pts.length; i++) out.push(v(pts[0]!, z1), v(pts[i]!, z1), v(pts[i + 1]!, z1));
+  pts.forEach((a, i) => { const b = pts[(i + 1) % pts.length]!; out.push(v(a, z0), v(b, z0), v(b, z1), v(a, z0), v(b, z1), v(a, z1)); });
+  return { m, positions: out.flat() };
+}
 
 interface Hole { c: number; w: number; sill: number; head: number; kind: "door" | "window" | "opening" | "sliding" }
 
@@ -110,13 +119,19 @@ function roofOver(rects: Rect[], z: number, hideUnder: Rect[] = [], shut?: Shut)
 export function buildModel(p: Plan): Model {
   const layers: Layer[] = [], W = p.plot.width, D = p.plot.depth;
   const site: Layer = { key: "site", kind: "site", level: 0, building: "site", boxes: [], meshes: [], labels: [] };
-  site.boxes.push(box("grass", { x: 0, y: 0, w: W, h: D }, -0.3, -0.12), box("road", { x: -4, y: -7, w: W + 8, h: 6.4 }, -0.3, -0.16));
+  const quad = p.plot.kind === "quad" ? p.plot.corners : null, [x0, x1] = quad ? [quad[0]!.x, quad[1]!.x] : [0, W];
+  if (quad) site.meshes.push(slab("grass", quad, -0.3, -0.12)); else site.boxes.push(box("grass", { x: 0, y: 0, w: W, h: D }, -0.3, -0.12));
+  site.boxes.push(box("road", { x: -4, y: -7, w: W + 8, h: 6.4 }, -0.3, -0.16));
   const gates = p.site.filter((i) => i.kind === "gate" || i.kind === "pedestrianGate").map((i) => i.shape).sort((a, b) => a.x - b.x);
   const fence = (r: Rect) => site.boxes.push(box("fence", r, -0.12, 1.75));
-  fence({ x: -0.15, y: 0, w: 0.15, h: D }); fence({ x: W, y: 0, w: 0.15, h: D }); fence({ x: -0.15, y: D, w: W + 0.3, h: 0.15 });
-  let from = -0.15;
+  if (quad) for (let i = 1; i < 4; i++) {
+    // Each length stands outside the line and runs on a little, so the corners meet.
+    const a = quad[i]!, b = quad[(i + 1) % 4]!, d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, on = (q: Pt, run: number, out: number) => ({ x: q.x + ux * run + uy * out, y: q.y + uy * run - ux * out });
+    site.meshes.push(slab("fence", [on(a, i > 1 ? -0.1 : 0, 0.15), on(b, i < 3 ? 0.1 : 0, 0.15), on(b, i < 3 ? 0.1 : 0, 0), on(a, i > 1 ? -0.1 : 0, 0)], -0.12, 1.75));
+  } else { fence({ x: -0.15, y: 0, w: 0.15, h: D }); fence({ x: W, y: 0, w: 0.15, h: D }); fence({ x: -0.15, y: D, w: W + 0.3, h: 0.15 }); }
+  let from = x0 - 0.15;
   for (const g of gates) { if (g.x > from + 0.02) fence({ x: from, y: -0.15, w: g.x - from, h: 0.15 }); from = Math.max(from, g.x + g.w); }
-  if (from < W) fence({ x: from, y: -0.15, w: W + 0.15 - from, h: 0.15 });
+  if (from < x1) fence({ x: from, y: -0.15, w: x1 + 0.15 - from, h: 0.15 });
   for (const i of p.site) {
     const q = i.shape;
     if (i.kind === "parking") {

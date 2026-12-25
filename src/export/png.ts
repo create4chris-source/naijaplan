@@ -12,7 +12,7 @@ export function paintDrawing(c: CanvasRenderingContext2D, d: Drawing, x: number,
     if (p.t === "text") {
       c.save();
       c.translate(X(p.x), Y(p.y));
-      if (p.rot) c.rotate(-Math.PI / 2);
+      if (p.rot) c.rotate((-p.rot * Math.PI) / 180);
       c.font = `${p.bold ? 600 : 400} ${p.size * k}px ${font}`; c.fillStyle = p.fill; c.textAlign = p.anchor === "middle" ? "center" : p.anchor === "end" ? "right" : "left"; c.textBaseline = "alphabetic";
       c.fillText(p.text, 0, 0);
       c.restore();

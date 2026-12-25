@@ -148,8 +148,10 @@ export async function planPdf(p: Plan, o: PackOptions): Promise<Uint8Array<Array
     need(150);
     g.text(M + 12, y, "Assumptions", 14, { bold: true });
     y -= 16;
-    const S = p.setbacks, notes = [
-      `Plot of ${plotText(b)}, taken as a plain rectangle. Confirm the size, shape and beacons on your survey plan before anyone designs further.`,
+    const S = p.plot.kind === "quad" ? p.plot.margins : p.setbacks, notes = [
+      b.plot.kind === "quad"
+        ? `Plot sides: ${plotText(b)}, going round from the road: road, right, back, left. The shape comes from these lengths and ${typeof b.plot.sides.corner === "number" ? `the distance from the front left to the back right corner, ${b.plot.sides.corner.toFixed(2)} m` : `a square corner at the front ${b.plot.sides.corner}`}. That makes ${sqm(fact.plot)}. The house is drawn square to the road. Compare the area, shape and beacons with your survey plan before anyone designs further.`
+        : `Plot of ${plotText(b)}, taken as a plain rectangle. Confirm the size, shape and beacons on your survey plan before anyone designs further.`,
       `Setbacks used: ${S.front} m front, ${S.rear} m rear, ${S.left} m left, ${S.right} m right. Coverage limit used: ${Math.round(p.maxCoverage * 100)}%.`,
       `Rules used: ${rules.set.label}. ${rules.set.note}`,
       ...(b.northKnown ? [] : ["North was not set, so sun and breeze have not been judged."]),

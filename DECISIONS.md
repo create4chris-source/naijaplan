@@ -144,3 +144,15 @@ Choices made while building v0.1, with the reason for each.
 | Below 640 px long, a phone held sideways keeps the bottom bar | There is no room for a side panel, so the bar is only made thinner |
 | Controls are 48 px high | Google asks for 48 and Apple for 44. One size passes both |
 | At very large text some headings stop growing, and "Download PDF" becomes "PDF" | A whole word in slightly smaller letters is easier to read than a split one. Screen readers still hear the full name |
+
+## Land with uneven sides
+
+| Decision | Why |
+|---|---|
+| Four lengths plus one more fact, and never a guess | Four lengths can be pushed into many shapes, like a picture frame with loose corners |
+| The form shows the area | Every survey plan states it, so a wrong number is easy to catch |
+| The house goes in the largest square-cornered part inside the setbacks. If nothing fits there, a wider part and a deeper part are tried | The room layouts are made for a rectangle, so they did not need to change |
+| Setbacks are measured square to each boundary, from the nearest corner of the house | That is the real gap. Straight left or right gives a larger figure on a slanted side |
+| When someone moves an outside wall, the true boundary is the limit, not the part we chose | The land beyond it is theirs to use |
+| The link holds the four sides: `50x100x48x92lft` is road, left, back, right, and a square left corner | Old links stay as they were |
+| Four sides that make a rectangle become a plain rectangle | Both ways of typing it then give the same plans and the same link |

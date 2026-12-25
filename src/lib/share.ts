@@ -4,6 +4,7 @@
  */
 import { FEATURES, FT, type Brief, type DoorMove, type Feature, type Move } from "@/engine/model";
 import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
+import { cornersOf, isSquare } from "@/engine/plot";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
 /** Raise this when a change to the engine changes the plans, and say below whose plans changed, so only their old links warn people. */
@@ -27,22 +28,48 @@ function tidySizes(b: Brief): Brief["roomSizes"] {
   return e.length ? (Object.fromEntries(e) as Brief["roomSizes"]) : undefined;
 }
 
+/** Lengths as typed. Four sides that make a plain rectangle are a plain rectangle, so both ways of typing it give the same link. */
+function tidyPlot(p: Brief["plot"]): Brief["plot"] {
+  const u = p.unit, at = (n: number) => fromUnit(toUnit(n, u), u), size = { width: at(p.width), depth: at(p.depth), unit: u };
+  if (p.kind === "rect") return { ...p, ...size };
+  const { back, right, corner } = p.sides, q = { kind: "quad" as const, ...size, sides: { back: at(back), right: at(right), corner: typeof corner === "number" ? at(corner) : corner } };
+  return isSquare(q) ? { kind: "rect", ...size } : q;
+}
+
 /** Same brief, same bytes: sizes rounded to the unit typed in, features in a fixed order. */
 export function normalise(b: Brief): Brief {
-  const max = b.bedrooms, u = b.plot.unit;
+  const max = b.bedrooms;
   return {
-    ...b, plot: { ...b.plot, width: fromUnit(toUnit(b.plot.width, u), u), depth: fromUnit(toUnit(b.plot.depth, u), u) },
+    ...b, plot: tidyPlot(b.plot),
     north: b.northKnown ? ((Math.round(b.north) % 360) + 360) % 360 : 0, ensuites: Math.min(b.ensuites, max),
     features: FEATURES.filter((f) => b.features.includes(f)), roomSizes: tidySizes(b),
   };
 }
 
+/** 50x100ft, or 50x100x48x96lft for road, left, back and right with a square front left corner. An x and a length in place of the l: from corner to corner. */
+function plotCode(p: Brief["plot"]): string {
+  const n = (v: number) => toUnit(v, p.unit), two = `${n(p.width)}x${n(p.depth)}`;
+  if (p.kind === "rect") return `${two}${p.unit}`;
+  const { back, right, corner } = p.sides;
+  return `${two}x${n(back)}x${n(right)}${typeof corner === "number" ? `x${n(corner)}` : corner[0]}${p.unit}`;
+}
+function readPlot(code: string): Brief["plot"] | null {
+  const q = /^([\d.]+(?:x[\d.]+){1,4})([lr]?)(ft|m)$/.exec(code), all = q?.[1]!.split("x") ?? [];
+  if (!q || all.some((v) => !/^\d{1,4}(\.\d{1,2})?$/.test(v)) || all.length !== 2 && all.length !== (q[2] ? 4 : 5) || (all.length === 2 && q[2])) return null;
+  const unit = q[3] as "ft" | "m", [width, depth, back, right, across] = all.map((v) => fromUnit(Number(v), unit)) as [number, number, number, number, number];
+  if (width < 4 || width > 200 || depth < 6 || depth > 300) return null;
+  if (all.length === 2) return { kind: "rect", width, depth, unit };
+  if (back < 2 || back > 300 || right < 4 || right > 300 || across > 500) return null;
+  const p = { kind: "quad" as const, width, depth, unit, sides: { back, right, corner: q[2] === "l" ? "left" as const : q[2] === "r" ? "right" as const : across } };
+  return cornersOf(p) ? p : null;
+}
+
 export function encodeBrief(input: Brief): string {
-  const b = normalise(input), u = b.plot.unit;
+  const b = normalise(input);
   const bits = FEATURES.reduce((n, f, i) => (b.features.includes(f) ? n | (1 << i) : n), 0);
   const o = b.ruleOverrides;
   return [
-    ENGINE_VERSION, `${toUnit(b.plot.width, u)}x${toUnit(b.plot.depth, u)}${u}`, b.roadSide[0], b.northKnown ? b.north : "n", slug(b.ruleSet),
+    ENGINE_VERSION, plotCode(b.plot), b.roadSide[0], b.northKnown ? b.north : "n", slug(b.ruleSet),
     `${b.houseType === "bungalow" ? "b" : "d"}${b.bedrooms}`, b.ensuites, b.parking, bits.toString(36),
     ...(o ? [[o.setbacks.front, o.setbacks.rear, o.setbacks.left, o.setbacks.right, round(o.maxCoverage * 100, 1)].join("x")] : []),
     ...(b.attached ? [`w-${{ left: "l", right: "r", both: "lr" }[b.attached]}`] : []),
@@ -65,14 +92,14 @@ export function decodeBrief(code: string): Decoded | null {
   const wall = p.length > 9 && /^w-(l|r|lr)$/.exec(p[p.length - 1]!)?.[1];
   if (wall) p.pop();
   if (p.length < 9 || p.length > 10) return null;
-  const size = /^(\d{1,4}(?:\.\d{1,2})?)x(\d{1,4}(?:\.\d{1,2})?)(ft|m)$/.exec(p[1]!);
+  const plot = readPlot(p[1]!);
   const house = /^([bd])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
   // A state that has since got its own rules opens with those, and says the plan may have changed.
   const moved = Object.entries(MOVED_STATES).find(([old]) => slug(old) === p[4])?.[1];
   const state = STATE_OPTIONS.find((s) => (moved ? s.value === moved : slug(s.value) === p[4]));
-  if (!size || !house || !road || !state || !/^(n|\d{1,3})$/.test(p[3]!) || !/^[0-5]$/.test(p[6]!) || !/^[0-4]$/.test(p[7]!) || !/^[0-9a-z]{1,4}$/.test(p[8]!)) return null;
-  const unit = size[3] as "ft" | "m", width = fromUnit(Number(size[1]), unit), depth = fromUnit(Number(size[2]), unit);
-  if (width < 4 || width > 200 || depth < 6 || depth > 300) return null;
+  if (!plot || !house || !road || !state || !/^(n|\d{1,3})$/.test(p[3]!) || !/^[0-5]$/.test(p[6]!) || !/^[0-4]$/.test(p[7]!) || !/^[0-9a-z]{1,4}$/.test(p[8]!)) return null;
+  // A shared wall needs a boundary that is square to the road.
+  if (wall && plot.kind === "quad") return null;
   const bits = parseInt(p[8]!, 36), north = p[3] === "n" ? 0 : Number(p[3]);
   if (bits >= 2 ** FEATURES.length || north > 359) return null;
   const houseType = house[1] === "b" ? "bungalow" : "duplex", bedrooms = Number(house[2]);
@@ -84,7 +111,7 @@ export function decodeBrief(code: string): Decoded | null {
     ruleOverrides = { setbacks: { front: n[0]!, rear: n[1]!, left: n[2]!, right: n[3]! }, maxCoverage: n[4]! / 100 };
   }
   const brief: Brief = {
-    plot: { kind: "rect", width, depth, unit }, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
+    plot, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
     ...(wall ? { attached: ({ l: "left", r: "right", lr: "both" } as const)[wall as "l" | "r" | "lr"] } : {}), ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
   };

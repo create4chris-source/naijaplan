@@ -1,6 +1,7 @@
 /** How much of each thing a plan needs, measured from the plan object. No structure: the frame and floors are priced by floor area only. */
 import { EXT, isBed, type Building, type Plan, type Room, type Storey } from "@/engine/model";
 import { clearArea, clearRect, covered, grossArea, ROOF, wallLength } from "@/engine/geometry";
+import { landEdge } from "@/engine/plot";
 import { sharedOn } from "@/rules";
 import type { PriceKey } from "./prices";
 
@@ -88,7 +89,7 @@ export function quantities(p: Plan, fenced: boolean): Quantities {
     else if (i.kind === "gatehouse" || i.kind === "outdoorKitchen") q[i.kind] += area;
     else if (i.kind === "gate" || i.kind === "pedestrianGate") { gates += i.shape.w; if (fenced && i.kind === "gate") q.gate += 1; }
   }
-  if (fenced) q.fence = 2 * (p.plot.width + p.plot.depth) - gates;
+  if (fenced) q.fence = landEdge(p.plot) - gates;
   return q;
 }
 

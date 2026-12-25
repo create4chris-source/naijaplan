@@ -1,4 +1,5 @@
 import { EPS, EXT, INT, OPEN_AIR, type Rect, type Room, type Storey, type Wall, type Building, type Plan } from "./model";
+import { landArea, toFence } from "./plot";
 
 export const right = (r: Rect) => r.x + r.w;
 export const top = (r: Rect) => r.y + r.h;
@@ -82,7 +83,7 @@ export function footprintArea(p: Plan): number {
   const roofed = p.site.filter((i) => i.kind === "gatehouse" || i.kind === "outdoorKitchen" || i.kind === "generator");
   return p.buildings.reduce((t, b) => t + grossArea(b.storeys[0]!), 0) + roofed.reduce((t, i) => t + i.shape.w * i.shape.h, 0);
 }
-export const coverage = (p: Plan) => footprintArea(p) / (p.plot.width * p.plot.depth);
+export const coverage = (p: Plan) => footprintArea(p) / landArea(p.plot);
 export const buildable = (p: Pick<Plan, "plot" | "setbacks">): Rect => ({
   x: p.setbacks.left, y: p.setbacks.front, w: p.plot.width - p.setbacks.left - p.setbacks.right, h: p.plot.depth - p.setbacks.front - p.setbacks.rear,
 });
@@ -90,8 +91,11 @@ export const buildable = (p: Pick<Plan, "plot" | "setbacks">): Rect => ({
 const BLANK = 1.5;
 /** Tells which outside walls must stay blank: those on, or right beside, a side boundary the house is allowed to touch. */
 export type Blank = (side: string, x: number) => boolean;
-export const blankWalls = (plotWidth: number, s: Pick<Plan["setbacks"], "left" | "right">): Blank =>
-  (side, x) => (side === "left" && s.left < 0.5 && x - EXT / 2 < BLANK) || (side === "right" && s.right < 0.5 && plotWidth - x - EXT / 2 < BLANK);
+export const blankWalls = (plot: Plan["plot"], s: Pick<Plan["setbacks"], "left" | "right">): Blank => {
+  // On a slanted boundary the wall is nearest at one corner, so the distance is counted from there. That can only blank more, never less.
+  const own = plot.kind === "quad" ? plot.margins : s;
+  return (side, x) => (side === "left" && own.left < 0.5 && x - EXT / 2 - s.left + own.left < BLANK) || (side === "right" && own.right < 0.5 && plot.width - x - EXT / 2 - s.right + own.right < BLANK);
+};
 /** Outline boxes of a storey to the outside wall face. */
 export const outerRects = (s: Storey) => covered(s).map((r) => grow(r.shape, EXT / 2));
 /** Smallest gap from the septic tank or the soakaway to any building or the fence. Null when the plan has neither. */
@@ -100,5 +104,5 @@ export function drainGap(p: Pick<Plan, "plot" | "buildings" | "site">): number |
   return drains.length ? Math.min(...drains.map((r) => openAround(r, solid, p.plot))) : null;
 }
 /** Open ground around something in the compound, up to the nearest building or the fence. */
-export const openAround = (r: Rect, solid: Rect[], plot: { width: number; depth: number }) => Math.min(nearest(r, solid), r.x, r.y, plot.width - r.x - r.w, plot.depth - r.y - r.h);
+export const openAround = (r: Rect, solid: Rect[], plot: Plan["plot"]) => Math.min(nearest(r, solid), toFence(r, plot));
 export { EXT, INT };

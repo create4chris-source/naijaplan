@@ -8,6 +8,7 @@ import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, s
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
 import { Icon } from "./icons";
 import { LEAST } from "@/engine/rooms";
+import { cornersOf, landArea } from "@/engine/plot";
 import { facingLine, PlotSketch, zoneLine, zoneOf } from "./PlotSketch";
 
 const PRESETS = [[50, 100], [60, 120], [100, 100]] as const;
@@ -17,10 +18,10 @@ const LEGEND = "mb-2.5 block text-lg font-bold leading-snug tracking-tight";
 const MIN = { width: 4, depth: 6 }, MAX = { width: 200, depth: 300 };
 
 /** A number box that lets you clear it and retype, and only reports sensible values. */
-function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id: string; label: string; value: number; suffix: string; min: number; max: number; note?: string; onChange: (n: number) => void }) {
+function NumberBox({ id, label, value, suffix, min, max, note, wrong, onChange }: { id: string; label: string; value: number; suffix: string; min: number; max: number; note?: string; /** The number is allowed by itself, but not together with the others. */ wrong?: string; onChange: (n: number) => void }) {
   const [text, setText] = useState(String(value)), [seen, setSeen] = useState(value);
   if (seen !== value) { setSeen(value); if (Number(text) !== value) setText(String(value)); }
-  const n = Number(text.replace(",", ".")), bad = !text.trim() || !Number.isFinite(n) || n < min - 1e-9 || n > max + 1e-9;
+  const n = Number(text.replace(",", ".")), out = !text.trim() || !Number.isFinite(n) || n < min - 1e-9 || n > max + 1e-9, bad = out || !!wrong;
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1 block font-semibold">{label}</label>
@@ -30,7 +31,45 @@ function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id:
           className="nums min-h-13 w-full min-w-0 bg-transparent px-3 text-lg font-semibold outline-none" />
         <span className="pr-3 text-muted">{suffix}</span>
       </div>
-      <p id={`${id}-note`} className={`mt-1 text-[0.9375rem] ${bad ? "font-semibold text-fail" : "text-muted"}`}>{bad ? `Enter a number from ${min} to ${max}.` : note}</p>
+      <p id={`${id}-note`} className={`mt-1 text-[0.9375rem] ${bad ? "font-semibold text-fail" : "text-muted"}`}>{out ? `Enter a number from ${min} to ${max}.` : wrong ?? note}</p>
+    </div>
+  );
+}
+
+type Four = Extract<Brief["plot"], { kind: "quad" }>;
+const LONGEST = { ft: 980, m: MAX.depth } as const;
+/** Four lengths and one more fact, because four lengths alone fit many shapes. The area at the end is how people catch a wrong number. */
+function FourSides({ plot, set }: { plot: Four; set: (p: Four) => void }) {
+  const u = plot.unit, { sides } = plot, corners = cornersOf(plot), across = typeof sides.corner === "number", other = u === "ft" ? "m" : "ft";
+  const area = corners && landArea({ kind: "quad", width: 0, depth: 0, corners, margins: { front: 0, rear: 0, left: 0, right: 0 } });
+  const box = (id: string, label: string, v: number, put: (n: number) => Four, wrong?: string) => <NumberBox key={id + u} id={id} label={label} value={toUnit(v, u)} suffix={u} min={u === "ft" ? 14 : MIN.width} max={LONGEST[u]} note={`${toUnit(v, other)} ${other}`} wrong={wrong} onChange={(n) => set(put(fromUnit(n, u)))} />;
+  const no = corners ? undefined : "Does not meet the others.";
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="mb-3 text-[0.95rem] text-muted">Left and right are as you see them from the road.</p>
+        <div className="grid grid-cols-2 gap-3">
+          {box("plot-w", "Along the road", plot.width, (width) => ({ ...plot, width }))}
+          {box("plot-b", "Back", sides.back, (back) => ({ ...plot, sides: { ...sides, back } }), across ? undefined : no)}
+          {box("plot-d", "Left side", plot.depth, (depth) => ({ ...plot, depth }))}
+          {box("plot-r", "Right side", sides.right, (right) => ({ ...plot, sides: { ...sides, right } }))}
+        </div>
+      </div>
+      <div>
+        <Choice legend="Which corner at the road is square?" name="corner" value={across ? "none" : sides.corner as string} options={[{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "none", label: "Neither" }]}
+          onChange={(v) => {
+            if (v !== "none") { set({ ...plot, sides: { ...sides, corner: v as "left" | "right" } }); return; }
+            // Start from the shape they already have, or from a plain rectangle.
+            const [a, , c] = corners ?? [], d = a && c ? Math.hypot(c.x - a.x, c.y) : Math.hypot(plot.width, sides.right);
+            set({ ...plot, sides: { ...sides, corner: fromUnit(toUnit(d, u), u) } });
+          }} />
+        {across && <div className="mt-4 max-w-72">{box("plot-x", "Front left to back right", sides.corner as number, (corner) => ({ ...plot, sides: { ...sides, corner } }), no)}</div>}
+        <More label="How to tell if a corner is square" className="mt-1"><p>On the land, measure 3 m from the corner along one side and 4 m along the other. If the two marks are 5 m apart, the corner is square. If neither corner is, measure straight across the plot from the front left corner to the back right one.</p></More>
+        <More label="More than four corners, or a curved side?" className="mt-1"><p>We cannot draw that yet. Type the largest four-sided piece that lies fully inside your boundary, and show your architect the whole survey plan.</p></More>
+      </div>
+      <div role="status">{area
+        ? <p className="nums">That makes <strong>{Math.round(area)} m²</strong>. Your survey plan gives the area too. If the two are far apart, one of these numbers is wrong.</p>
+        : <Notice tone="bad" title="These four sides cannot meet"><p>No plot has these lengths with {across ? "that distance across" : `a square corner on the ${sides.corner}`}. Check each number against your survey plan.</p></Notice>}</div>
     </div>
   );
 }
@@ -108,12 +147,12 @@ const Front = ({ floors }: { floors: 1 | 2 }) => (
 
 /** What is left to build on, in words and to scale, beside the choices that change it. */
 function Land({ brief, tight }: { brief: Brief; tight: boolean }) {
-  const { w, h } = zoneOf(brief), room = w > 0 && h > 0;
+  const { w, h, land } = zoneOf(brief), room = w > 0 && h > 0;
   return (
     <div className="grid grid-cols-[minmax(0,11rem)_1fr] items-center gap-2 rounded-sheet bg-raised py-2 pr-4 max-[17rem]:grid-cols-1 max-[17rem]:px-4 shadow-rest two:hidden">
       <PlotSketch brief={brief} as="bare" className="h-44 w-full" />
       <div aria-live="polite">
-        <p className="text-[0.9375rem] leading-snug text-muted">{room ? "Room for the house, inside the dashed line" : "The setbacks use up the whole plot."}</p>
+        <p className="text-[0.9375rem] leading-snug text-muted">{!land ? "These four sides do not meet." : room ? "Room for the house, inside the dashed line" : "The setbacks use up the whole plot."}</p>
         {room && <p className={`nums mt-1 text-xl font-bold leading-tight tracking-tight ${tight ? "text-fail" : ""}`}>{w.toFixed(2)} x {h.toFixed(2)} m</p>}
       </div>
     </div>
@@ -122,13 +161,17 @@ function Land({ brief, tight }: { brief: Brief; tight: boolean }) {
 
 export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, onDone }: { brief: Brief; set: (b: Brief) => void; confirmed: boolean; setConfirmed: (v: boolean) => void; step: number; setStep: (n: number) => void; onDone: () => void }) {
   const unit = brief.plot.unit, w = toUnit(brief.plot.width, unit), d = toUnit(brief.plot.depth, unit);
-  const preset = PRESETS.findIndex(([a, b]) => Math.abs(brief.plot.width - a * FT) < 0.01 && Math.abs(brief.plot.depth - b * FT) < 0.01);
+  const preset = brief.plot.kind === "quad" ? -1 : PRESETS.findIndex(([a, b]) => Math.abs(brief.plot.width - a * FT) < 0.01 && Math.abs(brief.plot.depth - b * FT) < 0.01);
   const [custom, setCustom] = useState(preset < 0), form = useRef<HTMLFormElement>(null);
   const head = useRef<HTMLHeadingElement>(null), first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } window.scrollTo({ top: 0 }); head.current?.focus({ preventScroll: true }); }, [step]);
   /** Move on, unless a number needs fixing: then go to that number. */
   const leave = (next: () => void) => { const wrong = form.current?.querySelector<HTMLElement>("[aria-invalid=true]"); if (wrong) wrong.focus(); else next(); };
   const size = (width: number, depth: number, u = unit) => set({ ...brief, plot: { kind: "rect", width, depth, unit: u } });
+  const four = brief.plot.kind === "quad" ? brief.plot : null;
+  const plot = (p: Brief["plot"]) => { const next = { ...brief, plot: p }; if (p.kind === "quad") delete next.attached; set(next); };
+  /** The same figures in the other unit, rounded the way the boxes show them. */
+  const swap = (u: "ft" | "m") => { const to = (n: number) => fromUnit(toUnit(n, u), u); if (four) plot({ ...four, unit: u, width: to(four.width), depth: to(four.depth), sides: { back: to(four.sides.back), right: to(four.sides.right), corner: typeof four.sides.corner === "number" ? to(four.sides.corner) : four.sides.corner } }); else size(to(brief.plot.width), to(brief.plot.depth), u); };
   const zone = zoneOf(brief), narrow = zone.w < LEAST.width, tight = narrow || zone.h < LEAST.depth[brief.houseType], bungalowOnly = !narrow && zone.h >= LEAST.depth.bungalow;
   const max = brief.houseType === "bungalow" ? 4 : 5, min = brief.houseType === "bungalow" ? 1 : 3;
   const beds = (n: number, type = brief.houseType) => set({ ...brief, houseType: type, bedrooms: n, ensuites: Math.min(brief.ensuites, n) });
@@ -152,17 +195,19 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div className="space-y-4">
               <Land brief={brief} tight={tight} />
               <Choice big legend="Plot size" name="plot" cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" value={custom ? -1 : preset} onChange={(v) => { if (v < 0) { setCustom(true); return; } setCustom(false); const [a, b] = PRESETS[v]!; size(a * FT, b * FT, "ft"); }}
-                options={[...PRESETS.map(([a, b], i) => ({ value: i as number, label: `${a} x ${b} ft`, sub: `${(a * FT).toFixed(2)} x ${(b * FT).toFixed(2)} m` })), { value: -1, label: "Another size", sub: "feet or metres" }]} />
+                options={[...PRESETS.map(([a, b], i) => ({ value: i as number, label: `${a} x ${b} ft`, sub: `${(a * FT).toFixed(2)} x ${(b * FT).toFixed(2)} m` })), { value: -1, label: "Another size", sub: "or uneven sides" }]} />
               {custom && (
                 <div className="space-y-5 pt-2">
-                  <Choice legend="Measured in" name="unit" value={unit} options={[{ value: "ft", label: "Feet" }, { value: "m", label: "Metres" }]} onChange={(u) => size(fromUnit(toUnit(brief.plot.width, u), u), fromUnit(toUnit(brief.plot.depth, u), u), u)} />
-                  <div className="grid grid-cols-2 gap-3">
+                  <Choice legend="Measured in" name="unit" value={unit} options={[{ value: "ft", label: "Feet" }, { value: "m", label: "Metres" }]} onChange={swap} />
+                  <Choice legend="Are all four corners square?" name="shape" value={four ? "no" : "yes"} options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No, the sides differ" }]}
+                    onChange={(v) => (v === "yes" ? size(brief.plot.width, brief.plot.depth) : plot({ ...brief.plot, kind: "quad", sides: { back: brief.plot.width, right: brief.plot.depth, corner: "left" } }))} />
+                  {four ? <FourSides plot={four} set={plot} /> : <div className="grid grid-cols-2 gap-3">
                     <NumberBox key={`w${unit}`} id="plot-w" label="Along the road" value={w} suffix={unit} min={unit === "ft" ? 14 : MIN.width} max={unit === "ft" ? 650 : MAX.width} note={`${toUnit(brief.plot.width, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(fromUnit(n, unit), brief.plot.depth)} />
                     <NumberBox key={`d${unit}`} id="plot-d" label="Front to back" value={d} suffix={unit} min={unit === "ft" ? 20 : MIN.depth} max={unit === "ft" ? 980 : MAX.depth} note={`${toUnit(brief.plot.depth, unit === "ft" ? "m" : "ft")} ${unit === "ft" ? "m" : "ft"}`} onChange={(n) => size(brief.plot.width, fromUnit(n, unit))} />
-                  </div>
+                  </div>}
                 </div>
               )}
-              {tight && <Notice tone="bad" role="status" title={narrow ? `Too narrow for a ${brief.attached ? "house" : "detached house"}` : bungalowOnly ? "Too shallow for a duplex" : `Too shallow for a ${brief.attached ? "house" : "detached house"}`}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? "A bungalow that runs along the road can still fit." : "You can still go on, and we will explain your choices."}</p>{!brief.attached && <><p className="mt-2">Will the house share a side wall with a neighbour&apos;s? Many small plots are built that way, and it leaves more room.</p><Button className="mt-3" onClick={() => { const first = document.querySelector<HTMLInputElement>("input[name=walls]"); first?.focus({ preventScroll: true }); first?.closest("fieldset")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>Tell us about shared walls</Button></>}</Notice>}
+              {tight && zone.land && <Notice tone="bad" role="status" title={narrow ? `Too narrow for a ${brief.attached ? "house" : "detached house"}` : bungalowOnly ? "Too shallow for a duplex" : `Too shallow for a ${brief.attached ? "house" : "detached house"}`}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? "A bungalow that runs along the road can still fit." : "You can still go on, and we will explain your choices."}</p>{!brief.attached && !four && <><p className="mt-2">Will the house share a side wall with a neighbour&apos;s? Many small plots are built that way, and it leaves more room.</p><Button className="mt-3" onClick={() => { const first = document.querySelector<HTMLInputElement>("input[name=walls]"); first?.focus({ preventScroll: true }); first?.closest("fieldset")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>Tell us about shared walls</Button></>}</Notice>}
               <div>
                 <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" />
                 <More className="pl-10"><p>&quot;One plot&quot; is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.</p></More>
@@ -172,12 +217,12 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
               <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4 max-[19rem]:grid-cols-2" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
               <More label="On a corner, or beside a drain or power line?" className="mt-1"><p>Pick the side your gate will be on. We know about one road only. A second road, a drain, a canal or a power line can push the house further back than we draw it. Ask the planning office how far, then type that distance under &quot;Change these figures&quot; below.</p></More>
             </div>
-            <div>
+            {!four && <div>
               <Choice legend="Does the house share a side wall with a neighbour's?" name="walls" cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" value={brief.attached ?? "none"} onChange={(v) => { const next = { ...brief }; if (v === "none") delete next.attached; else next.attached = v; set(next); }}
                 options={([["none", "No", "It stands alone"], ["left", "On the left", "Semi-detached"], ["right", "On the right", "Semi-detached"], ["both", "On both sides", "Terrace"]] as const).map(([value, label, sub]) => ({ value, label, sub, art: <Walls on={value} /> }))} />
               <p className="mt-2 text-[0.95rem] text-muted">Left and right are as you see them from the road.</p>
               {brief.attached && <div className="mt-3"><Notice tone="warn" title="Ask before you plan on this"><p>Not every street allows it. Ask the planning office first, and get the neighbour&apos;s agreement in writing. A shared side has no windows, so rooms get their light from the front{brief.attached === "both" ? " and the back" : ", the back and the open side"} only.</p></Notice></div>}
-            </div>
+            </div>}
             <div>
               <label htmlFor="north" className={LEGEND}>Where does the north arrow point?</label>
               <Select id="north" value={brief.northKnown ? String(brief.north) : ""} onChange={(v) => set({ ...brief, northKnown: v !== "", north: Number(v || 0) })}>
@@ -227,7 +272,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
 
         <div className="dock fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over low:pb-[max(0.375rem,env(safe-area-inset-bottom))] low:pt-1.5 two:static two:mt-10 two:bg-transparent two:p-0 two:shadow-none">
           {step > 0 ? <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="w-12 shrink-0 px-0"><Icon name="back" /></Button> : <PlotSketch brief={brief} as="mini" className="-ml-1 size-12 shrink-0 max-[17rem]:hidden two:hidden" />}
-          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted max-[17rem]:sr-only two:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{plotText(brief)}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</span><span aria-hidden="true">{brief.bedrooms}-bed {brief.houseType}</span></span></p>
+          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted max-[17rem]:sr-only two:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{!four ? plotText(brief) : zone.land ? `${Math.round(landArea(zone.land))} m² plot` : "Check the sides"}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</span><span aria-hidden="true">{brief.bedrooms}-bed {brief.houseType}</span></span></p>
           <Button type="submit" look="main" className="shrink-0 px-4 max-[17rem]:flex-1 max-[17rem]:shrink max-[17rem]:px-2 two:min-w-64">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
         </div>
       </form>

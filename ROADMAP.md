@@ -6,13 +6,13 @@ Version 0.1 covers detached bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bed
 |---|---|
 | 0.2 | Works offline and installs on the phone (done). Naira cost estimate (done). Building budget split into stages (done). Furnished interiors (done) |
 | 0.3 | Asking for room sizes (done). Moving inside and outside walls by exact dimensions (done). Placing doors by hand (done). Typing a change (done). Comparing saved plans (done) |
-| 0.4 | House shapes for shallow and narrow plots (done). Semi-detached and terrace homes (done). Flats, self-contain, shop with residence, irregular plots |
+| 0.4 | House shapes for shallow and narrow plots (done). Semi-detached and terrace homes (done). Plots with four uneven sides (done). Flats, self-contain, shop with residence, plots with more corners or curves |
 | 0.5 | Checked rules for more states (Ekiti and Anambra done), Pidgin, Yoruba, Hausa and Igbo |
 
 ## Already prepared in the data model
 
 - A plan holds a list of buildings, and each building holds a list of storeys, so flats and shops do not need a new model.
-- The plot has a `kind`. Only `rect` exists today. An irregular plot becomes a second kind.
+- The plot has a `kind`: `rect`, or `quad` for four uneven sides. A plot with more corners becomes a third kind.
 - Rooms, walls, doors and windows have their own ids, which editing by dimension needs.
 - State rules are data files, one per state.
 - Every plan carries a version number, so old project files can be converted.

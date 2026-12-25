@@ -6,7 +6,7 @@ export type Prim =
   | { t: "poly"; pts: [number, number][]; close: boolean; s: Style }
   | { t: "circle"; x: number; y: number; r: number; s: Style }
   | { t: "arc"; x: number; y: number; r: number; a0: number; a1: number; s: Style }
-  | { t: "text"; x: number; y: number; text: string; size: number; fill: string; anchor: "start" | "middle" | "end"; rot: 0 | 90; bold: boolean };
+  | { t: "text"; x: number; y: number; text: string; size: number; fill: string; anchor: "start" | "middle" | "end"; /** Degrees, anticlockwise. */ rot: number; bold: boolean };
 
 /** World view: x to the right, y up the page, in metres. */
 export interface Drawing { x0: number; y0: number; x1: number; y1: number; prims: Prim[]; label: string }
@@ -23,7 +23,7 @@ export class Pen {
   line(x0: number, y0: number, x1: number, y1: number, s: Style) { this.poly([[x0, y0], [x1, y1]], s, false); }
   circle(x: number, y: number, r: number, s: Style) { this.prims.push({ t: "circle", x, y, r, s }); }
   arc(x: number, y: number, r: number, a0: number, a1: number, s: Style) { this.prims.push({ t: "arc", x, y, r, a0, a1, s }); }
-  text(x: number, y: number, text: string, size: number, o: { fill?: string; anchor?: "start" | "middle" | "end"; rot?: 0 | 90; bold?: boolean } = {}) {
+  text(x: number, y: number, text: string, size: number, o: { fill?: string; anchor?: "start" | "middle" | "end"; rot?: number; bold?: boolean } = {}) {
     this.prims.push({ t: "text", x, y, text, size, fill: o.fill ?? INK.line, anchor: o.anchor ?? "middle", rot: o.rot ?? 0, bold: o.bold ?? false });
   }
 }
@@ -76,4 +76,17 @@ export function dimChain(pen: Pen, axis: "x" | "y", at: number, stops: number[],
     if (axis === "x") pen.text(x, y + 0.1, label, fit, { fill: INK.soft });
     else pen.text(x - 0.1, y, label, fit, { fill: INK.soft, rot: 90 });
   }
+}
+
+/** The same, along any line, on its right as you go from `a` to `b`, `gap` away. */
+export function dimAlong(pen: Pen, a: { x: number; y: number }, b: { x: number; y: number }, gap: number, size: number) {
+  const d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d, ox = uy * gap, oy = -ux * gap;
+  const p: [number, number][] = [[a.x + ox, a.y + oy], [b.x + ox, b.y + oy]];
+  pen.poly(p, { stroke: INK.soft, width: 0.018 }, false);
+  for (const [x, y] of p) pen.line(x - (ux - uy) * 0.09, y - (uy + ux) * 0.09, x + (ux - uy) * 0.09, y + (uy + ux) * 0.09, { stroke: INK.line, width: 0.035 });
+  // Never upside down.
+  let rot = (Math.atan2(uy, ux) * 180) / Math.PI;
+  if (rot > 90.01) rot -= 180; else if (rot <= -89.99) rot += 180;
+  const r = (rot * Math.PI) / 180;
+  pen.text((p[0]![0] + p[1]![0]) / 2 - Math.sin(r) * 0.1, (p[0]![1] + p[1]![1]) / 2 + Math.cos(r) * 0.1, d.toFixed(2), size, { fill: INK.soft, rot });
 }

@@ -1,6 +1,7 @@
 /** Places everything outside the house: parking, gate, generator, water and drainage. */
 import { DRAIN_GAP, EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
 import { centre, covered, drainGap, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
+import { landCorners, roadOf, toFence, type Pt } from "./plot";
 
 type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
 export const BAY = { w: 2.5, h: 5 };
@@ -8,7 +9,7 @@ export const BAY = { w: 2.5, h: 5 };
 const item = (id: string, kind: SiteItem["kind"], name: string, r: Rect, note?: string): SiteItem => ({ id, kind, name, shape: { kind: "rect", x: r2(r.x), y: r2(r.y), w: r2(r.w), h: r2(r.h) }, ...(note ? { note } : {}) });
 
 /** Cars beside or behind the house, one behind another, each line with its own clear drive from the road. */
-function sideBays(n: number, W: number, D: number, front: number, fits: (r: Rect) => boolean, open: (r: Rect) => boolean): { bays: Rect[]; drives: Rect[] } | null {
+function sideBays(n: number, road: { from: number; to: number }, D: number, front: number, fits: (r: Rect) => boolean, open: (r: Rect) => boolean, slanted: boolean): { bays: Rect[]; drives: Rect[] } | null {
   const line = (x: number) => {
     const bays: Rect[] = [];
     for (let y = r2(front); y + BAY.h <= D - 0.3 && bays.length < n; ) {
@@ -21,15 +22,21 @@ function sideBays(n: number, W: number, D: number, front: number, fits: (r: Rect
   const drive = (b: Rect[]) => ({ x: b[0]!.x, y: 0, w: BAY.w, h: b[0]!.y });
   const end = (b: Rect[]) => (b.length ? b[b.length - 1]!.y : 0);
   // The wider side is on the right unless the figures were changed, so it goes first.
-  const [a, b] = [line(r2(W - 0.3 - BAY.w)), line(0.3)];
+  // Beside a slanted fence a lane further in may run deeper, so there we look at every lane up to the middle and keep the longest.
+  const lane = (at: number, step: number) => {
+    let top = line(r2(at));
+    if (slanted) for (let x = at + step; Math.abs(x - at) < (road.to - road.from) / 2 && top.length < n; x += step) { const l = line(r2(x)); if (l.length > top.length) top = l; }
+    return top;
+  };
+  const [a, b] = [lane(road.to - 0.3 - BAY.w, -0.2), lane(road.from + 0.3, 0.2)];
   const full = [a, b].filter((x) => x.length === n).sort((x, y) => end(x) - end(y))[0];
   if (full) return { bays: full, drives: [drive(full)] };
-  if (a.length + b.length < n || W < 2 * BAY.w + 1) return null;
+  if (a.length + b.length < n || road.to - road.from < 2 * BAY.w + 1) return null;
   const left = b.slice(0, Math.max(n - a.length, Math.min(b.length, Math.floor(n / 2)))), right = a.slice(0, n - left.length);
   return { bays: [...right, ...left], drives: [drive(right), drive(left)] };
 }
 
-type Placed = { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" };
+type Placed = { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" | "path" };
 /** The septic tank and soakaway keep their distance first. Only when something else then has no place do they give way. */
 export function placeSite(d: Draft, full = true, besideHouse = false, drainRule = 0): Placed {
   const s = place(d, full, besideHouse, true);
@@ -39,7 +46,7 @@ export function placeSite(d: Draft, full = true, besideHouse = false, drainRule 
 }
 
 function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): Placed {
-  const { width: W, depth: D } = d.plot;
+  const { width: W, depth: D } = d.plot, road = roadOf(d.plot), slanted = d.plot.kind === "quad";
   const has = (f: Feature) => d.brief.features.includes(f);
   const items: SiteItem[] = [];
   const notes: string[] = [];
@@ -51,19 +58,26 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
   for (const b of d.buildings) for (const x of b.storeys[0]!.doors) if (x.between.includes(null)) blocked.push(x.axis === "x" ? { x: x.at.x - 0.6, y: x.at.y - 1.2, w: 1.2, h: 2.4 } : { x: x.at.x - 1.2, y: x.at.y - 0.6, w: 2.4, h: 1.2 });
 
   const porch = g.rooms.find((r) => r.type === "porch")!.shape;
-  const px = Math.min(Math.max(porch.x + porch.w / 2, 0.8), W - 0.8);
+  const px = Math.min(Math.max(porch.x + porch.w / 2, road.from + 0.8), road.to - 0.8);
   items.push(item("path", "path", "Path", { x: px - 0.6, y: 0, w: 1.2, h: porch.y }));
   items.push(item("pgate", "pedestrianGate", "Gate", { x: px - 0.6, y: -0.05, w: 1.2, h: 0.1 }));
-  const path = items[0]!.shape;
+  const path = items[0]!.shape, paths: Rect[] = [path];
+  // Where the land is wider than its road, the front door may stand past the end of the road. The path then turns towards it.
+  if (slanted && (px + 0.6 <= porch.x + 0.3 || px - 0.6 >= porch.x + porch.w - 0.3)) {
+    const to = porch.x + porch.w / 2, turn = item("path2", "path", "Path", { x: Math.min(px, to) - 0.6, y: porch.y - 1.2, w: Math.abs(px - to) + 1.2, h: 1.2 });
+    if (turn.shape.y < 0.3) return { fail: "path" };
+    items.push(turn); paths.push(turn.shape);
+  }
+  if (slanted && paths.some((r) => toFence(r, d.plot) < -0.001 || g.rooms.some((q) => q.type !== "porch" && overlaps(r, q.shape)))) return { fail: "path" };
   if (!full) return { items, notes };
 
-  const land: Rect = { x: 0, y: 0, w: W, h: D };
+  const land: Rect = { x: 0, y: 0, w: W, h: D }, within = slanted ? (r: Rect) => toFence(r, d.plot) >= 0.25 : (r: Rect) => inside(r, land);
   const clearOf = (r: Rect) => { for (const s of solids) if (overlaps(r, s, 0.001)) return false; return true; };
-  const free = (r: Rect, pad = 0) => inside(r, land) && clearOf(grow(r, pad)) && !blocked.some((s) => overlaps(r, s)) && !overlaps(r, path) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
+  const free = (r: Rect, pad = 0) => within(r) && clearOf(grow(r, pad)) && !blocked.some((s) => overlaps(r, s)) && !paths.some((s) => overlaps(r, s)) && !items.some((i) => i.kind !== "path" && i.kind !== "pedestrianGate" && i.kind !== "gate" && overlaps(r, i.shape));
 
   const n = d.brief.parking;
   if (n && besideHouse) {
-    const s = sideBays(n, W, D, d.setbacks.front, (r) => free(r, 0.15), (r) => !solids.some((o) => overlaps(r, o, 0.001)) && !overlaps(r, path));
+    const s = sideBays(n, road, D, d.setbacks.front, (r) => free(r, 0.15), (r) => !solids.some((o) => overlaps(r, o, 0.001)) && !paths.some((s) => overlaps(r, s)) && (!slanted || toFence(r, d.plot) > -0.001), slanted);
     if (!s) return { fail: "parking" };
     s.bays.forEach((r, i) => items.push(item(`car${i + 1}`, "parking", `Car ${i + 1}`, r)));
     s.drives.forEach((r, i) => { items.push(item(`drive${i + 1}`, "drive", "Drive", r), item(i ? `gate${i + 1}` : "gate", "gate", "Car gate", { x: r.x, y: -0.05, w: r.w, h: 0.1 })); });
@@ -71,9 +85,12 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
   } else if (n) {
     // Parking: bays behind the gate first, then beside the house one behind another.
     const cols: number[] = [];
-    const leftRoom = path.x, rightRoom = W - path.x - path.w;
-    const fromLeft = Array.from({ length: Math.floor((leftRoom - 0.3) / BAY.w) }, (_, i) => 0.3 + i * BAY.w);
-    const fromRight = Array.from({ length: Math.floor((rightRoom - 0.3) / BAY.w) }, (_, i) => W - 0.3 - (i + 1) * BAY.w);
+    // A fence that leans in takes the outer strip away by the end of the first bay.
+    const [fl, fr, bk, bl] = landCorners(d.plot) as [Pt, Pt, Pt, Pt], lean = (a: Pt, b: Pt) => a.x + ((b.x - a.x) * Math.min(5.7, b.y)) / b.y;
+    const west = slanted ? r2(Math.max(road.from, lean(fl, bl))) : 0, east = slanted ? r2(Math.min(road.to, lean(fr, bk))) : W;
+    const leftRoom = path.x - west, rightRoom = east - path.x - path.w;
+    const fromLeft = Array.from({ length: Math.max(0, Math.floor((leftRoom - 0.3) / BAY.w)) }, (_, i) => west + 0.3 + i * BAY.w);
+    const fromRight = Array.from({ length: Math.max(0, Math.floor((rightRoom - 0.3) / BAY.w)) }, (_, i) => east - 0.3 - (i + 1) * BAY.w);
     cols.push(...(leftRoom >= rightRoom ? [...fromLeft, ...fromRight] : [...fromRight, ...fromLeft]));
     const bays: Rect[] = [];
     for (const rowY of [0.4, 5.6, 10.8, 16]) for (const x of cols) {

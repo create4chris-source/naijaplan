@@ -80,7 +80,15 @@ export const SetbacksSchema = z.object({ front: num.min(0).max(30), rear: num.mi
 const FeetPair = z.tuple([z.number().int().min(8).max(40), z.number().int().min(8).max(40)]);
 
 export const BriefSchema = z.object({
-  plot: z.object({ kind: z.literal("rect"), width: num.min(4).max(200), depth: num.min(6).max(300), unit: z.enum(["ft", "m"]) }),
+  plot: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("rect"), width: num.min(4).max(200), depth: num.min(6).max(300), unit: z.enum(["ft", "m"]) }),
+    /** Four sides that are not all square: `width` is along the road and `depth` is the left side. */
+    z.object({
+      kind: z.literal("quad"), width: num.min(4).max(200), depth: num.min(6).max(300), unit: z.enum(["ft", "m"]),
+      /** `corner` fixes the shape: the front corner that is square, or the distance from front left to back right. */
+      sides: z.object({ back: num.min(2).max(300), right: num.min(4).max(300), corner: z.union([z.literal("left"), z.literal("right"), num.min(4).max(500)]) }),
+    }),
+  ]),
   /** Where the road and north sit on the user's survey plan. Degrees clockwise from the top of the page. */
   roadSide: z.enum(["top", "right", "bottom", "left"]),
   north: num.min(0).max(359),
@@ -113,10 +121,14 @@ export const PlanSchema = z.object({
   id: z.string(),
   concept: z.object({ key: name, name, idea: words }),
   brief: BriefSchema,
-  plot: z.object({ kind: z.literal("rect"), width: num.positive(), depth: num.positive() }),
+  plot: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("rect"), width: num.positive(), depth: num.positive() }),
+    /** Width and depth are the box around the land. `margins` are the setbacks from the true boundaries, and the plan's own `setbacks` mark the square-cornered part of the land the house was placed in. */
+    z.object({ kind: z.literal("quad"), width: num.positive(), depth: num.positive(), corners: z.array(Pt).length(4), margins: SetbacksSchema }),
+  ]),
   /** Compass bearing you face when you stand at the front door looking at the road. */
   frontBearing: num,
-  setbacks: SetbacksSchema,
+  setbacks: z.object({ front: num.min(0).max(300), rear: num.min(0).max(300), left: num.min(0).max(300), right: num.min(0).max(300) }),
   maxCoverage: num,
   buildings: z.array(BuildingSchema).min(1),
   site: z.array(SiteItemSchema),

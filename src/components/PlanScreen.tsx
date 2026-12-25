@@ -170,7 +170,7 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
     <div className="pb-24 pane:pb-0">
       <div className="mb-2 flex items-center max-[14.5rem]:flex-wrap max-[14.5rem]:justify-between gap-1 pane:mb-4">
         <a href={back.href} aria-label={back.label} className="press -ml-3 grid size-12 shrink-0 place-items-center rounded-control hover:bg-hover"><Icon name="back" /></a>
-        <div className="min-w-0 flex-1 max-[14.5rem]:order-last max-[14.5rem]:basis-full"><h1 className="truncate max-[21rem]:whitespace-normal text-xl leading-tight md:text-3xl low:text-xl">{plan.concept.name}</h1><p className="nums truncate max-[21rem]:whitespace-normal text-[0.9375rem] leading-snug text-muted">{brief.attached ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
+        <div className="min-w-0 flex-1 max-[14.5rem]:order-last max-[14.5rem]:basis-full"><h1 className="truncate max-[21rem]:whitespace-normal text-xl leading-tight md:text-3xl low:text-xl">{plan.concept.name}</h1><p className="nums truncate max-[21rem]:whitespace-normal text-[0.9375rem] leading-snug text-muted">{brief.attached || brief.plot.kind === "quad" ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
         <Button look="quiet" onClick={save} className="-mr-2 shrink-0 px-3" aria-label="Save here"><Icon name="save" /><span className="max-sm:hidden">Save here</span></Button>
       </div>
       {olderEngine && <div className="mb-3"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}

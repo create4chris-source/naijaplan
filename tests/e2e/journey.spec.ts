@@ -650,3 +650,48 @@ test("a plot that is too narrow offers a home that shares a wall, in one tap", a
   await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
   expect(page.url()).toContain("_w-lr");
 });
+
+test("land with uneven sides, from the form to the shared link and the PDF", async ({ page, browserName }, info) => {
+  await page.goto("/design/");
+  await page.getByRole("radio", { name: /Another size/ }).check({ force: true });
+  await page.getByRole("radio", { name: /sides differ/ }).check({ force: true });
+  // A shared wall needs a boundary square to the road, so the question goes away.
+  await expect(page.getByRole("group", { name: /share a side wall/ })).toHaveCount(0);
+  await expect(page.getByText(/^That makes 465 m²/)).toBeVisible();
+  await page.getByLabel("Along the road").fill("45");
+  await page.locator("#plot-b").fill("20");
+  await page.getByLabel("Right side").fill("50");
+  await expect(page.getByText("These four sides cannot meet")).toBeVisible();
+  // It goes to the number to fix, and not to the next step.
+  await page.getByRole("button", { name: "Next: your house" }).click();
+  await expect(page.locator("#plot-b")).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Tell us about your land" })).toBeVisible();
+  // A refresh in the middle of that brings back the last plot that made sense.
+  await page.reload();
+  await expect(page.getByLabel("Along the road")).toBeVisible();
+  await expect(page.getByText("These four sides cannot meet")).toHaveCount(0);
+  await page.locator("#plot-b").fill("75");
+  await page.getByLabel("Right side").fill("108");
+  await page.getByRole("radio", { name: "Neither" }).check({ force: true });
+  await page.getByLabel("Front left to back right").fill("121");
+  await expect(page.getByText(/^That makes 572 m²/)).toBeVisible();
+  await expect(page.getByText("9.38 x 21.85 m").filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("radio", { name: "Metres", exact: true }).check({ force: true });
+  await expect(page.getByLabel("Right side")).toHaveValue("32.92");
+  await page.getByRole("radio", { name: "Feet", exact: true }).check({ force: true });
+  await expect(page.getByLabel("Right side")).toHaveValue("108.01");
+  await page.getByLabel("Right side").fill("108");
+  await page.getByRole("checkbox", { name: /checked this against my survey plan/ }).check({ force: true });
+  await page.getByRole("button", { name: "Next: your house" }).click();
+  await page.getByRole("button", { name: "Next: extras" }).click();
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  await expect(page.getByText(/^45\.?\d* x 108 x 7\d(\.\d+)? x 100 ft, 3-bed bungalow$/)).toBeVisible();
+  await page.getByRole("button", { name: "Site", exact: true }).click();
+  await expect(page.locator("#panel svg").getByText("32.92")).toBeVisible();
+  await page.getByRole("tab", { name: "Checks" }).click();
+  await expect(page.getByText(/on the left and 3\.\d\d\sm on the right\. At least 3\.00\sm is needed/)).toHaveCount(1);
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download PDF" }).click();
+  expect(readFileSync((await (await download).path())!).subarray(0, 5).toString(), `${browserName} ${info.project.name}`).toBe("%PDF-");
+});

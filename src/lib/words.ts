@@ -28,8 +28,10 @@ export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
 
 const trim = (n: number) => String(Math.round(n * 100) / 100);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-export const plotText = (b: Brief) => `${trim(toUnit(b.plot.width, b.plot.unit))} x ${trim(toUnit(b.plot.depth, b.plot.unit))} ${b.plot.unit}`;
-export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${toUnit(b.plot.width, u).toFixed(d)} x ${toUnit(b.plot.depth, u).toFixed(d)} ${u}`; };
+/** The sides of the plot: two for a rectangle. Four when they differ, going round from the road: road, right, back, left. */
+const plotSides = ({ plot: p }: Brief) => (p.kind === "quad" ? [p.width, p.sides.right, p.sides.back, p.depth] : [p.width, p.depth]);
+export const plotText = (b: Brief) => `${plotSides(b).map((v) => trim(toUnit(v, b.plot.unit))).join(" x ")} ${b.plot.unit}`;
+export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${plotSides(b).map((v) => toUnit(v, u).toFixed(d)).join(" x ")} ${u}`; };
 export const houseText = (b: Brief) => `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
 export const stateText = (b: Brief) => getRuleSet(b.ruleSet).label;
 export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;

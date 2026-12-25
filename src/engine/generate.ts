@@ -8,6 +8,7 @@
  */
 import { EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
 import { blankWalls, type Blank } from "./geometry";
+import { asSetbacks, groundOf, landArea, type Ground } from "./plot";
 import { carsBesideHouse, effectiveRules, sharedOn, sizeNeeds } from "@/rules";
 import { askedRooms, askedText, SIZED_NAMES, SIZED_ROOMS, wanted } from "./sizes";
 import { drawTo, STAIR, sizeCost, LEAST } from "./rooms";
@@ -82,19 +83,20 @@ const conceptInfo = (key: string): ConceptInfo => {
 };
 
 type BqAt = "rear" | "side" | null;
-interface Frame { bqAt: BqAt; zone: Rect; lim: B.Limits; maxFootprint: number; front: number; blank: Blank; rules: ReturnType<typeof effectiveRules> }
+interface Frame { bqAt: BqAt; plot: Plan["plot"]; setbacks: Plan["setbacks"]; zone: Rect; lim: B.Limits; maxFootprint: number; front: number; blank: Blank; rules: ReturnType<typeof effectiveRules>; /** How many places on the land are worth trying. */ places: number }
 
+/** Four sides that cannot meet make no land. The form says so before anyone gets here. */
+const NOWHERE: Ground = { plot: { kind: "rect", width: 0, depth: 0 }, zones: [{ x: 0, y: 0, w: 0, h: 0 }] };
 /** The boys' quarters goes behind the house, or beside it where the plot is wide enough. */
-function frameFor(brief: Brief, at: "rear" | "side" = "rear"): Frame {
+function frameFor(brief: Brief, at: "rear" | "side" = "rear", pick = 0): Frame {
   const rules = effectiveRules(brief);
   drawTo(sizeNeeds(rules.set), wanted(brief));
-  const { width, depth } = brief.plot, s = rules.setbacks;
-  const zone = { x: s.left, y: s.front, w: width - s.left - s.right, h: depth - s.front - s.rear };
+  const { plot, zones } = groundOf(brief, rules.setbacks) ?? NOWHERE, zone = zones[pick]!, s = plot.kind === "quad" ? asSetbacks(zone, plot) : rules.setbacks;
   const bqAt: BqAt = brief.features.includes("bq") ? at : null, bq = bqAt !== null;
   const back = bqAt === "rear" ? BQ.D + EXT + BQ.gap : 0, side = bqAt === "side" ? BQ.W + EXT + BQ.gap : 0;
   const deg = { top: 0, right: 90, bottom: 180, left: 270 }[brief.roadSide];
   const roofs = (brief.features.includes("gatehouse") ? 3.6 : 0) + (brief.features.includes("outdoorKitchen") ? 7.2 : 0) + (brief.features.includes("generator") ? 2.4 : 0) + (bq ? (BQ.W + EXT) * (BQ.D + EXT) : 0);
-  return { bqAt, zone, lim: { W: floor5(zone.w - EXT - side), D: floor5(zone.h - EXT - back) }, maxFootprint: width * depth * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, blank: blankWalls(width, s), rules };
+  return { bqAt, plot, setbacks: s, zone, lim: { W: floor5(zone.w - EXT - side), D: floor5(zone.h - EXT - back) }, maxFootprint: landArea(plot) * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, blank: blankWalls(plot, s), rules, places: zones.length };
 }
 
 /** Two layouts are alike when every room is on the same floor, the same side and about as far back. Numbers, not text: this runs for every layout. */
@@ -181,7 +183,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
     if (!bq) return bad("bq");
     buildings.push(bq);
   }
-  const base = { plot: { kind: "rect" as const, width: brief.plot.width, depth: brief.plot.depth }, setbacks: f.rules.setbacks, brief, buildings };
+  const base = { plot: f.plot, setbacks: f.setbacks, brief, buildings };
   const site = placeSite(base, withSite, carsBesideHouse(f.rules.set), f.rules.set.rules.drainGap?.value);
   if ("fail" in site) return bad(`site:${site.fail}`);
   const info = conceptInfo(raw.concept);
@@ -200,9 +202,9 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
 
 export interface Trace { concept: string; candidates: number; kept: number; dropped: Record<string, number> }
 
-interface RunOptions { trace?: Trace[]; firstOnly?: boolean; only?: string; downstairsBedroom?: boolean }
-function runTemplates(brief: Brief, keep: number, { trace, firstOnly, only, downstairsBedroom }: RunOptions = {}) {
-  const f = frameFor(brief), beside = f.bqAt ? frameFor(brief, "side") : null, prog: Program = { ...programFrom(brief), downstairsBedroom };
+interface RunOptions { trace?: Trace[]; firstOnly?: boolean; only?: string; downstairsBedroom?: boolean; /** Which part of the land to build on. Only land with slanted sides has more than one. */ pick?: number }
+function runTemplates(brief: Brief, keep: number, { trace, firstOnly, only, downstairsBedroom, pick }: RunOptions = {}) {
+  const f = frameFor(brief, "rear", pick), beside = f.bqAt ? frameFor(brief, "side", pick) : null, prog: Program = { ...programFrom(brief), downstairsBedroom };
   const found: { plan: Plan; m: Metrics }[] = [];
   const siteFails = new Map<string, number>();
   if (f.zone.w <= 0 || f.zone.h <= 0) return { f, found, siteFails, any: false };
@@ -248,14 +250,16 @@ function choose(found: { plan: Plan; m: Metrics }[]) {
 }
 
 export function generate(brief: Brief, trace?: Trace[]): Result {
-  const { found, f, siteFails, any } = runTemplates(brief, 14, { trace });
-  if (!found.length) return { ok: false, ...explain(brief, f, siteFails, any) };
+  const first = runTemplates(brief, 14, { trace });
+  let { found } = first, pick = 0;
+  while (!found.length && ++pick < first.f.places) ({ found } = runTemplates(brief, 14, { trace, pick }));
+  if (!found.length) return { ok: false, ...explain(brief, first.f, first.siteFails, first.any) };
   const top = choose(found);
   // Few shapes fit a tight plot. A bedroom downstairs, or none, is still a real choice for a family.
   if (brief.houseType === "duplex") for (const base of [...top]) {
     if (top.length >= 3) break;
     const down = !base.plan.buildings[0]!.storeys[0]!.rooms.some((r) => isBed(r.type));
-    const other = runTemplates(brief, 14, { only: base.plan.concept.key, downstairsBedroom: down }).found[0];
+    const other = runTemplates(brief, 14, { only: base.plan.concept.key, downstairsBedroom: down, pick }).found[0];
     if (!other) continue;
     const key = `${base.plan.concept.key}-${down ? "down" : "up"}`;
     top.push({ ...other, plan: { ...other.plan, id: key, concept: { key, ...conceptInfo(key) } } });
@@ -267,7 +271,11 @@ export function generate(brief: Brief, trace?: Trace[]): Result {
   return { ok: true, plans: top.map((x) => x.plan), note };
 }
 
-const fits = (brief: Brief) => runTemplates(brief, 5, { firstOnly: true }).found.length > 0;
+const fits = (brief: Brief) => {
+  const { found, f } = runTemplates(brief, 5, { firstOnly: true });
+  for (let pick = 1; !found.length && pick < f.places; pick++) if (runTemplates(brief, 5, { firstOnly: true, pick }).found.length) return true;
+  return found.length > 0;
+};
 const FEATURE_WORDS: Partial<Record<Brief["features"][number], string>> = {
   bq: "the boys' quarters", study: "the study", prayerRoom: "the prayer room", familyLounge: "the family lounge", laundry: "the laundry", inverter: "the inverter room",
   store: "the store", outdoorKitchen: "the outdoor kitchen", gatehouse: "the gatehouse", generator: "the generator space", borehole: "the borehole", overheadTank: "the overhead tank", septic: "the septic tank and soakaway",
@@ -285,32 +293,32 @@ function smallest(brief: Brief, lim: B.Limits) {
 }
 
 function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: boolean): { title: string; reasons: string[]; suggestions: Suggestion[] } {
-  const { zone } = f, s = f.rules.setbacks;
+  const { zone } = f, s = f.rules.setbacks, odd = brief.plot.kind === "quad";
   const m = (n: number) => `${n.toFixed(2)} m`;
   const kind = brief.houseType === "bungalow" ? "bungalow" : "duplex";
   const reasons: string[] = [];
-  const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${brief.attached === "both" ? "none at the sides" : brief.attached ? `${Math.max(s.left, s.right)} m on the open side` : s.left === s.right ? `${s.left} m each side` : `${s.left} m and ${s.right} m at the sides`}) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}` : "nothing at all"}.`;
+  const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${brief.attached === "both" ? "none at the sides" : brief.attached ? `${Math.max(s.left, s.right)} m on the open side` : s.left === s.right ? `${s.left} m each side` : `${s.left} m and ${s.right} m at the sides`}) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}${odd ? ", the largest part of this plot with square corners" : ""}` : "nothing at all"}.`;
   reasons.push(left);
   const narrowest = LEAST.width, shallow = zone.h < LEAST.depth[brief.houseType], asked = askedText(brief);
   let title = `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;
   if (zone.w < narrowest || shallow) {
     title = zone.w < narrowest ? `This plot is too narrow for a ${brief.attached ? "house" : "detached house"}` : `This plot is too shallow for a ${zone.h < LEAST.depth.bungalow ? (brief.attached ? "house" : "detached house") : kind}`;
-    if (zone.w < narrowest) reasons.push(`A ${brief.attached ? "house" : "detached house"} needs at least ${m(narrowest)} of building width for a living room, a hall and a way in. That means a plot about ${m(narrowest + s.left + s.right)} (${Math.ceil((narrowest + s.left + s.right) / 0.3048)} ft) wide with these setbacks.`);
+    if (zone.w < narrowest) reasons.push(`A ${brief.attached ? "house" : "detached house"} needs at least ${m(narrowest)} of building width for a living room, a hall and a way in.${odd ? "" : ` That means a plot about ${m(narrowest + s.left + s.right)} (${Math.ceil((narrowest + s.left + s.right) / 0.3048)} ft) wide with these setbacks.`}`);
     if (shallow) reasons.push(`Our smallest ${kind} needs about ${brief.houseType === "bungalow" ? 6 : 9} m of building depth. This plot leaves ${m(Math.max(0, zone.h))}.`);
-    if (zone.w < narrowest || zone.h < LEAST.depth.bungalow) { if (!brief.attached) reasons.push("Small plots are often built as terraces or semi-detached houses, which share a side wall with the neighbour. Ask your planning office if your street allows that."); }
+    if (zone.w < narrowest || zone.h < LEAST.depth.bungalow) { if (!brief.attached && !odd) reasons.push("Small plots are often built as terraces or semi-detached houses, which share a side wall with the neighbour. Ask your planning office if your street allows that."); }
   } else if (!any) {
     const need = smallest(brief, f.lim);
     const bq = brief.features.includes("bq") ? " once the boys' quarters and its 3 m gap are taken off" : "";
     if (Number.isFinite(need.depth) && need.depth > f.lim.D) reasons.push(`At this width, the smallest layout for your rooms is ${m(need.depth + EXT)} deep. You have ${m(Math.max(0, f.lim.D + EXT))}${bq}.`);
     if (Number.isFinite(need.width) && need.width > f.lim.W) reasons.push(`At this depth, it would need to be ${m(need.width + EXT)} wide. You have ${m(f.lim.W + EXT)}.`);
     if (reasons.length === 1) reasons.push("The rooms you asked for need more floor area than this plot allows without making them too small.");
-    const small = f.rules.set.rules.minPlotArea, area = brief.plot.width * brief.plot.depth;
+    const small = f.rules.set.rules.minPlotArea, area = landArea(f.plot);
     if (small && area < small.value - 1) reasons.push(`Your plot is ${Math.round(area)} m². ${f.rules.set.state} sets ${small.value} m² as the smallest plot for a home, and its room sizes are made for that.`);
     reasons.push("We do not shrink rooms below a comfortable size to force a fit.");
   } else {
     const worst = [...siteFails].sort((a, b) => b[1] - a[1])[0];
     if (worst?.[0] === "parking") reasons.push(`The house fits, but ${brief.parking} parking spaces of 2.5 x 5 m do not fit ${carsBesideHouse(f.rules.set) ? "beside or behind it, where this state counts them" : "around it"}.`);
-    else if (worst) reasons.push(`The house fits, but there is no good place left for ${FEATURE_WORDS[worst[0] as Brief["features"][number]] ?? "everything outside"}.`);
+    else if (worst) reasons.push(`The house fits, but there is no good place left for ${worst[0] === "path" ? "a path from the gate to the front door" : FEATURE_WORDS[worst[0] as Brief["features"][number]] ?? "everything outside"}.`);
     else reasons.push("We could not arrange these rooms without breaking a layout rule, such as a bedroom that opens off the kitchen.");
   }
   if (asked && zone.w >= narrowest && !shallow) reasons.push(`You asked for these sizes or larger: ${asked}. We only draw plans that reach them.`);
@@ -327,6 +335,7 @@ function suggest(brief: Brief, tight: boolean): Suggestion[] {
   const ONE = "One side wall stands against the neighbour's. We take the left side, and you can change it.", BOTH = "Both side walls stand against the neighbours'.", ASK = " Only where your street allows it.";
   /** Standing against a neighbour frees the side setback. It needs the office and the neighbour, so it is the last idea, unless the land is too tight for anything else. */
   const walls = () => {
+    if (brief.plot.kind === "quad") return; // A shared wall needs a boundary that is square to the road.
     if (brief.attached === "both") { add("Leave one side open", ONE, { ...brief, attached: "left" }); if (brief.houseType === "bungalow" || brief.bedrooms > 3 || brief.ensuites > 1) add("Build a 3-bedroom terraced duplex", "A smaller house, still between both neighbours.", small(brief)); return; }
     if (!brief.attached) { add("Build it semi-detached", ONE + ASK, { ...brief, attached: "left" }); }
     add("Build it as a terrace house", BOTH + ASK, { ...brief, attached: "both" });

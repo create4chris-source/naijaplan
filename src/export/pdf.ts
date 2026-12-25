@@ -50,10 +50,11 @@ export class Page {
     }
     this.ops.push(out.join(" "), this.paint(s, Math.abs(a1 - a0) >= 360));
   }
-  text(x: number, y: number, t: string, size: number, o: { bold?: boolean; fill?: string; anchor?: "start" | "middle" | "end"; rot?: 0 | 90 } = {}) {
+  text(x: number, y: number, t: string, size: number, o: { bold?: boolean; fill?: string; anchor?: "start" | "middle" | "end"; rot?: number } = {}) {
     const w = helveticaWidth(t, size, o.bold), off = o.anchor === "middle" ? w / 2 : o.anchor === "end" ? w : 0;
-    const [px, py] = o.rot ? [x, y - off] : [x - off, y];
-    this.ops.push(`BT /${o.bold ? "B" : "R"} ${f(size)} Tf ${rgb(o.fill ?? light.ink)} rg ${o.rot ? "0 1 -1 0" : "1 0 0 1"} ${f(px)} ${f(py)} Tm (${str(t)}) Tj ET`);
+    const turn = ((o.rot ?? 0) * Math.PI) / 180, [cos, sin] = !o.rot ? [1, 0] : o.rot === 90 ? [0, 1] : [Math.cos(turn), Math.sin(turn)], [px, py] = [x - off * cos, y - off * sin];
+    const at = !o.rot ? "1 0 0 1" : o.rot === 90 ? "0 1 -1 0" : [cos, sin, -sin, cos].map((v) => v.toFixed(4)).join(" ");
+    this.ops.push(`BT /${o.bold ? "B" : "R"} ${f(size)} Tf ${rgb(o.fill ?? light.ink)} rg ${at} ${f(px)} ${f(py)} Tm (${str(t)}) Tj ET`);
     return w;
   }
   /** Text wrapped to a width. Returns the baseline below the last line. */

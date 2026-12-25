@@ -12,7 +12,7 @@ import { checkPlan } from "./checks";
 import { placeSite } from "./site";
 import { redraw } from "./realise";
 import { describe, measure, scoreOf } from "./score";
-import { tooSmall, validatePlan } from "./validate";
+import { crossing, tooSmall, validatePlan } from "./validate";
 
 export type Side = Move["side"];
 export const SIDES = ["left", "right", "front", "back"] as const satisfies readonly Side[];
@@ -143,11 +143,16 @@ export function original(p: Plan): Plan {
 
 const least = (t: RoomType) => (t === "hall" ? `${SPEC.hall.minSide} m wide` : `${SPEC[t].minSide} m wide and ${SPEC[t].minArea} m²`);
 
-const LOST: Partial<Record<Feature | "parking", string>> = { parking: "the cars", generator: "the generator", septic: "the septic tank and soakaway", borehole: "the borehole", overheadTank: "the water tank", gatehouse: "the gatehouse", outdoorKitchen: "the outdoor kitchen" };
+const LOST: Partial<Record<Feature | "parking" | "path", string>> = { parking: "the cars", path: "the path to the front door", generator: "the generator", septic: "the septic tank and soakaway", borehole: "the borehole", overheadTank: "the water tank", gatehouse: "the gatehouse", outdoorKitchen: "the outdoor kitchen" };
 const SIDE_WORDS = { front: "at the front", rear: "at the back", left: "on the left", right: "on the right" };
 
 /** Which setback the house would cross, in words. */
 function crossed(p: Plan): string {
+  const land = p.plot;
+  if (land.kind === "quad") {
+    const k = mainBuilding(p).storeys.flatMap((s) => outerRects(s)).map((r) => crossing(r, land)).find((x) => x) ?? "front";
+    return `The rules here ask you to leave ${land.margins[k]} m ${SIDE_WORDS[k]}, all along the boundary.`;
+  }
   const z = buildable(p), all = outerRects(mainBuilding(p).storeys[0]!), over = {
     left: z.x - Math.min(...all.map((r) => r.x)), right: Math.max(...all.map((r) => r.x + r.w)) - z.x - z.w, front: z.y - Math.min(...all.map((r) => r.y)), rear: Math.max(...all.map((r) => r.y + r.h)) - z.y - z.h,
   };
@@ -220,7 +225,7 @@ function work(base: Plan, moves: Move[], doors: DoorMove[]): Moved {
     const placed = doors.filter((d) => d.level === s.level);
     const rooms = floors.find((f) => f.level === s.level)!.rooms;
     if (rooms === s.rooms && !placed.length) { storeys.push(s); continue; }
-    const drawn = redraw(s, rooms, base.frontBearing, placed, blankWalls(base.plot.width, base.setbacks));
+    const drawn = redraw(s, rooms, base.frontBearing, placed, blankWalls(base.plot, base.setbacks));
     if (!drawn.ok) {
       const ends = drawn.door?.map((id) => { const r = rooms.find((q) => q.id === id); return r ? said(s, r) : "outside"; });
       return { ok: false, why: ends ? `The door between ${ends[0]} and ${ends[1]} would not fit.` : DOORS };

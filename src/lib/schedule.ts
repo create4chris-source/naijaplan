@@ -1,6 +1,7 @@
 /** Room schedule and headline areas, all measured from the plan object. */
 import { type Plan } from "@/engine/model";
 import { fitsLine } from "@/engine/furniture";
+import { landArea } from "@/engine/plot";
 import { builtUpArea, clearRect, coverage, footprintArea, grossArea } from "@/engine/geometry";
 
 export interface ScheduleRow { id: string; name: string; size: string; area: number; /** Furniture the room was drawn with. */ fits: string | null }
@@ -12,7 +13,7 @@ export function schedule(p: Plan): ScheduleFloor[] {
     rows: s.rooms.filter((r) => r.type !== "court").map((r) => { const c = clearRect(s, r); return { id: r.id, name: r.servesRoom ? `${r.name} (${s.rooms.find((q) => q.id === r.servesRoom)?.name ?? "bedroom"})` : r.name, size: `${c.w.toFixed(2)} x ${c.h.toFixed(2)} m`, area: c.w * c.h, fits: fitsLine(s, r) }; }),
   })));
 }
-export const facts = (p: Plan) => ({ builtUp: builtUpArea(p), footprint: footprintArea(p), coverage: coverage(p), plot: p.plot.width * p.plot.depth });
+export const facts = (p: Plan) => ({ builtUp: builtUpArea(p), footprint: footprintArea(p), coverage: coverage(p), plot: landArea(p.plot) });
 
 /** The rooms people judge a house by. The same list for every plan, so two plans can sit side by side. */
 export function mainRooms(p: Plan): { label: string; size: string | null }[] {

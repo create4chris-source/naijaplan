@@ -18,7 +18,7 @@ export function toSvg(d: Drawing, o: { font?: string; title?: string; attrs?: st
     else if (p.t === "arc") {
       const q = (a: number) => { const r = (a * Math.PI) / 180; return `${X(p.x + Math.cos(r) * p.r)} ${Y(p.y + Math.sin(r) * p.r)}`; };
       out.push(`<path d="M${q(p.a0)}A${n(p.r)} ${n(p.r)} 0 0 0 ${q(p.a1)}" ${style(p.s)}/>`);
-    } else out.push(`<text x="${X(p.x)}" y="${Y(p.y)}" font-size="${n(p.size)}" fill="${paint(p.fill)}" text-anchor="${p.anchor}"${p.bold ? ' font-weight="600"' : ""}${p.rot ? ` transform="rotate(-90 ${X(p.x)} ${Y(p.y)})"` : ""}>${esc(p.text)}</text>`);
+    } else out.push(`<text x="${X(p.x)}" y="${Y(p.y)}" font-size="${n(p.size)}" fill="${paint(p.fill)}" text-anchor="${p.anchor}"${p.bold ? ' font-weight="600"' : ""}${p.rot ? ` transform="rotate(${n(-p.rot)} ${X(p.x)} ${Y(p.y)})"` : ""}>${esc(p.text)}</text>`);
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n(W)} ${n(H)}" role="img" aria-label="${esc(o.title ?? d.label)}" font-family="${o.font ?? "Barlow, Arial, Helvetica, sans-serif"}" ${o.attrs ?? ""}>${out.join("")}</svg>`;
 }

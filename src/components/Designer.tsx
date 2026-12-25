@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Brief, Plan } from "@/engine/model";
 import { moveWalls } from "@/engine/edit";
+import { cornersOf } from "@/engine/plot";
 import { decodeBrief, decodeDoors, decodeMoves, encodeBrief, normalise, type Changes } from "@/lib/share";
 import { listProjects } from "@/lib/projects";
 import { useEngine } from "@/lib/useEngine";
@@ -52,7 +53,8 @@ function Loaded({ hash }: { hash: string }) {
   const [form, setForm] = useState(() => (seed ? { brief: seed, confirmed: false } : readDraft()));
   const [seen, setSeen] = useState(hash);
   if (seen !== hash) { setSeen(hash); if (seed) setForm({ brief: seed, confirmed: false }); }
-  useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ code: encodeBrief(form.brief), confirmed: form.confirmed })); } catch { /* the form still works without storage */ } }, [form]);
+  // Four sides that cannot meet are not kept: the last plot that made sense is.
+  useEffect(() => { try { if (form.brief.plot.kind === "rect" || cornersOf(form.brief.plot)) localStorage.setItem(DRAFT, JSON.stringify({ code: encodeBrief(form.brief), confirmed: form.confirmed })); } catch { /* the form still works without storage */ } }, [form]);
 
   // The seed has been used, so a refresh must not undo later edits.
   useEffect(() => { if (seed) window.history.replaceState(window.history.state, "", "#step=1"); }, [seed]);
@@ -70,7 +72,7 @@ function Loaded({ hash }: { hash: string }) {
   const saved = useMemo(() => (where.at === "saved" ? listProjects().find((p) => p.id === where.id) ?? null : null), [where]);
   const mine = !!active && encodeBrief(form.brief) === code;
 
-  if (where.at === "form") return <Main className="py-6"><BriefForm brief={form.brief} set={(brief) => setForm((x) => ({ brief, confirmed: x.brief.plot.width === brief.plot.width && x.brief.plot.depth === brief.plot.depth ? x.confirmed : false }))} confirmed={form.confirmed} setConfirmed={(confirmed) => setForm((x) => ({ ...x, confirmed }))} step={where.step} setStep={(n) => go(`step=${n + 1}`)} onDone={() => go(`plan=${encodeBrief(normalise(form.brief))}`)} /></Main>;
+  if (where.at === "form") return <Main className="py-6"><BriefForm brief={form.brief} set={(brief) => setForm((x) => ({ brief, confirmed: JSON.stringify(x.brief.plot) === JSON.stringify(brief.plot) ? x.confirmed : false }))} confirmed={form.confirmed} setConfirmed={(confirmed) => setForm((x) => ({ ...x, confirmed }))} step={where.step} setStep={(n) => go(`step=${n + 1}`)} onDone={() => go(`plan=${encodeBrief(normalise(form.brief))}`)} /></Main>;
   if (where.at === "bad") return <Main className="py-10"><Notice tone="bad" role="alert" title="This link is broken"><p>Part of the address is missing or was changed. Ask the sender for a fresh link, or start your own plan.</p><Button look="main" onClick={() => go("step=1")}>Start a plan</Button></Notice></Main>;
   if (where.at === "saved") return saved
     ? <Main className="pb-6 pt-1 lg:pt-4"><PlanScreen key={saved.id} plan={saved.plan} initialName={saved.name} savedId={saved.id} olderEngine={false} back={{ href: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/saved/`, label: "Back to saved plans" }} others={<Button onClick={() => go(`plan=${encodeBrief(saved.plan.brief)}`)}>See other options</Button>} /></Main>

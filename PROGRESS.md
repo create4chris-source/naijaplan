@@ -2,9 +2,33 @@
 
 Last updated 25 December 2026.
 
+## Land with uneven sides
+
+The app took every plot for a plain rectangle. Under "Another size" people can now say the sides differ, and type the road, back, left and right sides. Four lengths alone fit many shapes, so the form also asks which corner at the road is square, or for the distance from the front left corner to the back right one. It shows the area that comes out, to compare with the survey plan.
+
+What follows the true shape: setbacks, plot coverage, parking, gate, path, septic tank, fence cost, site plan, 3D and PDF.
+
+| Check | Result |
+|---|---|
+| 120 random uneven plots, measured again by separate code | No wall over a setback, nothing outside the fence |
+| 120 plots much wider at the back than at the road, from 15 ft of road | 73 get plans, 47 get a reason, no broken rule |
+| 120 random rectangles, old code against new: plans, checks, site plan, 3D and quantities | The same, byte for byte |
+| Unit tests | 270 of 270 |
+| Browser tests at 360, 390 and 1280 px | 144 of 144 |
+| axe scan of the new form screens | No findings |
+
+Rectangles did not change, so `ENGINE_VERSION` stays at 4.
+
+What it does not do:
+
+- The house stays square to the road. Where both sides lean the same way, a house turned with them would fit better.
+- No plots with more than four corners, and no curves. The form says to type the largest four-sided piece inside the boundary.
+- No shared walls on uneven land.
+- It takes lengths, not the bearings a survey plan gives.
+
 ## Fitting every screen and text size
 
-A layout check of the live site found four faults. All four are fixed on the branch `better-layout`.
+A layout check of the live site found four faults. All four are fixed and live.
 
 | Fault | Now |
 |---|---|
