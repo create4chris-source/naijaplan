@@ -4,7 +4,7 @@ Last updated 25 December 2026.
 
 ## An audit of the whole project
 
-We looked for ways a plan could seem better than it is, and fixed the ones below. On the branch `audit`, not merged yet.
+We looked for ways a plan could seem better than it is, and fixed the ones below. Merged into `main` on 25 December 2026.
 
 | What was wrong | What happens now |
 |---|---|
