@@ -3,7 +3,7 @@
  * scratch. A plan that breaks any rule here is never shown.
  */
 import { EPS, EXT, HABITABLE, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
-import { buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength } from "./geometry";
+import { blankWalls, buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength, type Blank } from "./geometry";
 import { swingRect } from "./realise";
 import { sizeNeeds, type RuleSet } from "@/rules";
 
@@ -43,7 +43,7 @@ function reach(edges: [string, string, string][], blocked: (id: string) => boole
   return seen;
 }
 
-function checkStorey(s: Storey, staff: boolean, out: Violation[]) {
+function checkStorey(s: Storey, staff: boolean, blank: Blank, out: Violation[]) {
   const fail = (rule: string, detail: string) => out.push({ rule, detail });
   const rooms = s.rooms;
   for (let i = 0; i < rooms.length; i++) for (let j = i + 1; j < rooms.length; j++) {
@@ -61,6 +61,10 @@ function checkStorey(s: Storey, staff: boolean, out: Violation[]) {
       const ok = s.windows.some((w) => w.roomId === r.id && s.walls.find((x) => x.id === w.wallId)?.exterior);
       if (!ok) fail("window", `${r.name} has no outside window`);
     }
+  }
+  for (const o of [...s.doors, ...s.windows]) {
+    const w = s.walls.find((x) => x.id === o.wallId), only = w?.exterior && wallAxis(w) === "y" && w.rooms.includes(null) ? rooms.find((r) => w.rooms.includes(r.id)) : null;
+    if (w && only && blank(Math.abs(w.a.x - only.shape.x) < EPS ? "left" : "right", w.a.x)) fail("shared-wall", `${o.id} opens onto the neighbour's side`);
   }
   const swings: { d: string; rect: Rect }[] = [];
   for (const d of s.doors) {
@@ -103,7 +107,7 @@ export function validatePlan(p: Plan): Violation[] {
   const zone = buildable(p);
   for (const b of p.buildings) {
     for (const s of b.storeys) {
-      checkStorey(s, b.kind === "bq", out);
+      checkStorey(s, b.kind === "bq", blankWalls(p.plot.width, p.setbacks), out);
       for (const r of covered(s)) if (!inside(grow(r.shape, OPEN_AIR.has(r.type) ? 0 : EXT / 2), zone, 0.02)) fail("setback", `${r.name} crosses a setback`);
     }
     const { edges, rooms } = graph(b);

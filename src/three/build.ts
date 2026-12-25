@@ -5,6 +5,7 @@
  */
 import { EXT, OPEN_AIR, type Plan, type Rect, type Storey, type Wall } from "@/engine/model";
 import { covered, grow, ROOF, wallAxis, wallLength } from "@/engine/geometry";
+import { sharedOn } from "@/rules";
 
 export type Material = "wall" | "inner" | "floor" | "wet" | "paving" | "grass" | "court" | "road" | "glass" | "frame" | "door" | "step" | "roof" | "fascia" | "tank" | "earth" | "metal" | "fence" | "car"
   | "timber" | "fabric" | "cushion" | "linen" | "cover" | "worktop" | "unit" | "ceramic" | "steel" | "screen" | "rug";
@@ -67,18 +68,24 @@ export function maximalRects(rects: Rect[]): Rect[] {
   return out;
 }
 
-/** Four slopes over a rectangle, meeting at a ridge. */
-function hip(r: Rect, z: number): Mesh {
-  const half = Math.min(r.w, r.h) / 2, top = z + half * ROOF_PITCH;
-  const x0 = r.x, x1 = r.x + r.w, y0 = r.y, y1 = r.y + r.h, wide = r.w >= r.h;
-  const A = wide ? [x0 + half, y0 + half] : [x0 + half, y0 + half], B = wide ? [x1 - half, y0 + half] : [x0 + half, y1 - half];
+/** Sides where the house stands against a neighbour's, and where on the plot that is. */
+interface Shut { left: number | null; right: number | null }
+/**
+ * Four slopes over a rectangle, meeting at a ridge. With `shut` the ridge runs from side to side and a shared side ends in an
+ * upright gable, so rain runs to the front and the back and never onto the neighbour.
+ */
+function hip(r: Rect, z: number, shut?: Shut): Mesh {
+  const wide = !!shut || r.w >= r.h, half = (shut ? r.h : Math.min(r.w, r.h)) / 2, top = z + half * ROOF_PITCH;
+  const x0 = r.x, x1 = r.x + r.w, y0 = r.y, y1 = r.y + r.h, end = shut ? Math.min(half, r.w * 0.45) : half;
+  const gl = shut?.left != null && x0 <= shut.left + 0.1, gr = shut?.right != null && x1 >= shut.right - 0.1;
+  const A = [x0 + (gl ? 0 : wide ? end : half), y0 + half], B = wide ? [x1 - (gr ? 0 : end), y0 + half] : [x0 + half, y1 - half];
   const v = (x: number, y: number, h: number) => [x, h, -y];
   const a = v(A[0]!, A[1]!, top), b = v(B[0]!, B[1]!, top), p = v(x0, y0, z), q = v(x1, y0, z), s = v(x1, y1, z), t = v(x0, y1, z);
   const tri = wide ? [p, q, b, p, b, a, q, s, b, s, t, a, s, a, b, t, p, a] : [p, q, a, q, s, b, q, b, a, s, t, b, t, p, a, t, a, b];
   return { m: "roof", positions: tri.flat() };
 }
 
-function roofOver(rects: Rect[], z: number, hideUnder: Rect[] = []): { meshes: Mesh[]; boxes: Box[] } {
+function roofOver(rects: Rect[], z: number, hideUnder: Rect[] = [], shut?: Shut): { meshes: Mesh[]; boxes: Box[] } {
   const big = maximalRects(rects.map((r) => grow(r, EXT / 2)));
   const meshes: Mesh[] = [], boxes: Box[] = [];
   for (const r of big) {
@@ -91,7 +98,10 @@ function roofOver(rects: Rect[], z: number, hideUnder: Rect[] = []): { meshes: M
       if (Math.abs(r.x - (u.x + u.w)) < 0.3 && r.y < u.y + u.h && r.y + r.h > u.y) { e.x -= reach; e.w += reach; }
       else if (Math.abs(r.x + r.w - u.x) < 0.3 && r.y < u.y + u.h && r.y + r.h > u.y) e.w += reach;
     }
-    meshes.push(hip(e, z));
+    // No eaves over the neighbour's land.
+    if (shut?.left != null && e.x < shut.left) { e.w -= shut.left - e.x; e.x = shut.left; }
+    if (shut?.right != null && e.x + e.w > shut.right) e.w = shut.right - e.x;
+    meshes.push(hip(e, z, shut));
     boxes.push(box("fascia", e, z - 0.16, z + 0.001));
   }
   return { meshes, boxes };
@@ -125,6 +135,7 @@ export function buildModel(p: Plan): Model {
     } else if (i.kind === "septic" || i.kind === "soakaway" || i.kind === "borehole") site.boxes.push(box(i.kind === "borehole" ? "tank" : "earth", q, -0.12, i.kind === "borehole" ? 0.5 : -0.02));
   }
   layers.push(site);
+  const shut: Shut | undefined = p.brief.attached && { left: sharedOn(p.brief, "left") ? 0 : null, right: sharedOn(p.brief, "right") ? W : null };
 
   for (const b of p.buildings) {
     b.storeys.forEach((s, i) => {
@@ -160,7 +171,7 @@ export function buildModel(p: Plan): Model {
       const mine = covered(s).map((r) => r.shape);
       const open = above ? mine.filter((r) => { const c = { x: r.x + r.w / 2, y: r.y + r.h / 2 }; return !covered(above).some((q) => c.x > q.shape.x && c.x < q.shape.x + q.shape.w && c.y > q.shape.y && c.y < q.shape.y + q.shape.h); }) : mine;
       if (open.length) {
-        const roof = roofOver(open, topZ, above ? covered(above).map((r) => r.shape) : []);
+        const roof = roofOver(open, topZ, above ? covered(above).map((r) => r.shape) : [], b.kind === "main" ? shut : undefined);
         layers.push({ key: `${b.id}-roof-${s.level}`, kind: "roof", level: s.level, building: b.kind, boxes: roof.boxes, meshes: roof.meshes, labels: [] });
       }
     });

@@ -7,10 +7,11 @@ import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
 
 /** Raise this when a change to the engine changes the plans, and say below whose plans changed, so only their old links warn people. */
-export const ENGINE_VERSION = 3;
+export const ENGINE_VERSION = 4;
 const CHANGED: Record<number, (b: Brief) => boolean> = {
   2: (b) => b.features.includes("septic"), // septic tanks and soakaways keep their distance
   3: (b) => b.ruleSet.startsWith("ekiti"), // bathroom and store sizes from regulation 35
+  4: (b) => !!b.ruleOverrides && Math.min(b.ruleOverrides.setbacks.left, b.ruleOverrides.setbacks.right) < 0.5, // no windows in a wall on the boundary
 };
 const outOfDate = (version: string, b: Brief) => { const v = /^\d{1,3}$/.test(version) ? Number(version) : 0; return v < 1 || v > ENGINE_VERSION || Object.entries(CHANGED).some(([at, touches]) => v < Number(at) && touches(b)); };
 
@@ -44,6 +45,7 @@ export function encodeBrief(input: Brief): string {
     ENGINE_VERSION, `${toUnit(b.plot.width, u)}x${toUnit(b.plot.depth, u)}${u}`, b.roadSide[0], b.northKnown ? b.north : "n", slug(b.ruleSet),
     `${b.houseType === "bungalow" ? "b" : "d"}${b.bedrooms}`, b.ensuites, b.parking, bits.toString(36),
     ...(o ? [[o.setbacks.front, o.setbacks.rear, o.setbacks.left, o.setbacks.right, round(o.maxCoverage * 100, 1)].join("x")] : []),
+    ...(b.attached ? [`w-${{ left: "l", right: "r", both: "lr" }[b.attached]}`] : []),
     // Sizes asked for, one letter a room: r-l16x18-m14x16
     ...(b.roomSizes ? [["r", ...SIZED_ROOMS.filter((r) => b.roomSizes![r]).map((r) => r[0] + b.roomSizes![r]!.join("x"))].join("-")] : []),
   ].join("_");
@@ -59,6 +61,9 @@ export function decodeBrief(code: string): Decoded | null {
     if (!q || !room || roomSizes[room] || !isChoice(room, Number(q[2]), Number(q[3]))) return null;
     roomSizes[room] = [Number(q[2]), Number(q[3])];
   }
+  // The side with a neighbour's wall: w-l, w-r or w-lr
+  const wall = p.length > 9 && /^w-(l|r|lr)$/.exec(p[p.length - 1]!)?.[1];
+  if (wall) p.pop();
   if (p.length < 9 || p.length > 10) return null;
   const size = /^(\d{1,4}(?:\.\d{1,2})?)x(\d{1,4}(?:\.\d{1,2})?)(ft|m)$/.exec(p[1]!);
   const house = /^([bd])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
@@ -81,7 +86,7 @@ export function decodeBrief(code: string): Decoded | null {
   const brief: Brief = {
     plot: { kind: "rect", width, depth, unit }, roadSide: road, north, northKnown: p[3] !== "n", ruleSet: state.value, ...(ruleOverrides ? { ruleOverrides } : {}),
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
-    ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
+    ...(wall ? { attached: ({ l: "left", r: "right", lr: "both" } as const)[wall as "l" | "r" | "lr"] } : {}), ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
   };
   return { brief, olderEngine: outOfDate(p[0]!, brief) || (!!moved && !ruleOverrides) };
 }

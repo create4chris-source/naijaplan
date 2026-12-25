@@ -86,6 +86,12 @@ export const coverage = (p: Plan) => footprintArea(p) / (p.plot.width * p.plot.d
 export const buildable = (p: Pick<Plan, "plot" | "setbacks">): Rect => ({
   x: p.setbacks.left, y: p.setbacks.front, w: p.plot.width - p.setbacks.left - p.setbacks.right, h: p.plot.depth - p.setbacks.front - p.setbacks.rear,
 });
+/** An outside wall that looks at the neighbour from closer than this gets no window and no door. Only where the house may stand on the boundary. */
+const BLANK = 1.5;
+/** Tells which outside walls must stay blank: those on, or right beside, a side boundary the house is allowed to touch. */
+export type Blank = (side: string, x: number) => boolean;
+export const blankWalls = (plotWidth: number, s: Pick<Plan["setbacks"], "left" | "right">): Blank =>
+  (side, x) => (side === "left" && s.left < 0.5 && x - EXT / 2 < BLANK) || (side === "right" && s.right < 0.5 && plotWidth - x - EXT / 2 < BLANK);
 /** Outline boxes of a storey to the outside wall face. */
 export const outerRects = (s: Storey) => covered(s).map((r) => grow(r.shape, EXT / 2));
 /** Smallest gap from the septic tank or the soakaway to any building or the fence. Null when the plan has neither. */

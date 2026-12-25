@@ -74,7 +74,7 @@ The app measures the plan (wall area, roof, tiles, doors, wet rooms, fence) and 
 - Lagos figures come from quoted extracts of the 2019 state regulations. We have not read the full PDF. Confirm them with your LASPPPA district office.
 - Ekiti and Anambra figures come from the 2017 and 2015 state regulations, with the page number beside each one.
 - Every other state starts from unverified assumptions, which you can edit in the form.
-- Only rectangular plots and detached houses.
+- Only rectangular plots. Houses stand alone, or share a side wall on one side (semi-detached) or both (terrace). We found no rule that says where shared walls are allowed, so every such plan carries a warning.
 - The cost is a rough range from prices published online, some of them unverified. A quantity surveyor has not checked them.
 - No structure, drainage design or soil advice.
 

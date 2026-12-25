@@ -1,5 +1,5 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
-import { carsBesideHouse, getRuleSet, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
+import { carsBesideHouse, getRuleSet, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
 import { DRAIN_GAP, HABITABLE, isBed, type Plan, type Rect } from "./model";
 import { clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { measure } from "./score";
@@ -52,8 +52,18 @@ export function checkPlan(p: Plan): Check[] {
   const same = (key: RuleKey, v: number) => Math.abs(set.rules[key].value - v) < 0.001;
   const wide = set.rules.setbackSideWide?.value ?? set.rules.setbackSide.value;
   rule("setbackFront", "Front setback", have.front >= need.front - t, `The house starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !same("setbackFront", need.front), "setbackFront", tooLoose("setbackFront", have.front >= set.rules.setbackFront.value - t, `The house starts ${m(have.front)} from the road boundary.`, `at least ${m(set.rules.setbackFront.value)}`));
-  const side = Math.min(have.left - need.left, have.right - need.right) >= -t;
-  rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !(same("setbackSide", need.left) && Math.abs(wide - need.right) < 0.001), "setbackSide", tooLoose("setbackSide", sidesMeet(set.rules, have, t), `${m(have.left)} is left on the left and ${m(have.right)} on the right.`, wide > set.rules.setbackSide.value ? `at least ${m(set.rules.setbackSide.value)} on one side and ${m(wide)} on the other` : `at least ${m(wide)} on each side`));
+  const shut = { left: sharedOn(p.brief, "left"), right: sharedOn(p.brief, "right") };
+  if (p.brief.attached) {
+    // One side at most is open. It has to meet the rule by itself, and the shared side is a question for the office.
+    const open = shut.left ? "right" : "left";
+    if (!(shut.left && shut.right)) rule("setbackSide", "Side setback", have[open] >= need[open] - t, `${m(have[open])} is left on the ${open}. At least ${m(need[open])} is needed.`, `Only ${m(have[open])} on the ${open}. At least ${m(need[open])} is needed.`, Math.abs(wide - need[open]) > 0.001, "setbackSide",
+      tooLoose("setbackSide", have[open] >= wide - t, `${m(have[open])} is left on the ${open}.`, `at least ${m(wide)} on the open side`));
+    out.push({ id: "sharedWall", group: "planning", label: "Shared side wall", status: "warning", line: `The house stands on the boundary ${shut.left && shut.right ? "on both sides" : `on the ${p.brief.attached}`}, against the neighbour's. None of the rules we have read says where this is allowed. Before you spend money, ask the planning office if your street allows it, and get the neighbour's agreement in writing. The architect must make the wall hold back fire and sound.` });
+    if (shut.left && shut.right) out.push({ id: "wayRound", group: "comfort", label: "Way to the back", status: "warning", line: `There is no way round the house. Everything for the back goes through it${p.site.some((i) => i.kind === "septic") ? ", and so does the hose when the septic tank is emptied" : ""}.` });
+  } else {
+    const side = Math.min(have.left - need.left, have.right - need.right) >= -t;
+    rule("setbackSide", "Side setbacks", side, `${m(have.left)} on the left and ${m(have.right)} on the right. At least ${need.left === need.right ? m(need.left) : `${m(need.left)} and ${m(need.right)}`} is needed.`, `${m(have.left)} on the left and ${m(have.right)} on the right is too little.`, !(same("setbackSide", need.left) && Math.abs(wide - need.right) < 0.001), "setbackSide", tooLoose("setbackSide", sidesMeet(set.rules, have, t), `${m(have.left)} is left on the left and ${m(have.right)} on the right.`, wide > set.rules.setbackSide.value ? `at least ${m(set.rules.setbackSide.value)} on one side and ${m(wide)} on the other` : `at least ${m(wide)} on each side`));
+  }
   rule("setbackRear", "Rear setback", have.rear >= need.rear - t, `${m(have.rear)} is left at the back. At least ${m(need.rear)} is needed.`, `Only ${m(have.rear)} at the back. At least ${m(need.rear)} is needed.`, !same("setbackRear", need.rear), "setbackRear", tooLoose("setbackRear", have.rear >= set.rules.setbackRear.value - t, `${m(have.rear)} is left at the back.`, `at least ${m(set.rules.setbackRear.value)}`));
   const c = coverage(p), pc = (n: number) => `${Math.round(n * 1000) / 10}%`;
   rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !same("maxCoverage", p.maxCoverage), "maxCoverage", tooLoose("maxCoverage", c <= set.rules.maxCoverage.value + 1e-6, `Roofed buildings cover ${pc(c)} of the plot.`, `no more than ${pc(set.rules.maxCoverage.value)}`));

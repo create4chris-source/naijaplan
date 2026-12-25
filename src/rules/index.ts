@@ -49,9 +49,17 @@ export function getRuleSet(value: string): RuleSet {
   return state && set.id === "other" ? { ...set, state, label: state } : set;
 }
 
-export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides">): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
+/** Does the house stand against the neighbour on this side? */
+export const sharedOn = (brief: Pick<Brief, "attached">, side: "left" | "right") => brief.attached === side || brief.attached === "both";
+
+export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides" | "attached">): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
   const set = getRuleSet(brief.ruleSet);
   const r = set.rules;
+  if (brief.attached) {
+    // No gap where the walls meet. Where a state asks for one wider side, the side left open is that one.
+    const open = effectiveRules({ ...brief, attached: undefined }), s = open.setbacks, free = brief.ruleOverrides ? null : Math.max(s.left, s.right);
+    return { ...open, setbacks: { ...s, left: sharedOn(brief, "left") ? 0 : free ?? s.left, right: sharedOn(brief, "right") ? 0 : free ?? s.right } };
+  }
   return {
     set,
     setbacks: brief.ruleOverrides?.setbacks ?? { front: r.setbackFront.value, rear: r.setbackRear.value, left: r.setbackSide.value, right: (r.setbackSideWide ?? r.setbackSide).value },

@@ -6,7 +6,7 @@ Version 0.1 covers detached bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bed
 |---|---|
 | 0.2 | Works offline and installs on the phone (done). Naira cost estimate (done). Building budget split into stages (done). Furnished interiors (done) |
 | 0.3 | Asking for room sizes (done). Moving inside and outside walls by exact dimensions (done). Placing doors by hand (done). Typing a change (done). Comparing saved plans (done) |
-| 0.4 | House shapes for shallow and narrow plots (done). Flats, terraces, semi-detached homes, self-contain, shop with residence, irregular plots |
+| 0.4 | House shapes for shallow and narrow plots (done). Semi-detached and terrace homes (done). Flats, self-contain, shop with residence, irregular plots |
 | 0.5 | Checked rules for more states (Ekiti and Anambra done), Pidgin, Yoruba, Hausa and Igbo |
 
 ## Already prepared in the data model

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 // The service worker would answer for lost files, and these tests are about a first visit.
 test.use({ serviceWorkers: "block" });
-const CODE = "3_60x120ft_b_0_lagos_d4_3_2_5", FORM = "/design/";
+const CODE = "4_60x120ft_b_0_lagos_d4_3_2_5", FORM = "/design/";
 /** Lose our script files: the first `times` requests for one of them, or all of them for ever. */
 const lose = async (page: Page, times = Infinity) => {
   let left = times, name = "", loads = 0;

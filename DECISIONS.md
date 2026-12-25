@@ -11,6 +11,10 @@ Choices made while building v0.1, with the reason for each.
 | Unverified figures give a Warning, never Pass or Fail | We should not tell someone they pass a rule we have not confirmed |
 | A state gets its own rules only when the engine can draw to all of them | Correct setbacks with a kitchen that is too small would still be a plan the office refuses |
 | State rules can raise the engine's room sizes but never lower them | A looser state still gets comfortable rooms, and plans in other states stay the same |
+| A shared side wall is asked for, never assumed | No rule we read says where it is allowed, and the neighbour has to agree. We offer it when nothing else fits, with a warning |
+| No window or door within 1.5 m of a side boundary with less than 0.5 m left open | It would look into the neighbour's wall. This also covers a side setback that someone typed as 0 |
+| The roof of a home with a shared wall runs from side to side | Rain goes to the front and the back, never onto the neighbour |
+| A shared wall cannot be moved by hand | Moved out it is on their land. Moved in it leaves a strip nobody can reach |
 | At most three plans in one comparison | A fourth column does not fit a 360 px phone without breaking words |
 | People pick room sizes from a short list, always as "at least" | Every size on the list has been drawn on a real plot, so nobody is offered one we cannot reach. Typing any number would give more failures than plans |
 | A plot under the state's smallest size is a warning, not a fail | Many older plots are smaller, and only the office can say if one can be built on |

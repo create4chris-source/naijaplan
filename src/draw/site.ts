@@ -3,6 +3,7 @@ import { buildable, clearRect, covered, bbox, grow } from "@/engine/geometry";
 import { drawFloor } from "./storey";
 import { EXT, OPEN_AIR } from "@/engine/model";
 import { drawing } from "@/theme/colours";
+import { sharedOn } from "@/rules";
 import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
 
 const FILL: Partial<Record<SiteItem["kind"], string>> = { parking: INK.bay, path: drawing.path, drive: drawing.path, gatehouse: drawing.gatehouse, generator: drawing.generator, borehole: drawing.water, tank: drawing.water, septic: drawing.septic, soakaway: drawing.septic, outdoorKitchen: drawing.outdoorKitchen };
@@ -62,7 +63,9 @@ export function siteSheet(p: Plan): Drawing {
   dimChain(pen, "x", D + 1.6, [0, W], ts * 0.9);
   dimChain(pen, "y", -0.7, [0, house.y, house.y + house.h, D], ts * 0.85);
   dimChain(pen, "y", -1.6, [0, D], ts * 0.9);
-  scaleBar(pen, 0, -3.4, 10, ts * 0.85);
+  const [nl, nr] = [sharedOn(p.brief, "left"), sharedOn(p.brief, "right")];
+  for (const x of [...(nl ? [-2.35] : []), ...(nr ? [W + 0.65] : [])]) pen.text(x, house.y + house.h / 2, "Neighbour's house", ts * 0.85, { rot: 90, fill: INK.soft });
+  scaleBar(pen, 0, -3.4, W < 14 ? 5 : 10, ts * 0.85);
   northMark(pen, p, W - 0.9, -3.3, 0.8);
-  return { x0: -2.5, y0: -5.15, x1: W + 0.9, y1: D + 2.5, prims: pen.prims, label: `Site plan: ${p.concept.name}` };
+  return { x0: nl ? -3 : -2.5, y0: -5.15, x1: W + (nr ? 1.3 : 0.9), y1: D + 2.5, prims: pen.prims, label: `Site plan: ${p.concept.name}` };
 }

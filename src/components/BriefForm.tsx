@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FT, type Brief, type Feature } from "@/engine/model";
 import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
-import { belowPublished, effectiveRules, getRuleSet, STATE_OPTIONS } from "@/rules";
+import { belowPublished, effectiveRules, getRuleSet, sharedOn, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
@@ -36,21 +36,22 @@ function NumberBox({ id, label, value, suffix, min, max, note, onChange }: { id:
 }
 
 function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
-  const rules = getRuleSet(brief.ruleSet), now = effectiveRules(brief), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
+  // The figures for open sides. A shared side has no gap, but that is not a figure anyone typed.
+  const rules = getRuleSet(brief.ruleSet), now = effectiveRules({ ...brief, attached: undefined }), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
   const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides, calm = sure && !edited, below = belowPublished(rules, s, now.maxCoverage);
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
   return (
     <div className={`rounded-sheet p-4 ${calm ? "bg-raised shadow-rest" : "bg-warning-tint"}`}>
       <p className={`flex gap-2 font-semibold leading-snug ${calm ? "text-pass" : "text-warning"}`}><Icon name={calm ? "tick" : "warn"} size={20} /><span>{edited ? "Using the figures you typed" : sure ? `Figures from ${rules.regulation}` : rules.id === "other" ? `Unverified: we have no confirmed figures for ${rules.label}` : "Partly unverified"}</span></p>
-      <p className="nums mt-2">Setbacks: {s.front} m front, {s.rear} m back, {s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
+      <p className="nums mt-2">Setbacks: {s.front} m front, {s.rear} m back, {brief.attached ? (brief.attached === "both" ? "none at the sides, where you share the walls" : `${effectiveRules(brief).setbacks[brief.attached === "left" ? "right" : "left"]} m on the ${brief.attached === "left" ? "right" : "left"}, none on the ${brief.attached}, where you share the wall`) : s.left === s.right ? `${s.left} m each side` : `${s.left} m left, ${s.right} m right`}. Buildings may cover {Math.round(now.maxCoverage * 100)}% of the plot.</p>
       {calm ? <More label="What could change this" className="mt-1"><p>{rules.note}</p></More> : <p className="mt-1.5 text-[0.95rem]">{rules.note}</p>}
       {/* Always here, so it is read out when it appears. */}
       <p role="status" className="font-semibold text-fail">{below.length > 0 && <span className="mt-2 block">Your figures allow more than {rules.regulation}, which ask for {below.join(", ")}. The plans will fail those checks. Use your figures only if the planning office agreed to them in writing.</span>}</p>
       <details open={edited || undefined}>
         <summary className="link inline-flex min-h-11 items-center">Change these figures</summary>
         <p className="mb-3">Got the real figures from your planning office or estate? Type them here.</p>
-        <div className="grid grid-cols-2 gap-3">{box("sb-front", "Front", s.front, "front")}{box("sb-rear", "Back", s.rear, "rear")}{box("sb-left", "Left", s.left, "left")}{box("sb-right", "Right", s.right, "right")}
+        <div className="grid grid-cols-2 gap-3">{box("sb-front", "Front", s.front, "front")}{box("sb-rear", "Back", s.rear, "rear")}{!sharedOn(brief, "left") && box("sb-left", "Left", s.left, "left")}{!sharedOn(brief, "right") && box("sb-right", "Right", s.right, "right")}
           <NumberBox id="sb-cover" label="Coverage limit" value={Math.round(now.maxCoverage * 1000) / 10} suffix="%" min={5} max={100} onChange={(n) => change({}, n / 100)} />
         </div>
         {edited && <Button className="mt-3" onClick={() => { const next = { ...brief }; delete next.ruleOverrides; set(next); }}>Go back to our figures</Button>}
@@ -91,6 +92,13 @@ function RoomSizes({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
 
 /** Small pictures for the choices that are easier to see than to read. */
 const Side = ({ side }: { side: Brief["roadSide"] }) => <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true" className="mx-auto mb-1" fill="none" stroke="currentColor"><rect x="7" y="7" width="18" height="18" strokeWidth="1.5" /><path d={{ top: "M4 3h24", bottom: "M4 29h24", left: "M3 4v24", right: "M29 4v24" }[side]} strokeWidth="4" /></svg>;
+const Walls = ({ on }: { on: "none" | "left" | "right" | "both" }) => (
+  <svg viewBox="0 0 60 30" height="30" aria-hidden="true" className="mx-auto mb-1" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+    <path d="M20 27V13L30 5L40 13V27Z" fill="currentColor" fillOpacity="0.25" />
+    {(on === "left" || on === "both") && <path d="M4 27V13L12 6L20 13" strokeDasharray="2.5 2" />}{(on === "right" || on === "both") && <path d="M40 13L48 6L56 13V27" strokeDasharray="2.5 2" />}
+    <path d="M2 27H58" />
+  </svg>
+);
 const Front = ({ floors }: { floors: 1 | 2 }) => (
   <svg viewBox="0 0 96 60" height="64" aria-hidden="true" className="mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
     {floors === 1 ? <><path d="M6 34L22 18H74L90 34ZM12 34V56H84V34M42 56V41H54V56M20 41H33V49H20ZM63 41H76V49H63Z" /></> : <path d="M18 18L30 5H66L78 18ZM23 18V56H73V18M23 37H73M42 56V43H54V56M29 43H37V50H29ZM59 43H67V50H59ZM29 24H37V31H29ZM44 24H52V31H44ZM59 24H67V31H59Z" />}
@@ -154,7 +162,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                   </div>
                 </div>
               )}
-              {tight && <Notice tone="bad" role="status" title={narrow ? "Too narrow for a detached house" : bungalowOnly ? "Too shallow for a duplex" : "Too shallow for a detached house"}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? "A bungalow that runs along the road can still fit." : "You can still go on, and we will explain your choices."}</p></Notice>}
+              {tight && <Notice tone="bad" role="status" title={narrow ? `Too narrow for a ${brief.attached ? "house" : "detached house"}` : bungalowOnly ? "Too shallow for a duplex" : `Too shallow for a ${brief.attached ? "house" : "detached house"}`}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? "A bungalow that runs along the road can still fit." : "You can still go on, and we will explain your choices."}</p>{!brief.attached && <><p className="mt-2">Will the house share a side wall with a neighbour&apos;s? Many small plots are built that way, and it leaves more room.</p><Button className="mt-3" onClick={() => { const first = document.querySelector<HTMLInputElement>("input[name=walls]"); first?.focus({ preventScroll: true }); first?.closest("fieldset")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>Tell us about shared walls</Button></>}</Notice>}
               <div>
                 <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" />
                 <More className="pl-10"><p>&quot;One plot&quot; is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.</p></More>
@@ -163,6 +171,12 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
             <div>
               <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
               <More label="On a corner, or beside a drain or power line?" className="mt-1"><p>Pick the side your gate will be on. We know about one road only. A second road, a drain, a canal or a power line can push the house further back than we draw it. Ask the planning office how far, then type that distance under &quot;Change these figures&quot; below.</p></More>
+            </div>
+            <div>
+              <Choice legend="Does the house share a side wall with a neighbour's?" name="walls" cols="grid-cols-2 sm:grid-cols-4" value={brief.attached ?? "none"} onChange={(v) => { const next = { ...brief }; if (v === "none") delete next.attached; else next.attached = v; set(next); }}
+                options={([["none", "No", "It stands alone"], ["left", "On the left", "Semi-detached"], ["right", "On the right", "Semi-detached"], ["both", "On both sides", "Terrace"]] as const).map(([value, label, sub]) => ({ value, label, sub, art: <Walls on={value} /> }))} />
+              <p className="mt-2 text-[0.95rem] text-muted">Left and right are as you see them from the road.</p>
+              {brief.attached && <div className="mt-3"><Notice tone="warn" title="Ask before you plan on this"><p>Not every street allows it. Ask the planning office first, and get the neighbour&apos;s agreement in writing. A shared side has no windows, so rooms get their light from the front{brief.attached === "both" ? " and the back" : ", the back and the open side"} only.</p></Notice></div>}
             </div>
             <div>
               <label htmlFor="north" className={LEGEND}>Where does the north arrow point?</label>

@@ -2,7 +2,7 @@
 import { asked, HALL, leastWidth, sizeCost, STAIR_MIN_RUN, STAIR_W, widthsFor } from "../rooms";
 import { orderUnits, sharedBath, splits, type Program } from "../program";
 import {
-  cell, ensuiteRow, entryRows, fixedRow, lengthsToTry, placeRows, row, stripRows, sumMax, sumMin,
+  cell, ensuiteRow, entryRows, fixedRow, lengthsToTry, placeRows, row, stripRows, sumMax, sumMin, unitRows,
   type Cell, type Link, type Row, type Unit,
 } from "../strips";
 import { frontEntry, insideWc, kitchenRows, pantryOnly, POD, sideEntry, sideKitchenRows, steps, type Emit, type Limits } from "./bungalow";
@@ -434,5 +434,44 @@ function cross(p: Program, lim: Limits, emit: Emit, short: boolean) {
         }
       }
     }
+  }
+}
+
+/**
+ * A deep, slim house between neighbours. Every main room looks to the front or the back, so both side walls can be blank.
+ * Stairs, bathrooms and stores fill the dark middle. Three bedrooms, all upstairs.
+ */
+export function slim(p: Program, lim: Limits, emit: Emit) {
+  const W = Math.floor(Math.min(lim.W, 8.4) * 20 + 1e-6) / 20, run = STAIR_MIN_RUN, ens = p.beds.filter((b) => b.ens).length;
+  if (W < 6.9 || p.beds.length !== 3 || p.extras.length || ens > 2 || p.downstairsBedroom) return;
+  const [bed1, bed2, bed3] = p.beds as [Unit, Unit, Unit], half = r5(W / 2);
+  for (const mid of [1.7, 1.85]) for (const f of steps(3.9, 5.1, 0.2)) for (const r of steps(3.3, 4.5, 0.2)) for (const ew of [2.6, 2.75, 3]) for (const kw of [2.8, 3, 3.3, 3.6]) {
+    const s0 = f, s1 = r5(f + STAIR_W), m1 = r5(s1 + mid), D = r5(m1 + r), lw = r5(W - ew);
+    if (D > lim.D) continue;
+    const l = living(f), e = entryRows(ew, { wc: p.wc }), k = kitchenRows(kw, p, "serviceFirst"), d = dining(r5(mid + r), [{ a: "hall", b: "dining", kind: "opening" }]);
+    const master = unitRows(bed1, f, "hall-up", false), rear = [bed2, bed3].map((b) => unitRows({ ...b, ens: false }, r, "hall-back", false));
+    if (!l || !e || !k || !d || !master || !rear[0] || !rear[1]) continue;
+    const front = bed1.ens ? master : [...master, ...(unitRows(sharedBath(0, 1), f, "hall-up", false) ?? [])];
+    const g = [
+      placeRows([l], { axis: "u", start: 0, length: lw, outer: 0, inner: f, level: 0 }), placeRows(e, { axis: "v", start: 0, length: f, outer: W, inner: lw, level: 0 }),
+      placeRows(k, { axis: "v", start: s1, length: r5(D - s1), outer: 0, inner: kw, level: 0 }), placeRows([d], { axis: "u", start: kw, length: r5(W - kw), outer: D, inner: s1, level: 0 }),
+      placeRows(front, { axis: "u", start: 0, length: W, outer: 0, inner: f, level: 1 }),
+      placeRows(rear[0], { axis: "u", start: 0, length: half, outer: D, inner: m1, level: 1 }), placeRows(rear[1], { axis: "u", start: half, length: r5(W - half), outer: D, inner: m1, level: 1 }),
+    ];
+    if (g.some((x) => !x)) continue;
+    // The back hall starts just far enough left to reach the door of the second bedroom.
+    const c0 = r5(half - 1.3), hallR = ens === 2 ? r5(W - 1.8) : W;
+    const cells = [...g.flatMap((x) => x!.cells),
+      cell("stair", "stair", "Stairs", 0, 0, run, s0, s1), cell("hall", "hall", "Hall", 0, run, W, s0, s1),
+      cell("stair-up", "stair", "Stairs", 1, 0, run, s0, s1), cell("hall-up", "hall", "Hall", 1, run, hallR, s0, s1), cell("hall-back", "hall", "Back hall", 1, c0, W, s1, m1)];
+    const links: Link[] = [...g.flatMap((x) => x!.links),
+      { a: "foyer", b: "hall", kind: "opening" }, { a: "foyer", b: "living", kind: "opening" }, { a: "living", b: "hall", kind: "opening", optional: true },
+      { a: "hall", b: "stair", kind: "opening" }, { a: "stair-up", b: "hall-up", kind: "opening" }, { a: "hall-up", b: "hall-back", kind: "opening" }];
+    if (ens === 2) {
+      cells.push({ ...cell("bed2-bath", "bath", "En-suite", 1, 0, c0, s1, m1), servesRoom: "bed2" }, cell("bath-up1", "bath", "Bathroom", 1, hallR, W, s0, s1));
+      links.push({ a: "bed2", b: "bed2-bath", kind: "door" }, { a: "hall-up", b: "bath-up1", kind: "door" });
+    } else if (bed1.ens) { cells.push(cell("bath-up1", "bath", "Bathroom", 1, 0, c0, s1, m1)); links.push({ a: "hall-back", b: "bath-up1", kind: "door" }); }
+    else { cells.push(cell("store-up", "store", "Linen store", 1, 0, c0, s1, m1)); links.push({ a: "hall-back", b: "store-up", kind: "door" }); }
+    emit({ concept: "slim", W, D, gardenSide: null, cells, links, stair: { id: "stair", entry: "right" } });
   }
 }

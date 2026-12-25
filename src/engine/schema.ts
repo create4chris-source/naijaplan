@@ -88,6 +88,8 @@ export const BriefSchema = z.object({
   ruleSet: z.string(),
   /** Set when the user edits an unverified assumption. */
   ruleOverrides: z.object({ setbacks: SetbacksSchema, maxCoverage: num.min(0.05).max(1) }).optional(),
+  /** The side of the plot, seen from the road, where the house stands against a neighbour's: semi-detached, or a terrace for both. */
+  attached: z.enum(["left", "right", "both"]).optional(),
   houseType: z.enum(["bungalow", "duplex"]),
   bedrooms: z.number().int().min(1).max(5),
   ensuites: z.number().int().min(0).max(5),

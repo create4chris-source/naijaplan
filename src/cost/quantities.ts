@@ -1,6 +1,7 @@
 /** How much of each thing a plan needs, measured from the plan object. No structure: the frame and floors are priced by floor area only. */
 import { EXT, isBed, type Building, type Plan, type Room, type Storey } from "@/engine/model";
 import { clearArea, clearRect, covered, grossArea, ROOF, wallLength } from "@/engine/geometry";
+import { sharedOn } from "@/rules";
 import type { PriceKey } from "./prices";
 
 export type Quantities = Record<PriceKey, number>;
@@ -9,11 +10,19 @@ const TILE_HEIGHT = 2.1, KITCHEN_BAND = 0.6;
 const WET: Partial<Record<Room["type"], number>> = { bath: 1, kitchen: 1, wc: 0.5, laundry: 0.5 };
 const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((t, x) => t + f(x), 0);
 
-/** Sloping roof area over a building, eaves included. */
-function roofArea(b: Building): number {
+/** Length of outside wall on a shared boundary, for one floor. */
+function sharedLength(p: Plan, s: Storey, side: "left" | "right"): number {
+  if (!sharedOn(p.brief, side)) return 0;
+  const line = side === "left" ? 0 : p.plot.width;
+  return sum(s.walls.filter((w) => w.exterior && w.a.x === w.b.x && Math.abs(w.a.x - line) < 0.5), wallLength);
+}
+
+/** Sloping roof area over a building, eaves included. There are no eaves over a neighbour's land. */
+function roofArea(p: Plan, b: Building): number {
   const plan = Math.max(...b.storeys.map((s) => {
     const edge = sum(s.walls.filter((w) => w.exterior), wallLength);
-    return grossArea(s) + edge * ROOF.eaves + 4 * ROOF.eaves ** 2;
+    const shut = b.kind === "main" ? (["left", "right"] as const).map((k) => sharedLength(p, s, k)).filter((l) => l > 0) : [];
+    return grossArea(s) + (edge - sum(shut, (l) => l)) * ROOF.eaves + (4 - 2 * shut.length) * ROOF.eaves ** 2;
   }));
   return plan / Math.cos((ROOF.pitch * Math.PI) / 180);
 }
@@ -44,7 +53,7 @@ export function quantities(p: Plan, fenced: boolean): Quantities {
   ].map((k) => [k, 0])) as Quantities;
 
   for (const b of p.buildings) {
-    const floors = sum(b.storeys, grossArea), roof = roofArea(b), top = b.storeys.length - 1;
+    const floors = sum(b.storeys, grossArea), roof = roofArea(p, b), top = b.storeys.length - 1;
     q.ground += grossArea(b.storeys[0]!);
     q.upperFloor += sum(b.storeys.slice(1), grossArea);
     q[top > 0 ? "frame2" : "frame1"] += floors;

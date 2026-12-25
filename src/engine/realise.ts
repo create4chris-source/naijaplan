@@ -5,7 +5,7 @@ import {
 } from "./model";
 import { STAIR } from "./rooms";
 import { OUT, type Cell, type Link } from "./strips";
-import { overlaps, wallAxis, wallLength } from "./geometry";
+import { overlaps, wallAxis, wallLength, type Blank } from "./geometry";
 
 export interface Place { ox: number; oy: number; W: number; mirror: boolean }
 
@@ -86,7 +86,7 @@ export function swingRect(d: Pick<Door, "at" | "axis" | "width" | "swing">, thic
     : { x: dir > 0 ? d.at.x + t : d.at.x - t - depth, y: d.at.y - w / 2, w: depth, h: w };
 }
 
-function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: Door, pinned = false): Candidate[] {
+function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: Door, pinned = false, blank?: Blank): Candidate[] {
   const A = link.a === OUT ? null : link.a, B = link.b === OUT ? null : link.b;
   const ra = A ? rooms.get(A)! : null, rb = B ? rooms.get(B)! : null;
   const out: Candidate[] = [];
@@ -106,6 +106,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
       if (link.kind === "entrance" && ot !== "porch") continue;
       if (link.kind === "sliding" && ot !== "court") continue;
       if (link.kind === "back" && (ot === "porch" || ot === "court")) continue;
+      if (blank && !other && wallAxis(w) === "y" && blank(Math.abs(w.a.x - rooms.get(inner)!.shape.x) < EPS ? "left" : "right", w.a.x)) continue;
     } else if (!((p === A && q === B) || (p === B && q === A))) continue;
     const axis = wallAxis(w), len = wallLength(w);
     const lo = axis === "x" ? w.a.x : w.a.y, hi = lo + len, pos = axis === "x" ? w.a.y : w.a.x;
@@ -170,14 +171,14 @@ const netOf = (r: Room, walls: Wall[]): Rect => {
   return { x: r.shape.x + l, y: r.shape.y + f, w: r.shape.w - l - ri, h: r.shape.h - f - b };
 };
 
-function placeDoors(links: Link[], roomList: Room[], walls: Wall[], was?: Map<Link, Door>, stuck?: (l: Link) => void, pinned?: Set<Link>): Door[] | null {
+function placeDoors(links: Link[], roomList: Room[], walls: Wall[], was?: Map<Link, Door>, stuck?: (l: Link) => void, pinned?: Set<Link>, blank?: Blank): Door[] | null {
   const rooms = new Map(roomList.map((r) => [r.id, r]));
   const seen = new Set<string>();
   const uniq = links.filter((l) => { const k = [l.a, l.b].sort().join("|"); if (seen.has(k) && l.a !== OUT) return false; seen.add(k); return true; });
   const items: { link: Link; cands: Candidate[] }[] = [];
   for (const link of uniq) {
     if ((link.a !== OUT && !rooms.has(link.a)) || (link.b !== OUT && !rooms.has(link.b))) { if (link.optional) continue; return null; }
-    const cands = candidates(link, rooms, walls, was?.get(link), pinned?.has(link)).filter((c) => {
+    const cands = candidates(link, rooms, walls, was?.get(link), pinned?.has(link), blank).filter((c) => {
       if (!c.swing) return true;
       const n = netOf(rooms.get(c.door.swing!.into)!, walls);
       return c.swing.x >= n.x - 0.02 && c.swing.y >= n.y - 0.02 && c.swing.x + c.swing.w <= n.x + n.w + 0.02 && c.swing.y + c.swing.h <= n.y + n.h + 0.02;
@@ -223,7 +224,7 @@ const WINDOW: Partial<Record<RoomType, { w: number; h: number; sill: number; max
   stair: { w: 1.2, h: 1.2, sill: 1.5, max: 1 }, foyer: { w: 0.6, h: 1.5, sill: 0.9, max: 1 },
 };
 
-function placeWindows(rooms: Room[], walls: Wall[], doors: Door[], front: number): PlanWindow[] {
+function placeWindows(rooms: Room[], walls: Wall[], doors: Door[], front: number, blank?: Blank): PlanWindow[] {
   const out: PlanWindow[] = [];
   const by = new Map(rooms.map((r) => [r.id, r]));
   const bear = bearings(front);
@@ -237,6 +238,7 @@ function placeWindows(rooms: Room[], walls: Wall[], doors: Door[], front: number
       const other = w.rooms[0] === r.id ? w.rooms[1] : w.rooms[0];
       const axis = wallAxis(w), len = wallLength(w), lo0 = axis === "x" ? w.a.x : w.a.y;
       const side = axis === "x" ? (Math.abs(w.a.y - r.shape.y) < EPS ? "front" : "back") : Math.abs(w.a.x - r.shape.x) < EPS ? "left" : "right";
+      if (blank && !other && axis === "y" && blank(side, w.a.x)) continue;
       let parts = [{ lo: lo0 + 0.25, hi: lo0 + len - 0.25 }];
       for (const d of doors) if (d.wallId === w.id) {
         const c = axis === "x" ? d.at.x : d.at.y, a = c - d.width / 2 - 0.25, b = c + d.width / 2 + 0.25;
@@ -266,14 +268,14 @@ function placeWindows(rooms: Room[], walls: Wall[], doors: Door[], front: number
   return out;
 }
 
-export function realiseStorey(cells: Cell[], links: Link[], place: Place, level: number, front: number, name?: string): Storey | null {
+export function realiseStorey(cells: Cell[], links: Link[], place: Place, level: number, front: number, name?: string, blank?: Blank): Storey | null {
   const rooms = cells.filter((c) => c.level === level).map((c) => toRoom(c, place));
   const ids = new Set(rooms.map((r) => r.id));
   const mine = links.filter((l) => (l.a === OUT || ids.has(l.a)) && (l.b === OUT || ids.has(l.b)));
   const walls = buildWalls(rooms);
-  const doors = placeDoors(mine, rooms, walls);
+  const doors = placeDoors(mine, rooms, walls, undefined, undefined, undefined, blank);
   if (!doors) return null;
-  const windows = placeWindows(rooms, walls, doors, front);
+  const windows = placeWindows(rooms, walls, doors, front, blank);
   return { level, name: name ?? (level === 0 ? "Ground floor" : "First floor"), elevation: r2(level * STAIR.floorToFloor), ceiling: STAIR.ceiling, rooms, walls, doors, windows };
 }
 
@@ -287,12 +289,12 @@ function aim(d: Door, m: DoorMove, rooms: Room[]): Door {
 }
 
 /** Draws a floor again after its rooms have changed size or a door was placed by hand. Every other door is kept, as near as possible to where it was. */
-export function redraw(from: Storey, rooms: Room[], front: number, placed: DoorMove[] = []): { ok: true; storey: Storey } | { ok: false; door: [string | null, string | null] | null } {
+export function redraw(from: Storey, rooms: Room[], front: number, placed: DoorMove[] = [], blank?: Blank): { ok: true; storey: Storey } | { ok: false; door: [string | null, string | null] | null } {
   const walls = buildWalls(rooms), pins = new Map(placed.map((m) => [m.door, m]));
   const was = new Map(from.doors.map((d): [Link, Door] => { const m = pins.get(d.id); return [{ a: d.between[0] ?? OUT, b: d.between[1] ?? OUT, kind: d.kind }, m ? aim(d, m, rooms) : d]; }));
   const links = [...was.keys()], mine = new Map([...was].filter(([, d]) => pins.has(d.id))), pinned = new Set(mine.keys());
   let door: [string | null, string | null] | null = null;
   // Doors stay as near as they can to where they were. If that jams, set them out afresh, the way a new plan does.
-  const doors = placeDoors(links, rooms, walls, was, (l) => { door = was.get(l)!.between; }, pinned) ?? (door ? null : placeDoors(links, rooms, walls, mine, undefined, pinned));
-  return doors ? { ok: true, storey: { ...from, rooms, walls, doors, windows: placeWindows(rooms, walls, doors, front) } } : { ok: false, door };
+  const doors = placeDoors(links, rooms, walls, was, (l) => { door = was.get(l)!.between; }, pinned, blank) ?? (door ? null : placeDoors(links, rooms, walls, mine, undefined, pinned, blank));
+  return doors ? { ok: true, storey: { ...from, rooms, walls, doors, windows: placeWindows(rooms, walls, doors, front, blank) } } : { ok: false, door };
 }

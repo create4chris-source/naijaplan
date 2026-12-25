@@ -4,9 +4,9 @@
  * A wall between two rooms gives to one what it takes from the other. An outside wall makes the house larger or
  * smaller, and then the site plan is checked again too. What comes out must pass the same hard rules as a plan we drew.
  */
-import { carsBesideHouse, effectiveRules, sizeNeeds } from "@/rules";
+import { carsBesideHouse, effectiveRules, sharedOn, sizeNeeds } from "@/rules";
 import { EPS, OPEN_AIR, r2, type Building, type Door, type DoorMove, type Feature, type Move, type Plan, type Rect, type Room, type RoomType, type SiteItem, type Storey } from "./model";
-import { buildable, builtUpArea, clearRect, mainBuilding, outerRects, overlaps } from "./geometry";
+import { blankWalls, buildable, builtUpArea, clearRect, mainBuilding, outerRects, overlaps } from "./geometry";
 import { drawTo, SPEC } from "./rooms";
 import { checkPlan } from "./checks";
 import { placeSite } from "./site";
@@ -207,6 +207,12 @@ function work(base: Plan, moves: Move[], doors: DoorMove[]): Moved {
     if (next.floors.some((f) => f.rooms.some((r) => r.shape.w < 0.5 || r.shape.h < 0.5))) return { ok: false, why: "That is further than the rooms beside it allow." };
     floors = next.floors; outside ||= next.outside;
   }
+  // A wall against the neighbour stays where it is: moved out it is on their land, moved in it leaves a strip nobody can reach.
+  const all = main.storeys.flatMap((f) => f.rooms.map((r) => r.shape)), edge = { left: Math.min(...all.map((q) => q.x)), right: Math.max(...all.map((q) => q.x + q.w)) };
+  for (const f of floors) for (const r of f.rooms) {
+    const was = main.storeys.find((q) => q.level === f.level)!.rooms.find((q) => q.id === r.id)!.shape, off = (a: number, b: number) => Math.abs(a - b) > EPS;
+    if ((sharedOn(base.brief, "left") && !off(was.x, edge.left) && off(r.shape.x, edge.left)) || (sharedOn(base.brief, "right") && !off(was.x + was.w, edge.right) && off(r.shape.x + r.shape.w, edge.right))) return { ok: false, why: "That wall stands against your neighbour's, so it cannot move." };
+  }
   const named = doors.map((m) => { const s = main.storeys.find((q) => q.level === m.level), d = s?.doors.find((q) => q.id === m.door); return s && d && d.kind !== "sliding" ? doorLabel(s, d) : null; });
   if (named.includes(null)) return { ok: false, why: "That door cannot move." };
   const storeys: Storey[] = [];
@@ -214,7 +220,7 @@ function work(base: Plan, moves: Move[], doors: DoorMove[]): Moved {
     const placed = doors.filter((d) => d.level === s.level);
     const rooms = floors.find((f) => f.level === s.level)!.rooms;
     if (rooms === s.rooms && !placed.length) { storeys.push(s); continue; }
-    const drawn = redraw(s, rooms, base.frontBearing, placed);
+    const drawn = redraw(s, rooms, base.frontBearing, placed, blankWalls(base.plot.width, base.setbacks));
     if (!drawn.ok) {
       const ends = drawn.door?.map((id) => { const r = rooms.find((q) => q.id === id); return r ? said(s, r) : "outside"; });
       return { ok: false, why: ends ? `The door between ${ends[0]} and ${ends[1]} would not fit.` : DOORS };

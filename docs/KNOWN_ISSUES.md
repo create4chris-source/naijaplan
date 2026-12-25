@@ -6,7 +6,9 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 
 1. **Lagos rules need a line-by-line check.** The figures come from quoted extracts of the 2019 regulation. A planner should compare them with the PDF and add page numbers.
 2. **Every state except Lagos, Ekiti and Anambra is unverified.** The app says so, but the numbers may be wrong.
-3. **Small plots get little choice.** Land 50 to 60 ft deep, and bungalows on land 45 ft wide, usually get one plan. Plots of 50 x 50, 30 x 60 and 25 x 100 ft get none, because we do not draw terraces or semi-detached houses.
+3. **Small plots get little choice.** Land 50 to 60 ft deep, and bungalows on land 45 ft wide, usually get one plan. In Lagos, plots of 25 x 100, 30 x 60, 30 x 100, 40 x 60 and 50 x 50 ft get no house that stands alone. Most of them get one that shares a side wall. 25 x 60 ft still gets nothing, and 50 x 50 ft only a 1-bedroom bungalow with no extras.
+   **Shared walls are not confirmed by any rule.** The Ekiti and Anambra regulations say nothing about side setbacks for semi-detached or terrace homes, and we have not read the full Lagos text. A planner should tell us where they are allowed. The app warns on every such plan.
+   The fence cost still counts the stretch where the house stands on the boundary, so it is a little high for these homes.
 4. **Some briefs get one or two options.** About 1 in 7 accepted briefs in the last count.
 5. **Wide bungalows on 100 ft plots have a long hall,** up to 21 m. The compromise line says so.
 6. **On recessed long plans the visitors' toilet can be at the far end of the hall.**

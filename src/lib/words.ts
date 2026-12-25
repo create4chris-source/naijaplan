@@ -30,7 +30,7 @@ const trim = (n: number) => String(Math.round(n * 100) / 100);
 export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const plotText = (b: Brief) => `${trim(toUnit(b.plot.width, b.plot.unit))} x ${trim(toUnit(b.plot.depth, b.plot.unit))} ${b.plot.unit}`;
 export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${toUnit(b.plot.width, u).toFixed(d)} x ${toUnit(b.plot.depth, u).toFixed(d)} ${u}`; };
-export const houseText = (b: Brief) => `${b.bedrooms}-bedroom ${b.houseType}`;
+export const houseText = (b: Brief) => `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
 export const stateText = (b: Brief) => getRuleSet(b.ruleSet).label;
 export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;
 export const sqft = (n: number) => `${Math.round(n / 0.09290304).toLocaleString("en-GB")} sq ft`;

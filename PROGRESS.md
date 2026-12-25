@@ -2,6 +2,35 @@
 
 Last updated 25 December 2026.
 
+## Homes that share a wall
+
+Small plots used to end in "no plan". The form now asks if the house shares a side wall with a neighbour's: left, right or both. A new narrow shape, "Slim, light front and back", fits a 3-bedroom duplex on land 25 ft wide.
+
+Lagos plots, 1 car, with a visitors' toilet and a store. None of these got a plan before.
+
+| Plot | One shared wall | Two shared walls |
+|---|---|---|
+| 30 x 60 ft | Nothing | 3-bedroom duplex |
+| 25 x 100 ft | Nothing | 3-bedroom duplex |
+| 40 x 60 ft | 3-bedroom duplex | 1 or 2-bedroom bungalow, 4-bedroom duplex |
+| 30 x 100 ft | 1 or 2-bedroom bungalow, 3 or 4-bedroom duplex | 3 or 4-bedroom duplex |
+| 50 x 50 ft | Nothing | 1-bedroom bungalow, only without the toilet and store |
+| 25 x 60 ft | Nothing | Nothing |
+
+Shared sides have no windows, doors or eaves, and the cost leaves those eaves out. The checks judge the open side only, and always ask the owner to speak to the planning office and the neighbour first.
+
+| Check | Result |
+|---|---|
+| 200 random briefs for homes that stand alone, before and after | 159 get the same plans as before, 41 still get none. 8 of the 41 now get advice that works |
+| 220 random briefs with a shared wall | 106 get plans, 237 plans in all, and none breaks a hard rule. The slowest answer took 5.7 seconds on our test machine |
+| Two cars, as Lagos asks | Fit on every plot and house we tried that fits one |
+| Lint, type check, build | Clean |
+| Unit tests | 253 of 253 |
+| Browser tests at 360, 390 and 1280 px | 123 of 123 |
+| axe scan of the 4 changed screens | No findings |
+
+`ENGINE_VERSION` is now 4. Only links with a typed side setback under 0.5 m are flagged, because those walls lost their windows.
+
 ## Lost files on weak networks, and the Ekiti rules we missed
 
 After the audit went live, one of 108 browser tests failed on the live site: a script file came back as "not found" once. We dropped each script file once to see what a visitor gets. The form and shared plans looked normal but nothing could be tapped, or stayed empty, until someone reloaded by hand.
