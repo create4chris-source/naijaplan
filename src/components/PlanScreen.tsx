@@ -245,7 +245,7 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
             <Facts rows={[["Built-up area", <>{sqm(f.builtUp)} ({sqft(f.builtUp)})</>], ["Plot covered", `${(f.coverage * 100).toFixed(1)}%, limit ${Math.round(plan.maxCoverage * 100)}%`], [brief.plot.unit === "ft" ? "Plot in metres" : "Plot in feet", nb(plotOther(brief))], ["Rules", stateText(brief)], ["Rough building cost", <>{cost.range}<span className="block text-[0.875rem] font-normal text-muted">{cost.basis}</span></>]]} />
             {plan.notes.map((n) => <p key={n} className="mt-3 text-muted">{n}</p>)}
             {others && <div className="mt-4">{others}</div>}
-            <Contact className="mt-4" text={`Hello NaijaPlan. I have a question about this plan, or I found a mistake in it: ${url()}`}>Ask about this plan on WhatsApp</Contact>
+            <Contact className="mt-4" text={`Hello NaijaPlan. I have a question about this plan, or I found a mistake in it: ${url()}`}>Ask about this plan by email</Contact>
           </section>
         </div>
       </div>

@@ -26,7 +26,7 @@ export default function Page() {
         <div className="mt-3 max-w-prose space-y-3">
           <p><strong>Verified</strong> means we read the figure in the state regulation itself. <strong>Partly checked</strong> means we read it as a quote from the regulation, not in the full document. That is the case for Lagos. <strong>Unverified</strong> means it is only an assumption. Confirm every figure with your planning office before you spend money.</p>
           <p><a className="link reach" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Correct a figure or add your state</a>. No code needed.</p>
-          <Contact text="Hello NaijaPlan. One of your planning rules looks wrong. State, figure and page: ">Send us a correction on WhatsApp</Contact>
+          <Contact text="Hello NaijaPlan. One of your planning rules looks wrong. State, figure and page: ">Send us a correction by email</Contact>
         </div>
         {RULE_SETS.map((s, i) => (
           <details key={s.id} open={i === 0} className="mt-4 rounded-sheet bg-raised px-4 shadow-rest first-of-type:mt-7 md:px-6">

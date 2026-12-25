@@ -6,6 +6,7 @@ const P = {
   more: "M5 12h.1M12 12h.1M19 12h.1", close: "M6 6l12 12M18 6L6 18", down: "M6 9l6 6 6-6", up: "M6 15l6-6 6 6", table: "M4 5h16v14H4zM4 10h16M10 5v14", phone: "M7 3h10v18H7zM11 18h2",
   sofa: "M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M3 12.5a2 2 0 014 0V14h10v-1.5a2 2 0 014 0V18H3zM5.5 18v2M18.5 18v2",
   walls: "M4 4h16v16H4zM12 4v4M12 16v4M8 12h8M10 9.5L7.5 12l2.5 2.5M14 9.5l2.5 2.5-2.5 2.5", undo: "M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11h-3",
+  mail: "M3 6h18v12H3zM3.5 6.5L12 13l8.5-6.5",
   chat: "M4 20l1.3-4A8 8 0 1112 20a8 8 0 01-4-1zM9 9.5c0 3 2.5 5.5 5.5 5.5", folder: "M3 6h6l2 2h10v11H3z", bin: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", roof: "M3 12l9-7 9 7M6 10v9h12v-9",
 } as const;
 export type IconName = keyof typeof P;

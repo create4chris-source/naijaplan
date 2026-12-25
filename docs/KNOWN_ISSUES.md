@@ -47,7 +47,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 35. On about 1 plot in 30 the septic tank or soakaway cannot stand 1.5 m from everything. The checks say so. Outside Anambra we have no figure from the state.
 36. We do not check Ekiti's rule that a front fence stands 0.9 m inside the boundary. Its rule of a toilet and bathroom in every 3 main rooms can be read in two ways. Below the looser reading the check fails, and between the two it warns.
 37. A project file can still be edited to carry other room names or remarks. The rule checks are worked out afresh, but the words are not. A PDF can be edited too, so neither proves anything.
-38. The WhatsApp links show only when `src/lib/contact.ts` holds a number. Without one, the only way to report a mistake is on GitHub, which most families do not use.
+38. People can report a mistake by email or on GitHub. Many families would rather use WhatsApp, and there is no number for that yet.
 39. When a script file is lost on a weak network the page loads itself again. A choice made in the first moments, before the page works, cannot be lost, because the form is locked until then. We have only tested this with files we dropped ourselves.
 40. Flats come as two only, both with the same rooms. A block of four, or a small flat over a large one, is not possible yet.
 41. The upstairs flat has one way out. We found no fire rule for it in Lagos. A planner and the fire service have to say if that is enough.
