@@ -49,3 +49,7 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 37. A project file can still be edited to carry other room names or remarks. The rule checks are worked out afresh, but the words are not. A PDF can be edited too, so neither proves anything.
 38. The only way to report a mistake is on GitHub, which most families do not use.
 39. When a script file is lost on a weak network the page loads itself again. A choice made in the first moments, before the page works, cannot be lost, because the form is locked until then. We have only tested this with files we dropped ourselves.
+40. Flats come as two only, both with the same rooms. A block of four, or a small flat over a large one, is not possible yet.
+41. The upstairs flat has one way out. We found no fire rule for it in Lagos. A planner and the fire service have to say if that is enough.
+42. Two flats need a building about 9 m wide, so a 45 x 100 ft plot in Lagos and a 50 x 100 ft plot in Anambra get none.
+43. Water, light meters and waste pipes for two families are not drawn or priced apart.

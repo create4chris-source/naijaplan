@@ -651,6 +651,41 @@ test("a plot that is too narrow offers a home that shares a wall, in one tap", a
   expect(page.url()).toContain("_w-lr");
 });
 
+test("two flats, from the form to the plan, the PDF and a fresh visit", async ({ page }) => {
+  await page.goto("/design/");
+  await page.getByRole("radio", { name: /60 x 120 ft/ }).check({ force: true });
+  await page.getByRole("button", { name: /^Next: your house/ }).click();
+  await page.getByRole("radio", { name: /Two flats/ }).check({ force: true });
+  await expect(page.getByRole("group", { name: "Bedrooms in each flat" })).toBeVisible();
+  await expect(page.getByRole("group", { name: /Cars to park.*both flats/ }).getByRole("radio", { name: "4" })).toBeChecked();
+  await expect(page.getByRole("group", { name: /share a side wall/ })).toHaveCount(0);
+  // Going back to one home halves the cars again.
+  await page.getByRole("radio", { name: /Duplex/ }).check({ force: true });
+  await expect(page.getByRole("group", { name: /Cars to park/ }).getByRole("radio", { name: "2" })).toBeChecked();
+  await page.getByRole("radio", { name: /Two flats/ }).check({ force: true });
+  await page.getByRole("button", { name: /^Next: extras/ }).click();
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  await expect(page.getByText(/60 x 120 ft, two 3-bed flats/).filter({ visible: true }).first()).toBeVisible();
+  expect(page.url()).toMatch(/_f3_1_4_/);
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  for (const t of ["Two homes on one plot", "Stairs to the flat upstairs"]) await expect(page.getByRole("heading", { name: t })).toBeVisible();
+  await page.getByRole("tab", { name: "Rooms", exact: true }).click();
+  await expect(page.getByRole("rowheader", { name: /^Kitchen/ })).toHaveCount(2);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await expect(page.getByText(/60 x 120 ft, two 3-bed flats/).filter({ visible: true }).first()).toBeVisible();
+});
+
+test("a terrace plot says at once that two flats are too wide for it", async ({ page }) => {
+  await page.goto("/design/#plan=4_45x100ft_b_n_lagos_f3_1_4_5");
+  await expect(page.getByRole("heading", { name: "This plot is too narrow for two flats" })).toBeVisible();
+  await page.getByRole("button", { name: /Build one 3-bedroom duplex/ }).click();
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+  expect(page.url()).toContain("_d3_1_2_");
+});
+
 test("land with uneven sides, from the form to the shared link and the PDF", async ({ page, browserName }, info) => {
   await page.goto("/design/");
   await page.getByRole("radio", { name: /Another size/ }).check({ force: true });

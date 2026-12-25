@@ -15,6 +15,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 | <img src="docs/images/phone-house.png" width="240" alt="The landing page, where a plan rises into a house"> | <img src="docs/images/phone-plan.png" width="240" alt="Ground floor plan with dimensions"> | <img src="docs/images/phone-walls.png" width="240" alt="Moving the wall between the kitchen and the store"> | <img src="docs/images/phone-3d.png" width="240" alt="The same house in 3D"> |
 
 - Fits bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bedrooms) on any rectangular plot, in feet or metres.
+- Draws two flats in one building, one upstairs and one downstairs, with 1 to 4 bedrooms each.
 - Draws homes for shallow and narrow land too, such as a duplex on 60 x 60 ft or a 3-bedroom bungalow on 45 x 90 ft.
 - Lets you ask for a living room, kitchen or bedrooms of at least a size you choose, such as 16 x 18 ft.
 - Gives options that differ in idea, such as compact, garden court, or long and narrow. Each one states its best feature and its main compromise.

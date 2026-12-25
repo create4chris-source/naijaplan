@@ -76,6 +76,20 @@ export const enclosedArea = (s: Storey) => {
 };
 
 export const mainBuilding = (p: Plan): Building => p.buildings.find((b) => b.kind === "main")!;
+/** Low walls round an upstairs landing: along every side with no room beside it. */
+export function guards(s: Storey): Rect[] {
+  if (!s.level) return [];
+  const t = 0.12;
+  return s.rooms.filter((r) => r.type === "porch" || r.type === "balcony").flatMap(({ id, shape: q }) => {
+    const beside = (x: number, y: number) => s.rooms.some((r) => r.id !== id && x > r.shape.x && x < r.shape.x + r.shape.w && y > r.shape.y && y < r.shape.y + r.shape.h);
+    const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
+    return [
+      ...(beside(cx, q.y - 0.1) ? [] : [{ x: q.x, y: q.y, w: q.w, h: t }]), ...(beside(cx, q.y + q.h + 0.1) ? [] : [{ x: q.x, y: q.y + q.h - t, w: q.w, h: t }]),
+      ...(beside(q.x - 0.1, cy) ? [] : [{ x: q.x, y: q.y, w: t, h: q.h }]), ...(beside(q.x + q.w + 0.1, cy) ? [] : [{ x: q.x + q.w - t, y: q.y, w: t, h: q.h }]),
+    ];
+  });
+}
+
 /** Built-up area of the whole plan, all floors, porches included. */
 export const builtUpArea = (p: Plan) => p.buildings.reduce((t, b) => t + b.storeys.reduce((u, s) => u + grossArea(s), 0), 0);
 /** Ground covered by roofed structures. */

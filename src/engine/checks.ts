@@ -1,9 +1,9 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
-import { carsBesideHouse, getRuleSet, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
-import { DRAIN_GAP, HABITABLE, isBed, type Plan, type Rect } from "./model";
+import { carsBesideHouse, rulesFor, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
+import { DRAIN_GAP, HABITABLE, homes, isBed, type Plan, type Rect } from "./model";
 import { clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { gapsTo, landArea } from "./plot";
-import { measure } from "./score";
+import { list, many, measure } from "./score";
 import { tooSmall } from "./validate";
 import { askedRooms, askedText } from "./sizes";
 
@@ -18,7 +18,6 @@ export interface Check {
 }
 
 const m = (n: number) => `${(Math.abs(n) < 0.005 ? 0 : n).toFixed(2)} m`;
-const list = (a: string[]) => (a.length < 2 ? (a[0] ?? "") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 const s = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** Smallest distance from the outside face of any building to each boundary. */
@@ -29,7 +28,7 @@ export function actualSetbacks(p: Plan) {
 }
 
 export function checkPlan(p: Plan): Check[] {
-  const set: RuleSet = getRuleSet(p.brief.ruleSet), out: Check[] = [], x = measure(p), main = mainBuilding(p);
+  const set: RuleSet = rulesFor(p.brief), out: Check[] = [], x = measure(p), main = mainBuilding(p), flats = homes(p.brief) > 1;
   const place = p.brief.ruleSet.startsWith("other") ? set.label : "this area";
   /** A rule check. Meeting a figure we could not verify is a warning, not a pass. */
   const rule = (key: RuleKey | ExtraKey, label: string, ok: boolean, good: string, bad: string, edited = false, id: string = key, under?: string) => {
@@ -67,15 +66,16 @@ export function checkPlan(p: Plan): Check[] {
   const c = coverage(p), pc = (n: number) => `${Math.round(n * 1000) / 10}%`;
   rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !same("maxCoverage", p.maxCoverage), "maxCoverage", tooLoose("maxCoverage", c <= set.rules.maxCoverage.value + 1e-6, `Roofed buildings cover ${pc(c)} of the plot.`, `no more than ${pc(set.rules.maxCoverage.value)}`));
 
-  const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= have.front - t)).length, wantCars = set.rules.parkingPerDwelling.value, where = beside ? " beside or behind the house" : "";
-  rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m${where}. A home needs ${wantCars}.`, `${s(cars, "space")} drawn${where}, but a home needs ${wantCars}. Go back and add parking.`);
+  const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= have.front - t)).length, wantCars = set.rules.parkingPerDwelling.value * homes(p.brief), where = beside ? " beside or behind the house" : "";
+  rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m${where}. ${flats ? "Two flats need" : "A home needs"} ${wantCars}.`, `${s(cars, "space")} drawn${where}, but ${flats ? "two flats need" : "a home needs"} ${wantCars}. Go back and add parking.`);
   const rooms = main.storeys.flatMap((st) => st.rooms.filter((r) => HABITABLE.has(r.type) && r.type !== "kitchen").map((r) => ({ name: r.name, area: clearArea(st, r), side: Math.min(clearRect(st, r).w, clearRect(st, r).h) })));
   const small = [...rooms].sort((a, b) => a.area - b.area)[0]!, ma = set.rules.minHabitableArea.value, ms = set.rules.minHabitableSide.value;
   const under = rooms.filter((r) => r.area < ma - 0.02 || r.side < ms - 0.01);
-  rule("minHabitableArea", "Room sizes", !under.length, `The smallest main room is the ${small.name === "Dining" ? "dining room" : small.name.toLowerCase()} at ${small.area.toFixed(1)} m². At least ${ma} m² is needed, and ${ms} m on the short side.`, `${list(under.map((r) => r.name))}: smaller than ${ma} m² or narrower than ${ms} m.`);
-  const g = main.storeys[0]!, kit = g.rooms.find((r) => r.type === "kitchen")!, ka = clearArea(g, kit), kn = set.rules.minKitchenArea.value, kr = clearRect(g, kit), kw = Math.min(kr.w, kr.h), ks = set.rules.minKitchenSide?.value ?? 0;
+  rule("minHabitableArea", "Room sizes", !under.length, `The smallest main room is the ${small.name === "Dining" ? "dining room" : small.name.toLowerCase()} at ${small.area.toFixed(1)} m². At least ${ma} m² is needed, and ${ms} m on the short side.`, `${list([...new Set(under.map((r) => r.name))])}: smaller than ${ma} m² or narrower than ${ms} m.`);
+  // Of two kitchens, the smaller one is the one to check.
+  const g = main.storeys[0]!, [cook, kit] = main.storeys.flatMap((st) => st.rooms.filter((r) => r.type === "kitchen").map((r) => [st, r] as const)).sort((a, b) => clearArea(...a) - clearArea(...b))[0]!, ka = clearArea(cook, kit), kn = set.rules.minKitchenArea.value, kr = clearRect(cook, kit), kw = Math.min(kr.w, kr.h), ks = set.rules.minKitchenSide?.value ?? 0;
   rule("minKitchenArea", "Kitchen size", ka >= kn - (ks ? 0.02 : 0) && kw >= ks - 0.01, `The kitchen is ${ka.toFixed(1)} m². At least ${kn} m² is needed${ks ? `, and ${m(ks)} on the short side` : ""}.`, `The kitchen is ${ka.toFixed(1)} m², under ${kn} m²${ks ? ` or narrower than ${m(ks)}` : ""}.`);
-  const tight = tooSmall(p, set), names = (...why: (typeof tight)[number]["why"][]) => list(tight.filter((r) => why.includes(r.why)).map((r) => r.name));
+  const tight = tooSmall(p, set), names = (...why: (typeof tight)[number]["why"][]) => list([...new Set(tight.filter((r) => why.includes(r.why)).map((r) => r.name))]);
   const all = main.storeys.flatMap((st) => st.rooms.map((r) => ({ type: r.type, area: clearArea(st, r), side: Math.min(clearRect(st, r).w, clearRect(st, r).h) })));
   const least = (type: string, k: "area" | "side") => Math.min(...all.filter((r) => r.type === type).map((r) => r[k]));
   const x2 = set.rules, halls = all.some((r) => r.type === "hall"), steps = main.stairs[0]?.going;
@@ -87,12 +87,12 @@ export function checkPlan(p: Plan): Check[] {
   }
   if (x2.roomsPerBath) {
     // "In every 3" can be read as each full three, or as each three begun. Short of the first is a fault. Short of the second is a question.
-    const per = x2.roomsPerBath.value, baths = all.filter((r) => r.type === "bath").length, full = Math.max(1, Math.floor(rooms.length / per)), begun = Math.ceil(rooms.length / per), have = `${s(baths, "bathroom")} for ${rooms.length} main rooms.`;
+    const per = x2.roomsPerBath.value, baths = all.filter((r) => r.type === "bath").length / homes(p.brief), main = rooms.length / homes(p.brief), full = Math.max(1, Math.floor(main / per)), begun = Math.ceil(main / per), have = `${s(baths, "bathroom")} for ${main} main rooms${flats ? " in each flat" : ""}.`;
     rule("roomsPerBath", "Number of bathrooms", baths >= full, `${have} At least one in every ${per} is needed.`, `${have} At least ${full} are needed, one in every ${per}. Go back and add an en-suite.`);
     if (baths >= full && baths < begun) { const last = out[out.length - 1]!; last.status = "warning"; last.line = `${have} The regulations ask for one in every ${per}. The office may want ${begun}, so ask, or add an en-suite.`; }
   }
-  const wcKey = main.storeys.length > 1 ? "toiletsDuplex" : "toiletsBungalow", wantWc = x2[wcKey]?.value ?? 0, gotWc = all.filter((r) => r.type === "bath" || r.type === "wc").length;
-  rule(wcKey, "Number of toilets", gotWc >= wantWc, `${s(gotWc, "toilet")}. At least ${wantWc} ${wantWc > 1 ? "are" : "is"} needed.`, `${s(gotWc, "toilet")}, but at least ${wantWc} are needed. Go back and add an en-suite or a visitors' toilet.`);
+  const wcKey = main.storeys.length > 1 && !flats ? "toiletsDuplex" : "toiletsBungalow", wantWc = x2[wcKey]?.value ?? 0, gotWc = all.filter((r) => r.type === "bath" || r.type === "wc").length / homes(p.brief), each = flats ? " in each flat" : "";
+  rule(wcKey, "Number of toilets", gotWc >= wantWc, `${s(gotWc, "toilet")}${each}. At least ${wantWc} ${wantWc > 1 ? "are" : "is"} needed.`, `${s(gotWc, "toilet")}${each}, but at least ${wantWc} are needed. Go back and add an en-suite or a visitors' toilet.`);
   if (x2.minStoreArea && x2.minStoreSide) {
     const has = all.some((r) => r.type === "store");
     if (has || x2.stores) rule("minStoreArea", "Store", has && !names("store"), `The store is ${least("store", "area").toFixed(1)} m². At least ${x2.minStoreArea.value} m² is needed.`, has ? `The store is ${least("store", "area").toFixed(1)} m². It needs ${x2.minStoreArea.value} m², and ${x2.minStoreSide.value} m on the short side.` : `Every home needs a store of at least ${x2.minStoreArea.value} m². Go back and add one.`);
@@ -122,6 +122,15 @@ export function checkPlan(p: Plan): Check[] {
     const last = out[out.length - 1]!;
     if (last.status === "fail" && util[0]!.name !== "boys' quarters") last.status = "warning";
   }
+  if (flats) {
+    out.push({ id: "twoHomes", group: "planning", label: "Two homes on one plot", status: "warning", line: "Not every street or estate allows two homes on one plot. Ask the planning office before you spend money, and read your title papers." });
+    const second = x2.secondStair, one = "The upstairs flat has one way out: down the shared stairs, past the front of the flat below.";
+    out.push({
+      id: "secondStair", group: "planning", label: "Stairs to the flat upstairs", status: second ? "pass" : "warning",
+      line: second ? `One home is upstairs, so one staircase is enough. A second is needed for ${second.value} or more.` : `${one} We found no figure for ${place}, so ask the planning office and the fire service if that is enough.`,
+      ...(second ? { rule: { status: second.status, source: second.source, url: second.url, checked: second.checked, note: second.note } } : {}),
+    });
+  }
   if (x.wellGap !== null) {
     const r = set.rules.wellToSoakaway;
     out.push({
@@ -145,15 +154,15 @@ export function checkPlan(p: Plan): Check[] {
   const total = x.crossVent.length + x.oneSided.length;
   // The rule does not say how a cross breeze is measured, and an open door gives some. So this asks, and does not fail the plan.
   if (x.oneSided.length && x2.crossVentilation) add("air", "Cross-ventilation", "warning", `${x.crossVent.length} of ${total} main rooms have windows on two sides. The regulations ask for cross-ventilation in every main room, so ask the planning office about ${list(x.oneSided)}.`, x2.crossVentilation);
-  else if (x.oneSided.length) add("air", "Cross-ventilation", x.oneSided.length > total / 2 ? "warning" : "pass", `${x.crossVent.length} of ${total} main rooms have windows on two sides. ${list(x.oneSided)} ${x.oneSided.length > 1 ? "rely" : "relies"} on an open door for a cross breeze.`);
+  else if (x.oneSided.length) add("air", "Cross-ventilation", x.oneSided.length > total / 2 ? "warning" : "pass", `${x.crossVent.length} of ${total} main rooms have windows on two sides. ${list(x.oneSided)} ${many(x.oneSided) ? "rely" : "relies"} on an open door for a cross breeze.`);
   else add("air", "Cross-ventilation", "pass", "The living room and every bedroom have windows on two sides.");
   if (!p.brief.northKnown) add("west", "West sun", "warning", "You have not set north, so we cannot tell which rooms get the hot afternoon sun.");
-  else if (x.westBeds.length) add("west", "West sun", "warning", `${list(x.westBeds)} ${x.westBeds.length > 1 ? "face" : "faces"} west only. Shade the windows with deep hoods, fins or trees.`);
+  else if (x.westBeds.length) add("west", "West sun", "warning", `${list(x.westBeds)} ${many(x.westBeds) ? "face" : "faces"} west only. Shade the windows with deep hoods, fins or trees.`);
   else add("west", "West sun", "pass", "No bedroom depends on a west-facing window.");
   if (x.generatorGap !== null) add("generator", "Generator", x.generatorGap >= 5 ? "pass" : "warning", `${m(x.generatorGap)} from the nearest bedroom window. ${x.generatorGap >= 5 ? "Exhaust must still point away from every window." : "Fumes can kill, so point the exhaust away from windows and use a quiet housing."}`);
   const wc = main.storeys.some((st) => st.rooms.some((r) => r.id === "vwc"));
   add("visitors", "Visitors' route", wc ? "pass" : "warning", wc ? "Visitors reach the living room and a toilet without passing a bedroom." : "Visitors reach the living room without passing a bedroom, but there is no visitors' toilet.");
-  add("baths", "Bathroom air", x.mechanical.length ? "warning" : "pass", x.mechanical.length ? `${list(x.mechanical)} ${x.mechanical.length > 1 ? "have" : "has"} no window, so an extractor fan is needed.` : "Every bathroom and toilet has a window.");
+  add("baths", "Bathroom air", x.mechanical.length ? "warning" : "pass", x.mechanical.length ? `${list(x.mechanical)} ${many(x.mechanical) ? "have" : "has"} no window, so an extractor fan is needed.` : "Every bathroom and toilet has a window.");
   if (!p.brief.features.includes("septic")) add("waste", "Waste water", "warning", "You did not ask for a septic tank and soakaway. Most Nigerian streets have no public sewer, so find out before you leave them out.");
   const beds = main.storeys.reduce((a, st) => a + st.rooms.filter((r) => isBed(r.type)).length, 0);
   const pairs = Math.round((x.wetGroups / Math.max(1, x.wetRooms)) * 100);

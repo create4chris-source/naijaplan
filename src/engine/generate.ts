@@ -6,7 +6,7 @@
  * 3. The most promising candidates get walls, doors, windows and site items, in both hands.
  * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
  */
-import { EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
+import { BEDS, EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
 import { blankWalls, type Blank } from "./geometry";
 import { asSetbacks, groundOf, landArea, type Ground } from "./plot";
 import { carsBesideHouse, effectiveRules, sharedOn, sizeNeeds } from "@/rules";
@@ -16,6 +16,7 @@ import { programFrom, type Program } from "./program";
 import { cell, OUT, type Cell, type Link, type Raw } from "./strips";
 import * as B from "./templates/bungalow";
 import * as X from "./templates/duplex";
+import { gardenLounge, stacked } from "./templates/flats";
 import { realiseStorey, type Place } from "./realise";
 import { placeSite } from "./site";
 import { tooSmall, validatePlan } from "./validate";
@@ -39,6 +40,7 @@ Object.assign(CONCEPTS, {
   suite: { name: "Master suite at the back", idea: "The master bedroom takes the full width of the back, at the end of the hall, away from the road and the visitors. It suits narrow land." },
   road: { name: "Along the road", idea: "The house is one room deep and runs along the road, with the hall behind the bedrooms. The living room gets air from the front and the back." },
   slim: { name: "Slim, light front and back", idea: "Every main room looks to the front or the back, and the stairs and a bathroom fill the middle, so both side walls can be blank. It suits a narrow plot between neighbours." },
+  garden: { name: "Lounge by the garden", idea: "The living room sits at the back, away from the road and the cars. The kitchen is at the front, close to where the shopping comes in." },
   compact: { name: "Compact, dining behind", idea: "Dining and kitchen sit straight behind the living room, and a short hall serves the bedrooms. It suits land that is not deep." },
 });
 
@@ -54,6 +56,9 @@ const TEMPLATES: Record<Brief["houseType"], Template[]> = {
     { key: "two-blocks", run: (p, l, e) => { for (const g of [2.4, 3]) B.frontBack(p, l, e, g); } }, { key: "wide", run: B.wideFront },
   ],
   duplex: [{ key: "spine", run: X.spine }, { key: "court", run: X.courtDuplex }, { key: "long", run: X.longDuplex }, { key: "cross", run: X.crossHall }],
+  flats: [
+    { key: "day-night", run: stacked(B.dayNight) }, { key: "garden", run: stacked(gardenLounge) }, { key: "wide", run: stacked(B.wideFront) },
+  ],
 };
 
 /**
@@ -63,12 +68,15 @@ const TEMPLATES: Record<Brief["houseType"], Template[]> = {
 const TIERS: (typeof TEMPLATES)[] = [TEMPLATES, {
   bungalow: [{ key: "compact", run: B.compact }, { key: "suite", run: B.backSuite }, { key: "wide", run: (p, l, e) => B.wideFront(p, l, e, true) }],
   duplex: [{ key: "short", run: X.shortWide }],
+  flats: [{ key: "compact", run: stacked(B.compact) }],
 }, {
   bungalow: [{ key: "compact", run: (p, l, e) => B.compact(p, l, e, true) }, { key: "road", run: B.alongRoad }],
   duplex: [],
+  flats: [{ key: "compact", run: stacked((p, l, e) => B.compact(p, l, e, true)) }],
 }, {
   bungalow: [],
   duplex: [{ key: "slim", run: X.slim }],
+  flats: [],
 }];
 
 const BQ = { W: 5.8, D: 3.45, gap: 3 };
@@ -166,7 +174,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
   if (!g) return bad("doors");
   const storeys = [g];
   const stairs: Building["stairs"] = [];
-  if (brief.houseType === "duplex") {
+  if (brief.houseType !== "bungalow") {
     const u = realiseStorey(raw.cells, raw.links, place, 1, f.front, "First floor", f.blank);
     if (!u) return bad("doors-up");
     storeys.push(u);
@@ -295,17 +303,17 @@ function smallest(brief: Brief, lim: B.Limits) {
 function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: boolean): { title: string; reasons: string[]; suggestions: Suggestion[] } {
   const { zone } = f, s = f.rules.setbacks, odd = brief.plot.kind === "quad";
   const m = (n: number) => `${n.toFixed(2)} m`;
-  const kind = brief.houseType === "bungalow" ? "bungalow" : "duplex";
+  const kind = { bungalow: "bungalow", duplex: "duplex", flats: "pair of flats" }[brief.houseType];
   const reasons: string[] = [];
   const left = `After the setbacks (${s.front} m front, ${s.rear} m back, ${brief.attached === "both" ? "none at the sides" : brief.attached ? `${Math.max(s.left, s.right)} m on the open side` : s.left === s.right ? `${s.left} m each side` : `${s.left} m and ${s.right} m at the sides`}) you can build on ${zone.w > 0 && zone.h > 0 ? `${m(zone.w)} x ${m(zone.h)}${odd ? ", the largest part of this plot with square corners" : ""}` : "nothing at all"}.`;
   reasons.push(left);
-  const narrowest = LEAST.width, shallow = zone.h < LEAST.depth[brief.houseType], asked = askedText(brief);
-  let title = `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;
+  const flats = brief.houseType === "flats", narrowest = LEAST.width[brief.houseType], shallow = zone.h < LEAST.depth[brief.houseType], asked = askedText(brief);
+  let title = brief.houseType === "flats" ? `Two ${brief.bedrooms}-bedroom flats do not fit this plot` : `A ${brief.bedrooms}-bedroom ${kind} does not fit this plot`;
   if (zone.w < narrowest || shallow) {
-    title = zone.w < narrowest ? `This plot is too narrow for a ${brief.attached ? "house" : "detached house"}` : `This plot is too shallow for a ${zone.h < LEAST.depth.bungalow ? (brief.attached ? "house" : "detached house") : kind}`;
-    if (zone.w < narrowest) reasons.push(`A ${brief.attached ? "house" : "detached house"} needs at least ${m(narrowest)} of building width for a living room, a hall and a way in.${odd ? "" : ` That means a plot about ${m(narrowest + s.left + s.right)} (${Math.ceil((narrowest + s.left + s.right) / 0.3048)} ft) wide with these setbacks.`}`);
-    if (shallow) reasons.push(`Our smallest ${kind} needs about ${brief.houseType === "bungalow" ? 6 : 9} m of building depth. This plot leaves ${m(Math.max(0, zone.h))}.`);
-    if (zone.w < narrowest || zone.h < LEAST.depth.bungalow) { if (!brief.attached && !odd) reasons.push("Small plots are often built as terraces or semi-detached houses, which share a side wall with the neighbour. Ask your planning office if your street allows that."); }
+    title = flats ? `This plot is too ${zone.w < narrowest ? "narrow" : "shallow"} for two flats` : zone.w < narrowest ? `This plot is too narrow for a ${brief.attached ? "house" : "detached house"}` : `This plot is too shallow for a ${zone.h < LEAST.depth.bungalow ? (brief.attached ? "house" : "detached house") : kind}`;
+    if (zone.w < narrowest) reasons.push(`${flats ? "Two flats need" : `A ${brief.attached ? "house" : "detached house"} needs`} at least ${m(narrowest)} of building width for a living room, a hall and ${flats ? "the shared stairs" : "a way in"}.${odd ? "" : ` That means a plot about ${m(narrowest + s.left + s.right)} (${Math.ceil((narrowest + s.left + s.right) / 0.3048)} ft) wide with these setbacks.`}`);
+    if (shallow) reasons.push(`Our smallest ${kind} needs about ${{ bungalow: 6, duplex: 9, flats: 9 }[brief.houseType]} m of building depth. This plot leaves ${m(Math.max(0, zone.h))}.`);
+    if (zone.w < LEAST.width.bungalow || zone.h < LEAST.depth.bungalow) { if (!brief.attached && !odd) reasons.push("Small plots are often built as terraces or semi-detached houses, which share a side wall with the neighbour. Ask your planning office if your street allows that."); }
   } else if (!any) {
     const need = smallest(brief, f.lim);
     const bq = brief.features.includes("bq") ? " once the boys' quarters and its 3 m gap are taken off" : "";
@@ -326,7 +334,7 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
 }
 
 function suggest(brief: Brief, tight: boolean): Suggestion[] {
-  const out: Suggestion[] = [];
+  const out: Suggestion[] = [], flats = brief.houseType === "flats";
   const without = (...f: Brief["features"]) => ({ ...brief, features: brief.features.filter((x) => !f.includes(x)) });
   const beds = (n: number, b = brief): Brief => ({ ...b, bedrooms: n, ensuites: Math.min(b.ensuites, n) });
   const tries: (() => Suggestion | null)[] = [];
@@ -336,6 +344,7 @@ function suggest(brief: Brief, tight: boolean): Suggestion[] {
   /** Standing against a neighbour frees the side setback. It needs the office and the neighbour, so it is the last idea, unless the land is too tight for anything else. */
   const walls = () => {
     if (brief.plot.kind === "quad") return; // A shared wall needs a boundary that is square to the road.
+    if (flats) { const one = { ...small(brief), parking: Math.min(2, brief.parking) }; add("Build one 3-bedroom semi-detached duplex", ONE + ASK, { ...one, attached: "left" }); add("Build one 3-bedroom terraced duplex", BOTH + ASK, { ...one, attached: "both" }); add("Build one 3-bedroom terraced duplex, one car", BOTH + ASK, { ...one, parking: 1, attached: "both" }); return; }
     if (brief.attached === "both") { add("Leave one side open", ONE, { ...brief, attached: "left" }); if (brief.houseType === "bungalow" || brief.bedrooms > 3 || brief.ensuites > 1) add("Build a 3-bedroom terraced duplex", "A smaller house, still between both neighbours.", small(brief)); return; }
     if (!brief.attached) { add("Build it semi-detached", ONE + ASK, { ...brief, attached: "left" }); }
     add("Build it as a terrace house", BOTH + ASK, { ...brief, attached: "both" });
@@ -350,7 +359,7 @@ function suggest(brief: Brief, tight: boolean): Suggestion[] {
     for (const t of tries) { if (out.length >= 3) break; const s = t(); if (s) out.push(s); }
     return out;
   }
-  if (tight) walls();
+  if (tight && !flats) walls();
   // Their own sizes come first: dropping one is the smallest change to the house.
   const ask = SIZED_ROOMS.filter((r) => wanted(brief)[r]);
   if (ask.length > 1) for (const r of ask) { const roomSizes = { ...brief.roomSizes }; delete roomSizes[r]; add(`Use our usual size for ${r === "bedroom" ? "the other bedrooms" : `the ${SIZED_NAMES[r].toLowerCase()}`}`, "Your other room sizes stay.", { ...brief, roomSizes }); }
@@ -363,17 +372,18 @@ function suggest(brief: Brief, tight: boolean): Suggestion[] {
   if (soft.length > 1) add("Leave out all the extra rooms", `That is ${soft.map((x) => FEATURE_WORDS[x]).join(", ")}.`, without(...soft));
   if (brief.ensuites > 1) add("Have one en-suite and share a bathroom", "Fewer bathrooms save length and money.", { ...brief, ensuites: 1 });
   if (brief.ensuites > 0) add(brief.bedrooms > 1 ? "Share one bathroom" : "Have a bathroom off the hall", "No bedroom gets its own bathroom.", { ...brief, ensuites: 0 });
-  const minBeds = brief.houseType === "duplex" ? 3 : 1;
+  const minBeds = BEDS[brief.houseType][0];
   for (let n = brief.bedrooms - 1; n >= minBeds; n--) add(`Choose ${n} bedroom${n > 1 ? "s" : ""}`, "Everything else stays the same.", beds(n));
   if (soft.length) for (let n = brief.bedrooms - 1; n >= minBeds; n--) add(`Choose ${n} bedroom${n > 1 ? "s" : ""} and leave out the extra rooms`, "The closest fit we could find.", beds(n, without(...soft)));
-  if (brief.houseType === "duplex") for (const n of [3, 2, 1]) {
-    const flat = beds(n, { ...without(...soft), houseType: "bungalow" });
-    add(`Build a ${n}-bedroom bungalow`, "A single floor with fewer rooms.", flat);
-    if (n === 3 && flat.ensuites) add("Build a 3-bedroom bungalow with a shared bathroom", "A single floor. No bedroom gets its own bathroom.", { ...flat, ensuites: 0 });
+  if (flats) add("Build one 3-bedroom duplex", "Two floors for one family, with the stairs inside.", { ...beds(3, without(...soft)), houseType: "duplex", parking: Math.min(2, brief.parking) });
+  if (brief.houseType !== "bungalow") for (const n of [3, 2, 1]) {
+    const flat = beds(n, { ...without(...soft), houseType: "bungalow", ...(flats ? { parking: Math.min(2, brief.parking) } : {}) });
+    add(`Build ${flats ? "one" : "a"} ${n}-bedroom bungalow`, "A single floor with fewer rooms.", flat);
+    if (n === 3 && flat.ensuites) add(`Build ${flats ? "one" : "a"} 3-bedroom bungalow with a shared bathroom`, "A single floor. No bedroom gets its own bathroom.", { ...flat, ensuites: 0 });
   }
   if (brief.houseType === "bungalow") if (brief.bedrooms !== 3 || soft.length) add(`Build a 3-bedroom duplex${soft.length ? " with no extra rooms" : ""}`, "Two floors need less ground.", beds(3, { ...without(...soft), houseType: "duplex" }));
   for (const t of tries) { if (out.length >= 3) break; const s = t(); if (s) out.push(s); }
-  if (!out.length && !tight) { const from = tries.length; walls(); for (const t of tries.slice(from)) { if (out.length >= 2) break; const s = t(); if (s) out.push(s); } }
+  if (!out.length && (!tight || flats)) { const from = tries.length; walls(); for (const t of tries.slice(from)) { if (out.length >= 2) break; const s = t(); if (s) out.push(s); } }
   // Tight land may need fewer bedrooms and fewer bathrooms together.
   if (!out.length && brief.ensuites > 1) for (let n = brief.bedrooms - 1; n >= minBeds; n--) {
     const b: Brief = { ...beds(n, without(...soft)), ensuites: 1 };

@@ -65,6 +65,8 @@ Source: [Anambra State Physical Planning Board (Building) Regulations 2015](http
 | Ceiling | Regulation 4(7), page 6: 3.048 m | verified. We draw 3.05 m |
 | Stairs | Regulation 4(9), page 6: at least 900 mm wide, rise up to 200 mm, tread at least 280 mm | verified. We draw 178 mm and 280 mm |
 | Halls | Regulation 4(11), page 6: 1.5 m | verified |
+| Flats | Regulation 4(4), page 5: kitchen 7.4 m², shortest side 2.4 m. Regulation 4(11), page 6: halls 1.2 m | verified |
+| Stairs for flats | Regulation 4(9), page 6: two staircases when more than one home is above the ground floor. Ekiti 2017 says the same in regulation 35(12), page 19 | verified. One flat upstairs needs one |
 | Septic tank and soakaway | Regulation 4(14), page 7: 1.5 m from any building or fence wall | verified |
 | Cross-ventilation | Regulation 4(1), page 5: in every main room. It does not say how to measure it | A warning when a room has windows on one side only |
 | Smallest plot | Regulation 13, page 13: 557 m² high density, 1,115 m² medium, 1,394 m² low | 557 m². A smaller plot gets a warning |

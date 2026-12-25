@@ -60,6 +60,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
       await look("sides that cannot meet");
       await page.locator("#plot-x").fill("112");
     }
+    if (i === "your house") { await page.getByRole("radio", { name: /Two flats/ }).check({ force: true }); await look("two flats"); }
     if (next) await page.getByRole("button", { name: next }).click();
   }
   await page.goto(`/design/#plan=${PLAN}`);
@@ -70,6 +71,9 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await page.goto("/design/#plan=4_25x100ft_b_n_lagos_d3_1_1_5");
   await expect(page.getByRole("heading", { name: /too narrow/ })).toBeVisible();
   await look("no plan");
+  await page.goto("/design/#plan=4_50x100ft_b_0_lagos_f3_1_4_5");
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  for (const t of ["Plan", "Checks", "Rooms"]) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(`flats ${t}`); }
   await page.goto(`/design/#plan=${PLAN}`);
   await page.getByRole("link", { name: "Open plan 1" }).click();
   for (const t of TABS) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(t); }

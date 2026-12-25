@@ -4,7 +4,7 @@ import { isBed } from "../model";
 import { sharedBath, splits, type Program } from "../program";
 import {
   cell, ensuiteRow, entryRows, hallCell, lengthsToTry, OUT, placeRows, row, serviceRow, stripRows, sumMax, sumMin, sumPref,
-  type Cell, type Link, type Raw, type Row, type Unit,
+  stairFront, type Cell, type Link, type Raw, type Row, type Unit,
 } from "../strips";
 
 export type Emit = (raw: Raw) => void;
@@ -35,8 +35,8 @@ export function sideKitchenRows(cw: number, p: Program): Row[] | null {
   return !k || !s ? null : s === "none" ? [k] : [k, s];
 }
 
-const living = (w: number) => row([{ id: "living", type: "living", name: "Living room", w }]);
-const dining = (w: number) => row([{ id: "dining", type: "dining", name: "Dining", w }], [{ a: "living", b: "dining", kind: "opening" }]);
+export const living = (w: number) => row([{ id: "living", type: "living", name: "Living room", w }]);
+export const dining = (w: number) => row([{ id: "dining", type: "dining", name: "Dining", w }], [{ a: "living", b: "dining", kind: "opening" }]);
 
 /** Lounge on one side, entry and kitchen on the other. Used by several templates. */
 function* publicFront(p: Program, lounge: { outer: number; inner: number }, entry: { outer: number; inner: number }, limit: number) {
@@ -75,10 +75,10 @@ export function pairLengths(a: Row[], b: Row[], limit: number, extraA = 0, extra
 /** Living rooms down one side, bedrooms down the other, one hall between them. */
 export function dayNight(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
-  for (const b of widthsFor(steps(lim.W < 8.9 || asked("master", "bedroom") ? 3.05 : 3.45, 4.2, 0.25), "master", "bedroom")) for (const a of widthsFor(steps(3.95, 5.2, 0.25), "living", "master", "bedroom")) {
+  for (const b of widthsFor(p.flats ? steps(Math.max(3.4, stairFront() - HALL), 4.3, 0.25) : steps(lim.W < 8.9 || asked("master", "bedroom") ? 3.05 : 3.45, 4.2, 0.25), "master", "bedroom")) for (const a of widthsFor(steps(3.95, 5.2, 0.25), "living", "master", "bedroom")) {
     const W = r5(a + HALL + b);
     if (W > lim.W) continue;
-    const e = entryRows(b, { wc: p.wc, extraInner: HALL }), l = living(a), d = dining(a);
+    const e = entryRows(b, { wc: p.wc, extraInner: HALL, flats: p.flats }), l = living(a), d = dining(a);
     const k = kitchenRows(a, p, "kitchenFirst");
     if (!e || !l || !d || !k) continue;
     for (const [day, night] of splits(units, 2, [lim.D, lim.D]) as [Unit[], Unit[]][]) {
@@ -265,7 +265,7 @@ export function sideEntry(p: Program, x: { cells: Cell[]; links: Link[] }, b: nu
 export function courtyardWings(p: Program, lim: Limits, emit: Emit) {
   const units = privateUnits(p);
   for (const f of widthsFor([4.5, 4.8, 5.2], "living")) for (const kw of [3.3, 3.6, 4.05]) for (const ew of [3.45, 3.75, 4.05]) {
-    const e = entryRows(ew, { wc: p.wc }), k = kitchenRows(kw, p, "serviceFirst"), l = living(f), d = dining(f);
+    const e = entryRows(ew, { wc: p.wc, flats: p.flats }), k = kitchenRows(kw, p, "serviceFirst"), l = living(f), d = dining(f);
     if (!e || !k || !l || !d) continue;
     const kc = placeRows(k, { axis: "v", start: 0, length: f, outer: 0, inner: kw, level: 0 });
     if (!kc) continue;
@@ -306,8 +306,8 @@ export function wideFront(p: Program, lim: Limits, emit: Emit, slim = false) {
   for (const f of widthsFor(slim ? [4, 4.15, 4.3, 4.45] : steps(4.5, 5.4, 0.3), "living")) for (const r of widthsFor(slim ? [3.15, 3.3, 3.45, 3.6] : steps(3.6, 4.2, 0.3), "master", "bedroom")) {
     const D = r5(f + HALL + r);
     if (D > lim.D) continue;
-    for (const ew of [3.3, 3.6, 3.9]) for (const kw of [3, 3.3, 3.6]) {
-      const e = entryRows(ew, { wc: p.wc }), k = kitchenRows(kw, p, "serviceFirst");
+    for (const ew of p.flats ? [stairFront(), stairFront() + 0.5] : [3.3, 3.6, 3.9]) for (const kw of [3, 3.3, 3.6]) {
+      const e = entryRows(ew, { wc: p.wc, flats: p.flats }), k = kitchenRows(kw, p, "serviceFirst");
       if (!e || !k) continue;
       const ec = placeRows(e, { axis: "v", start: 0, length: f, outer: 1, inner: 0, level: 0 });
       const kc = placeRows(k, { axis: "v", start: 0, length: f, outer: 0, inner: kw, level: 0 });
@@ -355,8 +355,8 @@ export function compact(p: Program, lim: Limits, emit: Emit, tight = false) {
       const fr = stripRows(fu, f, "hall", { cornerAtStart: true }), br = stripRows(bu, r, "hall");
       if (!fr || !br || !(fu.length || bu.length)) continue;
       const rear = [...k, ...br];
-      for (const ew of tight ? [2.8, 2.9, 3] : [3, 3.3, 3.75]) {
-        const e = entryRows(ew, { wc: p.wc });
+      for (const ew of p.flats ? [stairFront()] : tight ? [2.8, 2.9, 3] : [3, 3.3, 3.75]) {
+        const e = entryRows(ew, { wc: p.wc, flats: p.flats });
         if (!e) continue;
         const front = [l, { min: ew, pref: ew, max: ew, cells: [], links: [] } as Row, ...fr];
         for (const dw of tight ? [2.95, 3.15, 3.3, 3.6, 4, 4.3, 4.6] : [2.95, 3.3, 3.6, 4]) {

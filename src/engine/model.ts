@@ -55,4 +55,8 @@ export const INT = 0.15;
 export const HABITABLE: ReadonlySet<RoomType> = new Set<RoomType>(["living", "dining", "kitchen", "master", "bedroom", "study", "lounge", "prayer"]);
 export const OPEN_AIR: ReadonlySet<RoomType> = new Set<RoomType>(["porch", "balcony", "court"]);
 export const CIRCULATION: ReadonlySet<RoomType> = new Set<RoomType>(["foyer", "hall", "stair"]);
+/** How many families the building is for. Two flats share one brief: every flat gets the bedrooms and rooms it asks for. */
+export const homes = (b: { houseType: Brief["houseType"] }) => (b.houseType === "flats" ? 2 : 1);
+/** The fewest and the most bedrooms we draw, for each home. */
+export const BEDS: Record<Brief["houseType"], readonly [number, number]> = { bungalow: [1, 4], duplex: [3, 5], flats: [1, 4] };
 export const isBed = (t: RoomType) => t === "bedroom" || t === "master";

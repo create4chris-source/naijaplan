@@ -4,7 +4,7 @@
  * No structure is modelled: walls, openings, floors, stairs and a roof shape only.
  */
 import { EXT, OPEN_AIR, type Plan, type Rect, type Storey, type Wall } from "@/engine/model";
-import { covered, grow, ROOF, wallAxis, wallLength } from "@/engine/geometry";
+import { covered, grow, guards, ROOF, wallAxis, wallLength } from "@/engine/geometry";
 import { sharedOn } from "@/rules";
 import type { Pt } from "@/engine/plot";
 
@@ -167,6 +167,7 @@ export function buildModel(p: Plan): Model {
         if (r.type !== "wardrobe" && r.type !== "store") L.labels.push({ text: r.name, x: r.shape.x + r.shape.w / 2, y: z + 0.9, z: -(r.shape.y + r.shape.h / 2) });
       }
       for (const w of s.walls) L.boxes.push(...wallBoxes(w, s, z));
+      for (const q of guards(s)) L.boxes.push(box("wall", q, z - 0.15, z + 1.05));
       for (const st of b.stairs) if (st.fromLevel === s.level) {
         const q = s.rooms.find((r) => r.type === "stair")!.shape, half = st.risers / 2, fw = (q.h - 0.35) / 2, run = (half - 1) * st.going;
         const right = st.entry === "right", start = right ? q.x + q.w - 0.12 : q.x + 0.12, dir = right ? -1 : 1;

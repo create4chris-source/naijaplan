@@ -140,6 +140,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
     // Room the leaf opens into: bedrooms, bathrooms and stores take their own door.
     const into: { id: string; cost: number }[] = [];
     if (outside) into.push({ id: inner, cost: 0 });
+    else if (link.kind === "entrance") into.push({ id: B!, cost: 0 }); // an upstairs front door opens into the flat, not over the landing
     else {
       const rank = (r: Room) => {
         const other = [ra, rb].find((o) => o !== r)!.type;

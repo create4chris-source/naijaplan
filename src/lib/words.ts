@@ -32,7 +32,8 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 const plotSides = ({ plot: p }: Brief) => (p.kind === "quad" ? [p.width, p.sides.right, p.sides.back, p.depth] : [p.width, p.depth]);
 export const plotText = (b: Brief) => `${plotSides(b).map((v) => trim(toUnit(v, b.plot.unit))).join(" x ")} ${b.plot.unit}`;
 export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${plotSides(b).map((v) => toUnit(v, u).toFixed(d)).join(" x ")} ${u}`; };
-export const houseText = (b: Brief) => `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
+/** One flat upstairs and one downstairs read as two homes. */
+export const houseText = (b: Brief) => b.houseType === "flats" ? `Two ${b.bedrooms}-bedroom flats` : `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
 export const stateText = (b: Brief) => getRuleSet(b.ruleSet).label;
 export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;
 export const sqft = (n: number) => `${Math.round(n / 0.09290304).toLocaleString("en-GB")} sq ft`;

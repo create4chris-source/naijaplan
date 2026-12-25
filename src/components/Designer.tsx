@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Brief, Plan } from "@/engine/model";
+import { houseText } from "@/lib/words";
 import { moveWalls } from "@/engine/edit";
 import { cornersOf } from "@/engine/plot";
 import { decodeBrief, decodeDoors, decodeMoves, encodeBrief, normalise, type Changes } from "@/lib/share";
@@ -84,7 +85,7 @@ function Loaded({ hash }: { hash: string }) {
   const r = engine.result, drawn = where.at === "plan" && r.ok ? r.plans.find((p) => p.concept.key === where.key) : null;
   if (drawn) { const { plan, lost } = withMoves(drawn, where.by); return (
     <Main className="pb-6 pt-1 lg:pt-4">
-      <PlanScreen key={`${plan.id}${code}${visit}`} plan={plan} lostWalls={lost} initialName={`${where.brief.bedrooms}-bedroom ${where.brief.houseType}`} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
+      <PlanScreen key={`${plan.id}${code}${visit}`} plan={plan} lostWalls={lost} initialName={houseText({ ...where.brief, attached: undefined })} olderEngine={where.older} back={{ href: `#plan=${code}`, label: r.ok && r.plans.length > 1 ? `Back to all ${r.plans.length} plans` : "Back" }} />
     </Main>
   ); }
   return <Main className="py-4 lg:py-8"><Results brief={where.brief} result={r} confirmed={!mine || form.confirmed} olderEngine={where.older} optionHref={(k) => `#plan=${code}&o=${k}`} onEdit={edit} onTry={(b) => { setForm((x) => ({ ...x, brief: normalise(b) })); go(`plan=${encodeBrief(b)}`); }} /></Main>;

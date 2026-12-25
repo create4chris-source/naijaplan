@@ -1,5 +1,5 @@
 import { EPS, EXT, OPEN_AIR, isBed, type Building, type Door, type Plan, type Room, type Storey } from "@/engine/model";
-import { bbox, clearArea, clearRect, covered, grow, overlaps, wallAxis, wallLength } from "@/engine/geometry";
+import { bbox, clearArea, clearRect, covered, grow, guards, overlaps, wallAxis, wallLength } from "@/engine/geometry";
 import { furnish, roomFloor, type Item } from "@/engine/furniture";
 import { drawItem } from "./furniture";
 import { INK, Pen, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
@@ -22,6 +22,9 @@ function fills(pen: Pen, s: Storey, picked?: string) {
     if (r.type === "court") pen.rect(q.x, q.y, q.w, q.h, { stroke: INK.green, width: 0.02, dash: [0.1, 0.12] });
   }
 }
+
+/** Low walls are drawn as two thin lines, so they do not read as full walls. */
+const lowWalls = (pen: Pen, s: Storey) => { for (const q of guards(s)) pen.rect(q.x, q.y, q.w, q.h, { ...thin, fill: INK.paper }); };
 
 function doorMark(pen: Pen, d: Door, t: number, hot = false) {
   const ink = hot ? INK.red : INK.line, bold = hot ? 1.7 : 1;
@@ -144,6 +147,7 @@ function label(pen: Pen, s: Storey, r: Room, items: Item[]) {
 /** Draw one floor's building without the sheet around it. `loose` adds furniture to the fittings. */
 export function drawFloor(pen: Pen, b: Building, s: Storey, detail: boolean, loose = false, mark?: Mark) {
   fills(pen, s, mark?.room);
+  lowWalls(pen, s);
   // Under the walls, so the drawing stays whole.
   const door = s.doors.find((d) => d.id === mark?.door);
   if (door) pen.circle(door.at.x, door.at.y, Math.max(1, door.width / 2 + 0.35), { fill: INK.picked });

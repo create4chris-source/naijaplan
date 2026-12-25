@@ -2,7 +2,7 @@
  * Hard rules. This file does not trust the templates: it checks the finished plan object from
  * scratch. A plan that breaks any rule here is never shown.
  */
-import { EPS, EXT, HABITABLE, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
+import { EPS, EXT, HABITABLE, homes, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
 import { blankWalls, buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength, type Blank } from "./geometry";
 import { gapsTo, toFence } from "./plot";
 import { swingRect } from "./realise";
@@ -17,6 +17,8 @@ function graph(b: Building): { edges: [string, string, string][]; rooms: Map<str
   const rooms = new Map<string, Room>();
   for (const s of b.storeys) {
     for (const r of s.rooms) rooms.set(r.id, r);
+    // An open lobby at the front is part of the way in: the stair to the upstairs flat starts there.
+    if (s.level === 0) for (const r of s.rooms) if (r.type === "porch") edges.push([OUT, r.id, "entrance"]);
     for (const d of s.doors) edges.push([d.between[0] ?? OUT, d.between[1] ?? OUT, d.kind]);
   }
   for (const st of b.stairs) {
@@ -133,20 +135,25 @@ export function validatePlan(p: Plan): Violation[] {
     }
     if (isMain) {
       const guest = reach(edges, (id) => isBed(rooms.get(id)!.type), front);
-      for (const r of rooms.values()) if ((r.type === "living" || r.id === "vwc") && !guest.has(r.id)) fail("visitor-path", `Visitors cannot reach the ${r.name} without passing a bedroom`);
+      for (const r of rooms.values()) if ((r.type === "living" || r.id.startsWith("vwc")) && !guest.has(r.id)) fail("visitor-path", `Visitors cannot reach the ${r.name} without passing a bedroom`);
       for (const r of rooms.values()) if (r.servesRoom) {
         const from = edges.filter(([a, c]) => a === r.id || c === r.id).map(([a, c]) => (a === r.id ? c : a));
         if (from.some((x) => x !== r.servesRoom)) fail("en-suite", `${r.name} opens to the wrong room`);
       }
-      const g = b.storeys[0]!;
-      const kit = g.rooms.find((r) => r.type === "kitchen"), din = g.rooms.find((r) => r.type === "dining");
-      if (!kit || !din || !g.walls.some((w) => w.rooms.includes(kit.id) && w.rooms.includes(din.id) && wallLength(w) > 0.9)) fail("kitchen-dining", "Kitchen does not touch dining");
-      if (!kit || !g.doors.some((d) => d.kind === "back" && d.between.includes(kit.id))) fail("back-door", "Kitchen has no back door");
-      if (!g.doors.some((d) => d.kind === "entrance")) fail("entrance", "No front entrance");
-      const beds = b.storeys.flatMap((s) => s.rooms).filter((r) => isBed(r.type)).length;
-      if (beds !== p.brief.bedrooms) fail("brief", `${beds} bedrooms instead of ${p.brief.bedrooms}`);
-      const ens = b.storeys.flatMap((s) => s.rooms).filter((r) => r.type === "bath" && r.servesRoom).length;
-      if (ens !== Math.min(p.brief.ensuites, p.brief.bedrooms)) fail("brief", `${ens} en-suites instead of ${p.brief.ensuites}`);
+      const flats = homes(p.brief) > 1, g = b.storeys[0]!;
+      if (flats && b.storeys.length !== 2) fail("brief", "Two flats need two floors");
+      // Every flat is a home of its own, so each floor has to pass by itself.
+      for (const s of flats ? b.storeys : [g]) {
+        const kit = s.rooms.find((r) => r.type === "kitchen"), din = s.rooms.find((r) => r.type === "dining");
+        if (!kit || !din || !s.walls.some((w) => w.rooms.includes(kit.id) && w.rooms.includes(din.id) && wallLength(w) > 0.9)) fail("kitchen-dining", "Kitchen does not touch dining");
+        if (s === g && (!kit || !g.doors.some((d) => d.kind === "back" && d.between.includes(kit.id)))) fail("back-door", "Kitchen has no back door");
+        if (!s.doors.some((d) => d.kind === "entrance")) fail("entrance", "No front entrance");
+        const own = flats ? s.rooms : b.storeys.flatMap((q) => q.rooms);
+        const beds = own.filter((r) => isBed(r.type)).length;
+        if (beds !== p.brief.bedrooms) fail("brief", `${beds} bedrooms instead of ${p.brief.bedrooms}`);
+        const ens = own.filter((r) => r.type === "bath" && r.servesRoom).length;
+        if (ens !== Math.min(p.brief.ensuites, p.brief.bedrooms)) fail("brief", `${ens} en-suites instead of ${p.brief.ensuites}`);
+      }
     }
     for (const st of b.stairs) {
       const a = b.storeys[st.fromLevel]?.rooms.find((r) => r.type === "stair"), c = b.storeys[st.toLevel]?.rooms.find((r) => r.type === "stair");

@@ -6,7 +6,8 @@
  * strip; cells in a row are listed from the outer side to the inner side.
  */
 import type { RoomType } from "./model";
-import { cap, HALL, leastWidth, lengthFor, allocate, onNewSizes, type Range } from "./rooms";
+import { EXT } from "./model";
+import { cap, HALL, leastWidth, lengthFor, allocate, onNewSizes, STAIR, STAIR_MIN_RUN, STAIR_W, type Range } from "./rooms";
 
 export type LinkKind = "entrance" | "door" | "opening" | "back" | "sliding";
 export interface Link { a: string; b: string; kind: LinkKind; optional?: boolean }
@@ -141,10 +142,19 @@ export function placeRows(rows: Row[], p: StripPlace): { cells: Cell[]; links: L
   return { cells, links };
 }
 
+/** The same room in the upstairs flat. */
+export const up = (id: string) => (id === OUT ? OUT : `${id}-up`);
+/** Room for a stair on centre lines, with a landing at its far end, and the least lobby beside it: 1.2 m clear. */
+const stairRun = () => Math.max(STAIR_MIN_RUN, Math.ceil(((STAIR.risers / 2 - 1) * STAIR.going + 1.05 + EXT) * 20 - 1e-6) / 20);
+const LOBBY = 1.45;
+/** The narrowest way in that takes a shared stair. */
+export const stairFront = () => Math.round((stairRun() + LOBBY) * 20) / 20;
+
 /** Front entry: a covered porch, then a small foyer with the visitors' toilet off it. */
-export function entryRows(cw: number, o: { wc: boolean; extraInner?: number }): Row[] | null {
-  const w = cw + (o.extraInner ?? 0);
-  const porch = { min: 1.5, pref: 1.65, max: 2.4, cells: [{ id: "porch", type: "porch" as const, name: "Porch", w }], links: [] };
+export function entryRows(cw: number, o: { wc: boolean; extraInner?: number; flats?: boolean }): Row[] | null {
+  const w = cw + (o.extraInner ?? 0), run = stairRun();
+  if (o.flats && w < run + LOBBY - 0.001) return null;
+  const porch = o.flats ? fixedRow([{ id: "stair", type: "stair", name: "Stairs", w: run }, { id: "porch", type: "porch", name: "Lobby", w: w - run }], STAIR_W) : { min: 1.5, pref: 1.65, max: 2.4, cells: [{ id: "porch", type: "porch" as const, name: "Porch", w }], links: [] };
   const door: Link = { a: OUT, b: "foyer", kind: "entrance" };
   if (!o.wc) {
     const f = row([{ id: "foyer", type: "foyer", name: "Foyer", w }], [door]);

@@ -130,7 +130,7 @@ function survey(q: Quad, type: Brief["houseType"], margins: Setbacks): Ground | 
   const corners = cornersOf(q);
   if (!corners) return null;
   const plot = { kind: "quad" as const, width: Math.max(...corners.map((c) => c.x)), depth: Math.max(...corners.map((c) => c.y)), corners, margins };
-  const zones: Rect[] = [], w0 = LEAST.width, h0 = LEAST.depth[type];
+  const zones: Rect[] = [], w0 = LEAST.width[type], h0 = LEAST.depth[type];
   // Too small for any house counts for little, so a long thin strip never beats a usable one. Then the same again, leaning to width and to depth.
   const fits = (w: number, h: number) => Math.min(1, (w / w0) ** 6) * Math.min(1, (h / h0) ** 6);
   for (const worth of [(w: number, h: number) => w * h * fits(w, h), (w: number, h: number) => w * w * h * fits(w, h), (w: number, h: number) => w * h * h * fits(w, h)]) {

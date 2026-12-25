@@ -10,6 +10,8 @@ export interface Program {
   extras: Unit[];
   service: { store: boolean; laundry: boolean; inverter: boolean };
   wc: boolean;
+  /** Two flats: the way in makes room for the stair they share. */
+  flats: boolean;
   /** Duplexes only: insist on a bedroom downstairs, or on none. */
   downstairsBedroom?: boolean;
 }
@@ -29,7 +31,7 @@ export function programFrom(brief: Brief): Program {
   if (has("prayerRoom")) extras.push({ id: "prayer", type: "prayer", name: "Prayer room" });
   if (has("familyLounge")) extras.push({ id: "lounge", type: "lounge", name: "Family lounge" });
   return {
-    brief, beds, extras,
+    brief, beds, extras, flats: brief.houseType === "flats",
     sharedBaths: plain === 0 ? 0 : plain > 3 ? 2 : 1,
     service: { store: has("store"), laundry: has("laundry"), inverter: has("inverter") },
     wc: has("visitorsToilet"),

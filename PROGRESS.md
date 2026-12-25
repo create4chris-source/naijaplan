@@ -2,6 +2,21 @@
 
 Last updated 25 December 2026.
 
+## Two flats in one building
+
+The form has a third house type: two flats, one upstairs and one downstairs. Both flats have the same rooms, so walls stand on walls and pipes run straight down. The stairs are at the front beside a shared entrance, and nobody walks through one flat to reach the other. Bedrooms, en-suites and extras are for each flat. Cars are for both.
+
+A new shape, "Lounge by the garden", puts the living room at the back and the kitchen at the front.
+
+| Check | Result |
+|---|---|
+| 10 common plot sizes, 3 states, 1 to 4 bedrooms (120 tries) | 98 get plans, 87 of them at least two ideas |
+| 120 random flat briefs | Every plan passes every layout rule, every refusal gives a reason |
+| 120 older bungalow and duplex briefs, compared with the version before | The same rooms, checks, 3D and quantities. Some best feature and compromise sentences changed |
+| Smallest building | 9.12 m wide or 9 m deep. In Lagos that means a plot 50 ft wide |
+
+One wording fix reached every plan: two options with the same share of halls no longer say "very little" and "more".
+
 ## Land with uneven sides
 
 The app took every plot for a plain rectangle. Under "Another size" people can now say the sides differ, and type the road, back, left and right sides. Four lengths alone fit many shapes, so the form also asks which corner at the road is square, or for the distance from the front left corner to the back right one. It shows the area that comes out, to compare with the survey plan.

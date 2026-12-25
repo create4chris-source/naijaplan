@@ -7,7 +7,7 @@
 import { placeable, placeDoor, slide, standing } from "@/engine/doors";
 import { doorLabel, furthest, movable, roomLabel, type Side, type WallSide } from "@/engine/edit";
 import { builtUpArea, clearRect, mainBuilding } from "@/engine/geometry";
-import type { Brief, Door, Feature, Plan, Room, Storey } from "@/engine/model";
+import { homes, type Brief, type Door, type Feature, type Plan, type Room, type Storey } from "@/engine/model";
 import { FEATURE_INFO, feet, houseText } from "./words";
 
 export interface Done { plan: Plan; says: string; level: number; room?: string; door?: string }
@@ -89,13 +89,16 @@ const ROOM_WORDS: [string, (r: Room) => boolean][] = [
   ["foyer", (r) => r.type === "foyer"], ["lobby", (r) => r.name === "Lobby"], ["hall", (r) => r.type === "hall"], ["porch", (r) => r.type === "porch"], ["balcony", (r) => r.type === "balcony"], ["stairs?|staircase", (r) => r.type === "stair"],
   ["ensuite", (r) => r.type === "bath" && !!r.servesRoom], ["bathroom", (r) => r.type === "bath"], ["wc", (r) => r.type === "wc" || r.type === "bath"], ["wardrobe|dressing", (r) => r.type === "wardrobe"], ["bedroom", (r) => r.type === "bedroom" || r.type === "master"],
 ];
+const UPPER = "zup", LOWER = "zlo";
+const whichFlat = (text: string) => text.replace(/\b(?:(?:in|on|of|for) )?(?:the )?(?:upstairs|(?:upper|top|first)[ -](?:floor|flat))(?: flat)?\b/gi, ` ${UPPER} `).replace(/\b(?:(?:in|on|of|for) )?(?:the )?(?:downstairs|(?:lower|bottom|ground)[ -](?:floor|flat))(?: flat)?\b/gi, ` ${LOWER} `);
 interface Mention { word: string; spots: Spot[] }
 function mentions(t: string, plan: Plan): { found: Mention[]; rest: string } {
-  const all = mainBuilding(plan).storeys.flatMap((s) => s.rooms.map((r): Spot => ({ s, r }))), found: (Mention & { at: number })[] = [];
-  let rest = t;
+  // "Upstairs" and "downstairs" pick one of two flats.
+  const flat = new RegExp(`\\b(${UPPER}|${LOWER})\\b`).exec(t)?.[0], all = mainBuilding(plan).storeys.filter((s) => !flat || (flat === UPPER) === s.level > 0).flatMap((s) => s.rooms.map((r): Spot => ({ s, r }))), found: (Mention & { at: number })[] = [];
+  let rest = flat ? t.replaceAll(flat, "").replace(/\s+/g, " ").trim() : t;
   const take = (re: RegExp, spots: (q: RegExpExecArray) => Spot[]) => { for (let q = re.exec(rest); q; q = re.exec(rest)) { found.push({ word: q[0], at: q.index, spots: spots(q) }); rest = rest.slice(0, q.index) + "#".repeat(q[0].length) + rest.slice(q.index + q[0].length); } };
   const bed = (name: string) => all.filter(({ r }) => (name === "master bedroom" ? r.type === "master" : r.name.toLowerCase() === name));
-  const own = (name: string, w: string) => { const b = bed(name)[0]?.r.id; return all.filter(({ r }) => !!b && r.servesRoom === b && isOwn(w)(r)); };
+  const own = (name: string, w: string) => { const b = bed(name).map((x) => x.r.id); return all.filter(({ r }) => !!r.servesRoom && b.includes(r.servesRoom) && isOwn(w)(r)); };
   take(new RegExp(`\\b(${BED})(?:'?s)? (${OWN})\\b`), (q) => own(q[1]!, q[2]!));
   take(new RegExp(`\\b(${OWN}) (?:of|in|for|to) (?:the )?(${BED})\\b`), (q) => own(q[2]!, q[1]!));
   take(new RegExp(`\\b${NUMBERED}`), (q) => bed(q[0]));
@@ -218,6 +221,12 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
   let next = b;
   if (/\bbungalow\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^bungalow$/.test(t)) next = { ...next, houseType: "bungalow" };
   if (/\b(duplex|upstairs? house|storey|one storey|two storeys?)\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^duplex$/.test(t)) next = { ...next, houseType: "duplex" };
+  if (/\bflats\b/.test(t) && /\b(make|change|turn|want|to|into|build)\b|^(2 )?(\d ?-?bedroom )?flats$|\bblock of \d+ flats\b/.test(t)) {
+    if (/\b([3-9]|\d\d) flats\b|\bblock of ([3-9]|\d\d)\b/.test(t)) return { why: "We draw two flats, one upstairs and one downstairs. With more than one flat upstairs, some states ask for a second staircase." };
+    next = { ...next, houseType: "flats" };
+  }
+  // Each flat has its own cars, and we have no flats with a blank side wall.
+  if (next.houseType !== b.houseType && (next.houseType === "flats" || b.houseType === "flats")) { const f = next.houseType === "flats"; next = { ...next, parking: f ? Math.min(4, b.parking * 2) : Math.ceil(b.parking / 2) }; if (f) delete next.attached; }
   const beds = /\b(\d) ?-?bedrooms?\b/.exec(t), cars = /\b(\d) (?:cars?|parking)/.exec(t), oneMore = /\b(another|extra|1 more|1 extra) bedroom\b|\badd (?:a |1 )?(?:new )?bedroom\b(?! \d)/.test(t);
   if (oneMore) next = { ...next, bedrooms: b.bedrooms + 1 };
   else if (/\b(\d) (?:more|extra) bedrooms?\b/.test(t)) next = { ...next, bedrooms: b.bedrooms + Number(/(\d) (?:more|extra) bedrooms?/.exec(t)![1]) };
@@ -233,6 +242,7 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
   if (next === b) return null;
   if (next.bedrooms < 1 || next.bedrooms > 5) return { why: "We draw homes with 1 to 5 bedrooms." };
   if (next.houseType === "bungalow" && next.bedrooms > 4) return { why: "We draw bungalows with up to 4 bedrooms. Ask for a duplex to get 5." };
+  if (next.houseType === "flats" && next.bedrooms > 4) return { why: "We draw flats with up to 4 bedrooms each. Say how many you want, such as: make it two 3-bedroom flats." };
   if (next.houseType === "duplex" && next.bedrooms < 3) return { why: "We draw duplexes with 3 to 5 bedrooms." };
   if (next.bedrooms === b.bedrooms && next.houseType === b.houseType && next.parking === b.parking && next.features === b.features) return { why: "The plan is like that already." };
   return { brief: { ...next, ensuites: Math.min(next.ensuites, next.bedrooms) } };
@@ -240,7 +250,7 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
 const cars = (n: number) => (n ? `parking for ${n} ${n === 1 ? "car" : "cars"}` : "no parking");
 function briefWords(a: Brief, b: Brief): string {
   const more = b.features.filter((f) => !a.features.includes(f)), less = a.features.filter((f) => !b.features.includes(f)), name = (f: Feature) => FEATURE_INFO[f].name.replace(/^(?!Boys)\w/, (c) => c.toLowerCase());
-  return [houseText(b), ...(a.parking !== b.parking ? [cars(b.parking)] : []), ...more.map((f) => `with ${name(f)}`), ...less.map((f) => `without ${name(f)}`)].join(", ");
+  return [houseText(b).replace(/^T/, "t"), ...(a.parking !== b.parking ? [cars(b.parking)] : []), ...more.map((f) => `with ${name(f)}`), ...less.map((f) => `without ${name(f)}`)].join(", ");
 }
 
 /* ---------- One request ---------- */
@@ -266,7 +276,7 @@ function part(t: string, plan: Plan): Reply {
   if (!sized) { const h = houseChange(t, plan.brief); if (h) return "why" in h ? no(h.why) : { kind: "redraw", brief: h.brief, says: `That needs new plans: ${briefWords(plan.brief, h.brief)}.${plan.edits ? " The new plans start without the walls and doors you moved." : ""}` }; }
   if (!found.length) return no(/\b(house|building|plan|everything)\b/.test(t) ? "Name one room to change, such as: make the living room bigger. The house grows with it when it needs to." : HELP);
   const m = found[0]!;
-  if (!m.spots.length) return no(`This house has no ${m.word === "wc" ? "toilet" : m.word}.${EXTRAS.some(([re]) => re.test(m.word)) ? ` You can type: add a ${m.word}.` : ""}`);
+  if (!m.spots.length) return no(`${homes(plan.brief) > 1 ? "These flats have" : "This house has"} no ${m.word === "wc" ? "toilet" : m.word}.${EXTRAS.some(([re]) => re.test(m.word)) ? ` You can type: add a ${m.word}.` : ""}`);
   if (m.spots.every((x) => x.r.type === "stair")) return no(STAIRS);
   if (m.spots.length > 1) {
     const label = ({ s, r }: Spot) => roomLabel(s, r), all = m.spots.slice(0, 8);
@@ -293,7 +303,7 @@ function inTurn(parts: string[], plan: Plan): Reply {
 /** What to do about what someone typed. */
 export function ask(text: string, plan: Plan): Reply {
   if (/^\[\d /.test(text)) return part(text, plan);
-  const t = normalise(text.slice(0, 300));
+  const t = normalise(homes(plan.brief) > 1 ? whichFlat(text.slice(0, 300)) : text.slice(0, 300));
   if (!t) return no(HELP);
   const parts = t.split(/ ?[;,] ?(?:and |then )?| (?:and )?then |\. /).map((x) => x.trim()).filter(Boolean), both = parts.flatMap((p) => { const h = p.split(/ and /); return h.length > 1 && h.every((x) => /\b(move|swap|open|increase|reduce|extend|widen|bigger|smaller|wider|larger|deeper|longer|shorter|narrower)\b/.test(x) || twoLengths(x)) ? h : [p]; });
   if (both.length > 1 && !houseChange(t, plan.brief)) return inTurn(both, plan);

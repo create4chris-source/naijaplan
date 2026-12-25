@@ -19,6 +19,7 @@ export type RuleKey = (typeof RULE_KEYS)[number];
 export const EXTRA_KEYS = [
   "setbackSideWide", "parkingInFront", "minKitchenSide", "minHallWidth", "minTread", "minBathArea", "minWcArea",
   "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation", "minBathSide", "roomsPerBath", "stores",
+  "flatKitchenArea", "flatKitchenSide", "flatHallWidth", "secondStair",
 ] as const;
 export type ExtraKey = (typeof EXTRA_KEYS)[number];
 
@@ -49,11 +50,20 @@ export function getRuleSet(value: string): RuleSet {
   return state && set.id === "other" ? { ...set, state, label: state } : set;
 }
 
+/** The rules for this kind of home. Some states ask less of a flat than of a house that stands alone. */
+export function rulesFor(brief: Pick<Brief, "ruleSet"> & Partial<Pick<Brief, "houseType">>): RuleSet {
+  const set = getRuleSet(brief.ruleSet);
+  if (brief.houseType !== "flats") return set;
+  const r = { ...set.rules };
+  delete r.stores;
+  return { ...set, rules: { ...r, minKitchenArea: r.flatKitchenArea ?? r.minKitchenArea, minKitchenSide: r.flatKitchenSide ?? r.minKitchenSide, minHallWidth: r.flatHallWidth ?? r.minHallWidth } };
+}
+
 /** Does the house stand against the neighbour on this side? */
 export const sharedOn = (brief: Pick<Brief, "attached">, side: "left" | "right") => brief.attached === side || brief.attached === "both";
 
-export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides" | "attached">): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
-  const set = getRuleSet(brief.ruleSet);
+export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides" | "attached"> & Partial<Pick<Brief, "houseType">>): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
+  const set = rulesFor(brief);
   const r = set.rules;
   if (brief.attached) {
     // No gap where the walls meet. Where a state asks for one wider side, the side left open is that one.

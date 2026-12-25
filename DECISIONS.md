@@ -156,3 +156,9 @@ Choices made while building v0.1, with the reason for each.
 | When someone moves an outside wall, the true boundary is the limit, not the part we chose | The land beyond it is theirs to use |
 | The link holds the four sides: `50x100x48x92lft` is road, left, back, right, and a square left corner | Old links stay as they were |
 | Four sides that make a rectangle become a plain rectangle | Both ways of typing it then give the same plans and the same link |
+| Two flats only, not four | The Anambra (4(9)) and Ekiti (35(12)) rules ask for two staircases when more than one home is above the ground floor. We have no layout with two |
+| Both flats have the same walls | Walls above walls and pipes above pipes cost less and leak less. People can still move an inside wall in one flat |
+| The shared stairs are at the front, beside an open entrance | Each family has its own front door, and nobody passes through the other home |
+| The upstairs flat has no back door | There is nothing outside it to step on. The checks say it has one way out |
+| Where no stair rule was found, the check is a warning | Silence in our notes is not a permission |
+| Changing to flats drops a shared side wall, and the form says so | We have no flats with a blank side yet |

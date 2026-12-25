@@ -98,7 +98,8 @@ export const BriefSchema = z.object({
   ruleOverrides: z.object({ setbacks: SetbacksSchema, maxCoverage: num.min(0.05).max(1) }).optional(),
   /** The side of the plot, seen from the road, where the house stands against a neighbour's: semi-detached, or a terrace for both. */
   attached: z.enum(["left", "right", "both"]).optional(),
-  houseType: z.enum(["bungalow", "duplex"]),
+  /** `flats` is one flat upstairs and one downstairs. Bedrooms, en-suites and rooms are then for each flat, and parking is for both. */
+  houseType: z.enum(["bungalow", "duplex", "flats"]),
   bedrooms: z.number().int().min(1).max(5),
   ensuites: z.number().int().min(0).max(5),
   parking: z.number().int().min(0).max(4),
