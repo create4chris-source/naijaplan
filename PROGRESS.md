@@ -8,7 +8,7 @@ After the audit went live, one of 108 browser tests failed on the live site: a s
 
 Now a small script at the top of every page loads it again, at most twice. If that fails, or 15 seconds pass, a strip says so and offers "Try again".
 
-We also draw and check the parts of Ekiti regulation 35 that we had left out: bathrooms of 2.7 m² and 1.5 m wide, stores of 2.6 m² and 1.2 m wide, and a toilet and bathroom for every 3 main rooms. On the branch `sturdy`, not merged yet.
+We also draw and check the parts of Ekiti regulation 35 that we had left out: bathrooms of 2.7 m² and 1.5 m wide, stores of 2.6 m² and 1.2 m wide, and a toilet and bathroom for every 3 main rooms. Merged into `main` on 25 December 2026.
 
 | Check | Result |
 |---|---|
