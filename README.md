@@ -16,6 +16,7 @@ Draw the house your plot can take. Enter the size of your land and the rooms you
 
 - Fits bungalows (1 to 4 bedrooms) and duplexes (3 to 5 bedrooms) on any rectangular plot, in feet or metres.
 - Draws two flats in one building, one upstairs and one downstairs, with 1 to 4 bedrooms each.
+- Adds a shop that opens to the road, with the home behind it.
 - Draws homes for shallow and narrow land too, such as a duplex on 60 x 60 ft or a 3-bedroom bungalow on 45 x 90 ft.
 - Lets you ask for a living room, kitchen or bedrooms of at least a size you choose, such as 16 x 18 ft.
 - Gives options that differ in idea, such as compact, garden court, or long and narrow. Each one states its best feature and its main compromise.

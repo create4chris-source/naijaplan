@@ -6,7 +6,7 @@
  * 3. The most promising candidates get walls, doors, windows and site items, in both hands.
  * 4. Anything that breaks a hard rule is dropped. The best plan from each idea goes forward.
  */
-import { BEDS, EXT, isBed, PLAN_VERSION, r2, type Brief, type Building, type Plan, type Rect } from "./model";
+import { BEDS, EXT, isBed, PLAN_VERSION, r2, SHOP, shopDepth, type Brief, type Building, type Plan, type Rect } from "./model";
 import { blankWalls, type Blank } from "./geometry";
 import { asSetbacks, groundOf, landArea, type Ground } from "./plot";
 import { carsBesideHouse, effectiveRules, sharedOn, sizeNeeds } from "@/rules";
@@ -101,9 +101,9 @@ function frameFor(brief: Brief, at: "rear" | "side" = "rear", pick = 0): Frame {
   drawTo(sizeNeeds(rules.set), wanted(brief));
   const { plot, zones } = groundOf(brief, rules.setbacks) ?? NOWHERE, zone = zones[pick]!, s = plot.kind === "quad" ? asSetbacks(zone, plot) : rules.setbacks;
   const bqAt: BqAt = brief.features.includes("bq") ? at : null, bq = bqAt !== null;
-  const back = bqAt === "rear" ? BQ.D + EXT + BQ.gap : 0, side = bqAt === "side" ? BQ.W + EXT + BQ.gap : 0;
+  const back = (bqAt === "rear" ? BQ.D + EXT + BQ.gap : 0) + shopDepth(brief), side = bqAt === "side" ? BQ.W + EXT + BQ.gap : 0;
   const deg = { top: 0, right: 90, bottom: 180, left: 270 }[brief.roadSide];
-  const roofs = (brief.features.includes("gatehouse") ? 3.6 : 0) + (brief.features.includes("outdoorKitchen") ? 7.2 : 0) + (brief.features.includes("generator") ? 2.4 : 0) + (bq ? (BQ.W + EXT) * (BQ.D + EXT) : 0);
+  const roofs = (brief.features.includes("gatehouse") ? 3.6 : 0) + (brief.features.includes("outdoorKitchen") ? 7.2 : 0) + (brief.features.includes("generator") ? 2.4 : 0) + (bq ? (BQ.W + EXT) * (BQ.D + EXT) : 0) + (shopDepth(brief) ? (SHOP.W + EXT) * (SHOP.D + EXT) : 0);
   return { bqAt, plot, setbacks: s, zone, lim: { W: floor5(zone.w - EXT - side), D: floor5(zone.h - EXT - back) }, maxFootprint: landArea(plot) * rules.maxCoverage - roofs, front: (deg - brief.north + 360) % 360, blank: blankWalls(plot, s), rules, places: zones.length };
 }
 
@@ -149,6 +149,14 @@ function bqBuilding(brief: Brief, f: Frame, side: "left" | "right"): Building | 
   return s && { id: "bq", kind: "bq", name: "Boys' quarters", storeys: [s], stairs: [] };
 }
 
+/** A shop on the front setback line, open to the road. The house behind it is a home like any other. */
+function shopBuilding(f: Frame, side: "left" | "right"): Building | null {
+  const x = side === "left" ? f.zone.x + EXT / 2 : f.zone.x + f.zone.w - EXT / 2 - SHOP.W;
+  const links: Link[] = [{ a: OUT, b: "shop", kind: "shutter" }, { a: OUT, b: "shop", kind: "back" }];
+  const s = realiseStorey([cell("shop", "shop", "Shop", 0, 0, SHOP.W, 0, SHOP.D)], links, { ox: r2(x), oy: r2(f.zone.y + EXT / 2), W: SHOP.W, mirror: side === "right" }, 0, f.front, "Shop", f.blank);
+  return s && { id: "shop", kind: "shop", name: "Shop", storeys: [s], stairs: [] };
+}
+
 /** How much wider the rooms along one side of a terrace house may get, in metres. */
 const STRETCH = 1;
 /** A house between two neighbours has to reach both. The rooms along one side take up what is left, as long as it is not much. */
@@ -168,7 +176,7 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
   const [nl, nr] = [sharedOn(brief, "left"), sharedOn(brief, "right")];
   if (nl && nr && spare > 0.1) return null;
   const ox = r2(f.zone.x + EXT / 2 + (nl || nr ? (nr && !nl ? spare : 0) : (bqSide === "left" ? taken : 0) + (garden === "left" ? spare : garden === "right" ? 0 : spare / 2)));
-  const place: Place = { ox, oy: r2(f.zone.y + EXT / 2), W: raw.W, mirror };
+  const place: Place = { ox, oy: r2(f.zone.y + EXT / 2 + shopDepth(brief)), W: raw.W, mirror };
   const g = realiseStorey(raw.cells, raw.links, place, 0, f.front, brief.houseType === "bungalow" ? "Floor plan" : "Ground floor", f.blank);
   const bad = (k: string) => { why?.set(k, (why.get(k) ?? 0) + 1); return null; };
   if (!g) return bad("doors");
@@ -191,8 +199,20 @@ function finish(raw: Raw, mirror: boolean, brief: Brief, f: Frame, withSite: boo
     if (!bq) return bad("bq");
     buildings.push(bq);
   }
-  const base = { plot: f.plot, setbacks: f.setbacks, brief, buildings };
-  const site = placeSite(base, withSite, carsBesideHouse(f.rules.set), f.rules.set.rules.drainGap?.value);
+  const laid = (all: Building[]) => { const b = { plot: f.plot, setbacks: f.setbacks, brief, buildings: all }; return { base: b, site: placeSite(b, withSite, carsBesideHouse(f.rules.set), f.rules.set.rules.drainGap?.value) }; };
+  let done: ReturnType<typeof laid> | null = null;
+  if (!shopDepth(brief)) done = laid(buildings);
+  else {
+    // The shop goes on the side away from the front door, so the path stays straight. The other side is the second choice.
+    const porch = g.rooms.find((r) => r.type === "porch")!.shape, away = porch.x + porch.w / 2 > f.zone.x + f.zone.w / 2 ? "left" : "right";
+    for (const side of [away, away === "left" ? "right" : "left"] as const) {
+      const shop = shopBuilding(f, side);
+      if (!shop) return bad("shop");
+      done = laid([...buildings, shop]);
+      if (!("fail" in done.site)) break;
+    }
+  }
+  const { base, site } = done!;
   if ("fail" in site) return bad(`site:${site.fail}`);
   const info = conceptInfo(raw.concept);
   const plan: Plan = {
@@ -286,7 +306,7 @@ const fits = (brief: Brief) => {
 };
 const FEATURE_WORDS: Partial<Record<Brief["features"][number], string>> = {
   bq: "the boys' quarters", study: "the study", prayerRoom: "the prayer room", familyLounge: "the family lounge", laundry: "the laundry", inverter: "the inverter room",
-  store: "the store", outdoorKitchen: "the outdoor kitchen", gatehouse: "the gatehouse", generator: "the generator space", borehole: "the borehole", overheadTank: "the overhead tank", septic: "the septic tank and soakaway",
+  shop: "the shop", store: "the store", outdoorKitchen: "the outdoor kitchen", gatehouse: "the gatehouse", generator: "the generator space", borehole: "the borehole", overheadTank: "the overhead tank", septic: "the septic tank and soakaway",
 };
 
 /** The smallest size that would have worked, found by re-running the templates with one limit removed. */
@@ -316,8 +336,8 @@ function explain(brief: Brief, f: Frame, siteFails: Map<string, number>, any: bo
     if (zone.w < LEAST.width.bungalow || zone.h < LEAST.depth.bungalow) { if (!brief.attached && !odd) reasons.push("Small plots are often built as terraces or semi-detached houses, which share a side wall with the neighbour. Ask your planning office if your street allows that."); }
   } else if (!any) {
     const need = smallest(brief, f.lim);
-    const bq = brief.features.includes("bq") ? " once the boys' quarters and its 3 m gap are taken off" : "";
-    if (Number.isFinite(need.depth) && need.depth > f.lim.D) reasons.push(`At this width, the smallest layout for your rooms is ${m(need.depth + EXT)} deep. You have ${m(Math.max(0, f.lim.D + EXT))}${bq}.`);
+    const bq = brief.features.includes("bq") ? " once the boys' quarters and its 3 m gap are taken off" : "", shop = shopDepth(brief) ? ` once ${bq ? "the shop, the boys' quarters and their 3 m gaps" : "the shop and the 3 m behind it"} are taken off` : bq;
+    if (Number.isFinite(need.depth) && need.depth > f.lim.D) reasons.push(`At this width, the smallest layout for your rooms is ${m(need.depth + EXT)} deep. You have ${m(Math.max(0, f.lim.D + EXT))}${shop}.`);
     if (Number.isFinite(need.width) && need.width > f.lim.W) reasons.push(`At this depth, it would need to be ${m(need.width + EXT)} wide. You have ${m(f.lim.W + EXT)}.`);
     if (reasons.length === 1) reasons.push("The rooms you asked for need more floor area than this plot allows without making them too small.");
     const small = f.rules.set.rules.minPlotArea, area = landArea(f.plot);
@@ -364,7 +384,8 @@ function suggest(brief: Brief, tight: boolean): Suggestion[] {
   const ask = SIZED_ROOMS.filter((r) => wanted(brief)[r]);
   if (ask.length > 1) for (const r of ask) { const roomSizes = { ...brief.roomSizes }; delete roomSizes[r]; add(`Use our usual size for ${r === "bedroom" ? "the other bedrooms" : `the ${SIZED_NAMES[r].toLowerCase()}`}`, "Your other room sizes stay.", { ...brief, roomSizes }); }
   if (ask.length) { const usual = { ...brief }; delete usual.roomSizes; add("Use our usual room sizes", "Every room still passes the size rules.", usual); }
-  for (const x of ["bq", "outdoorKitchen", "gatehouse", "generator", "borehole", "overheadTank", "septic"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));
+  for (const x of ["shop", "bq", "outdoorKitchen", "gatehouse", "generator", "borehole", "overheadTank", "septic"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));
+  if (brief.features.includes("shop") && brief.features.includes("bq")) add("Leave out the shop and the boys' quarters", "Only the house stays.", without("shop", "bq"));
   if (brief.houseType === "bungalow" && brief.bedrooms >= 3) add(`Build a ${brief.bedrooms}-bedroom duplex`, "Same rooms on two floors, so it needs less ground.", { ...brief, houseType: "duplex" });
   if (brief.parking > 1) add(`Park ${brief.parking - 1} instead of ${brief.parking}`, "Everything else stays the same.", { ...brief, parking: brief.parking - 1 });
   for (const x of ["study", "prayerRoom", "familyLounge", "laundry"] as const) if (brief.features.includes(x)) add(`Leave out ${FEATURE_WORDS[x]}`, "Everything else stays the same.", without(x));

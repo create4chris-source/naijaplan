@@ -112,6 +112,8 @@ export const blankWalls = (plot: Plan["plot"], s: Pick<Plan["setbacks"], "left" 
 };
 /** Outline boxes of a storey to the outside wall face. */
 export const outerRects = (s: Storey) => covered(s).map((r) => grow(r.shape, EXT / 2));
+/** Where a building starts, counted from the road boundary. */
+export const frontOf = (b: Building) => Math.min(...covered(b.storeys[0]!).map((r) => (r.type === "porch" ? r.shape.y : r.shape.y - EXT / 2)));
 /** Smallest gap from the septic tank or the soakaway to any building or the fence. Null when the plan has neither. */
 export function drainGap(p: Pick<Plan, "plot" | "buildings" | "site">): number | null {
   const drains = p.site.filter((i) => i.kind === "septic" || i.kind === "soakaway").map((i) => i.shape), solid = p.buildings.flatMap((b) => outerRects(b.storeys[0]!));

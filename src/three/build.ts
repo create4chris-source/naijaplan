@@ -13,7 +13,7 @@ export type Material = "wall" | "inner" | "floor" | "wet" | "paving" | "grass" |
 export interface Box { m: Material; x: number; y: number; z: number; w: number; h: number; d: number }
 export interface Mesh { m: Material; positions: number[] }
 export interface Label { text: string; x: number; y: number; z: number }
-export interface Layer { key: string; kind: "site" | "storey" | "roof"; level: number; building: "main" | "bq" | "site"; boxes: Box[]; meshes: Mesh[]; labels: Label[] }
+export interface Layer { key: string; kind: "site" | "storey" | "roof"; level: number; building: "main" | "bq" | "shop" | "site"; boxes: Box[]; meshes: Mesh[]; labels: Label[] }
 export interface Model { layers: Layer[]; centre: [number, number, number]; radius: number }
 
 export const ROOF_PITCH = Math.tan((ROOF.pitch * Math.PI) / 180);
@@ -30,13 +30,13 @@ export function slab(m: Material, pts: Pt[], z0: number, z1: number): Mesh {
   return { m, positions: out.flat() };
 }
 
-interface Hole { c: number; w: number; sill: number; head: number; kind: "door" | "window" | "opening" | "sliding" }
+interface Hole { c: number; w: number; sill: number; head: number; kind: "door" | "window" | "opening" | "sliding" | "shutter" }
 
 function wallBoxes(w: Wall, s: Storey, z: number): Box[] {
   const axis = wallAxis(w), len = wallLength(w), lo = axis === "x" ? w.a.x : w.a.y, at = axis === "x" ? w.a.y : w.a.x, t = w.thickness;
   const H = s.ceiling, out: Box[] = [], m: Material = w.exterior ? "wall" : "inner";
   const holes: Hole[] = [
-    ...s.doors.filter((d) => d.wallId === w.id).map((d): Hole => ({ c: axis === "x" ? d.at.x : d.at.y, w: d.width, sill: 0, head: d.height, kind: d.kind === "opening" ? "opening" : d.kind === "sliding" ? "sliding" : "door" })),
+    ...s.doors.filter((d) => d.wallId === w.id).map((d): Hole => ({ c: axis === "x" ? d.at.x : d.at.y, w: d.width, sill: 0, head: d.height, kind: d.kind === "opening" || d.kind === "sliding" || d.kind === "shutter" ? d.kind : "door" })),
     ...s.windows.filter((q) => q.wallId === w.id).map((q): Hole => ({ c: axis === "x" ? q.at.x : q.at.y, w: q.width, sill: q.sill, head: q.sill + q.height, kind: "window" })),
   ].sort((a, b) => a.c - b.c);
   const part = (a: number, b: number, z0: number, z1: number, mat: Material = m, th = t): void => {
@@ -54,6 +54,9 @@ function wallBoxes(w: Wall, s: Storey, z: number): Box[] {
       part(a, b, h.sill, h.head, "glass", 0.03);
       part(a, b, h.sill, h.sill + 0.05, "frame", 0.08); part(a, b, h.head - 0.05, h.head, "frame", 0.08);
       part(a, a + 0.05, h.sill, h.head, "frame", 0.08); part(b - 0.05, b, h.sill, h.head, "frame", 0.08); part(h.c - 0.025, h.c + 0.025, h.sill, h.head, "frame", 0.08);
+    } else if (h.kind === "shutter") {
+      part(a, b, 0, h.head, "metal", 0.04);
+      for (let y = 0.2; y < h.head - 0.05; y += 0.2) part(a, b, y, y + 0.03, "frame", 0.07);
     } else if (h.kind === "door") part(a, b, 0, h.head, "door", 0.05);
     from = b;
   }
@@ -139,6 +142,7 @@ export function buildModel(p: Plan): Model {
       const c = { x: q.x + 0.35, y: q.y + 0.4, w: 1.8, h: 4.2 };
       site.boxes.push(box("car", c, 0.1, 0.75), box("glass", { x: c.x + 0.12, y: c.y + 0.9, w: 1.56, h: 2.2 }, 0.75, 1.35));
     } else if (i.kind === "path" || i.kind === "drive") site.boxes.push(box("paving", q, -0.12, -0.06));
+    else if (i.kind === "sideFence") site.boxes.push(box("fence", q, -0.12, 1.75));
     else if (i.kind === "generator") site.boxes.push(box("metal", { x: q.x + 0.1, y: q.y + 0.1, w: q.w - 0.2, h: q.h - 0.2 }, -0.1, 1.1));
     else if (i.kind === "tank") site.boxes.push(box("metal", { x: q.x + 0.1, y: q.y + 0.1, w: q.w - 0.2, h: q.h - 0.2 }, -0.12, 2.9), box("tank", { x: q.x + 0.15, y: q.y + 0.15, w: q.w - 0.3, h: q.h - 0.3 }, 2.9, 4.3));
     else if (i.kind === "gatehouse" || i.kind === "outdoorKitchen") {

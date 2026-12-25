@@ -25,7 +25,7 @@ const ORDER: Record<PriceKey, PhaseKey> = {
   ground: "foundation",
   wallOuter: "walls", wallInner: "walls", frame1: "walls", frame2: "walls", upperFloor: "walls", stair: "walls",
   roofTimber: "roof", roofCover: "roof", roofEdges: "roof",
-  windows: "close", windowBars: "close", doorsOuter: "close",
+  windows: "close", windowBars: "close", doorsOuter: "close", shutter: "close",
   plumbing: "services", electrical: "services", plaster: "services", septic: "services", borehole: "services", tank: "services",
   screed: "finish", floorTiles: "finish", wallTiles: "finish", ceilings: "finish", paintInner: "finish", paintOuter: "finish", doorsInner: "finish", kitchen: "finish", wardrobes: "finish",
   paving: "compound", fence: "compound", gate: "compound", gatehouse: "compound", outdoorKitchen: "compound",

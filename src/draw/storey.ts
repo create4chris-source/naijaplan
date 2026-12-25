@@ -41,6 +41,12 @@ function doorMark(pen: Pen, d: Door, t: number, hot = false) {
     pen.poly([P(-0.06, 0.03), P(h, 0.03)], { stroke: INK.line, width: 0.04 }, false);
     return;
   }
+  if (d.kind === "shutter") {
+    // A roller shutter: a solid line on the road side, and the box it rolls into.
+    pen.poly([P(-h, -t / 2 + 0.03), P(h, -t / 2 + 0.03)], { stroke: ink, width: 0.05 }, false);
+    pen.poly([P(-h, t / 2), P(h, t / 2), P(h, t / 2 + 0.25), P(-h, t / 2 + 0.25)], { stroke: hair.stroke, width: hair.width, dash: [0.12, 0.1] });
+    return;
+  }
   if (!d.swing) return;
   const dir = d.swing.dir;
   const leaf = (hinge: number, len: number) => {
@@ -189,7 +195,7 @@ export function storeySheet(p: Plan, building: Building, s: Storey, thumb = fals
     if (!rooms.some((q) => overlaps(q.shape, r.shape, 0.05))) { pen.rect(r.shape.x, r.shape.y, r.shape.w, r.shape.h, { ...hair, fill: INK.site, dash: [0.2, 0.12] }); pen.text(r.shape.x + r.shape.w / 2, r.shape.y + r.shape.h / 2 - 0.07, "Roof", 0.22, { fill: INK.soft }); }
   }
   drawFloor(pen, building, s, true, loose, mark);
-  const label = `${building.kind === "bq" ? building.name : s.name}: ${p.concept.name}`;
+  const label = `${building.kind === "main" ? s.name : building.name}: ${p.concept.name}`;
   if (thumb) return { x0: box.x - 0.15, y0: box.y - 0.15, x1: box.x + box.w + 0.15, y1: box.y + box.h + 0.15, prims: pen.prims, label };
   const x0 = all.x, x1 = all.x + all.w, y0 = all.y, y1 = all.y + all.h, dz = 0.27;
   dimChain(pen, "x", box.y - 0.75, stopsOn(rooms, "x", y0, x0, x1), dz);

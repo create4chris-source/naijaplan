@@ -1,7 +1,7 @@
 /** The checks shown beside every plan. Each one is a single plain sentence, with the rule and how sure we are of it. */
 import { carsBesideHouse, rulesFor, sharedOn, sidesMeet, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
 import { DRAIN_GAP, HABITABLE, homes, isBed, type Plan, type Rect } from "./model";
-import { clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
+import { frontOf, clearArea, clearRect, coverage, covered, drainGap, gapBetween, grow, mainBuilding, footprintArea, EXT } from "./geometry";
 import { gapsTo, landArea } from "./plot";
 import { list, many, measure } from "./score";
 import { tooSmall } from "./validate";
@@ -47,9 +47,10 @@ export function checkPlan(p: Plan): Check[] {
   /** A figure someone typed in can allow less than a rule we have confirmed. The plan then fails that rule, and says which. */
   const tooLoose = (key: RuleKey, meets: boolean, fact: string, asks: string) => (meets || set.rules[key].status !== "verified" ? undefined
     : `${fact} ${(set.regulation ?? "the regulations").replace(/^t/, "T")} ask for ${asks}. Go below that only if the planning office agrees in writing.`);
+  const shop = p.buildings.find((b) => b.kind === "shop"), line = shop ? frontOf(main) : have.front;
   const same = (key: RuleKey, v: number) => Math.abs(set.rules[key].value - v) < 0.001;
   const wide = set.rules.setbackSideWide?.value ?? set.rules.setbackSide.value;
-  rule("setbackFront", "Front setback", have.front >= need.front - t, `The house starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !same("setbackFront", need.front), "setbackFront", tooLoose("setbackFront", have.front >= set.rules.setbackFront.value - t, `The house starts ${m(have.front)} from the road boundary.`, `at least ${m(set.rules.setbackFront.value)}`));
+  rule("setbackFront", "Front setback", have.front >= need.front - t, `The ${shop ? "shop" : "house"} starts ${m(have.front)} from the road boundary. At least ${m(need.front)} is needed.`, `Only ${m(have.front)} at the front. At least ${m(need.front)} is needed.`, !same("setbackFront", need.front), "setbackFront", tooLoose("setbackFront", have.front >= set.rules.setbackFront.value - t, `The ${shop ? "shop" : "house"} starts ${m(have.front)} from the road boundary.`, `at least ${m(set.rules.setbackFront.value)}`));
   const shut = { left: sharedOn(p.brief, "left"), right: sharedOn(p.brief, "right") };
   if (p.brief.attached) {
     // One side at most is open. It has to meet the rule by itself, and the shared side is a question for the office.
@@ -66,7 +67,7 @@ export function checkPlan(p: Plan): Check[] {
   const c = coverage(p), pc = (n: number) => `${Math.round(n * 1000) / 10}%`;
   rule("maxCoverage", "Plot coverage", c <= p.maxCoverage + 1e-6, `Roofed buildings cover ${pc(c)} of the plot. The limit is ${pc(p.maxCoverage)}.`, `Roofed buildings cover ${pc(c)} of the plot, over the ${pc(p.maxCoverage)} limit.`, !same("maxCoverage", p.maxCoverage), "maxCoverage", tooLoose("maxCoverage", c <= set.rules.maxCoverage.value + 1e-6, `Roofed buildings cover ${pc(c)} of the plot.`, `no more than ${pc(set.rules.maxCoverage.value)}`));
 
-  const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= have.front - t)).length, wantCars = set.rules.parkingPerDwelling.value * homes(p.brief), where = beside ? " beside or behind the house" : "";
+  const beside = carsBesideHouse(set), cars = p.site.filter((i) => i.kind === "parking" && (!beside || i.shape.y >= line - t)).length, wantCars = set.rules.parkingPerDwelling.value * homes(p.brief), where = beside ? " beside or behind the house" : "";
   rule("parkingPerDwelling", "Parking", cars >= wantCars, `${s(cars, "space")} of 2.5 x 5 m${where}. ${flats ? "Two flats need" : "A home needs"} ${wantCars}.`, `${s(cars, "space")} drawn${where}, but ${flats ? "two flats need" : "a home needs"} ${wantCars}. Go back and add parking.`);
   const rooms = main.storeys.flatMap((st) => st.rooms.filter((r) => HABITABLE.has(r.type) && r.type !== "kitchen").map((r) => ({ name: r.name, area: clearArea(st, r), side: Math.min(clearRect(st, r).w, clearRect(st, r).h) })));
   const small = [...rooms].sort((a, b) => a.area - b.area)[0]!, ma = set.rules.minHabitableArea.value, ms = set.rules.minHabitableSide.value;
@@ -112,15 +113,28 @@ export function checkPlan(p: Plan): Check[] {
   const outer = covered(g).map((r) => grow(r.shape, EXT / 2));
   const near = (q: Rect) => Math.min(...outer.map((o) => gapBetween(q, o)));
   const util = [
-    ...p.buildings.filter((b) => b.kind === "bq").map((b) => ({ name: "boys' quarters", gap: Math.min(...covered(b.storeys[0]!).map((r) => near(grow(r.shape, EXT / 2)))) })),
+    ...p.buildings.filter((b) => b.kind !== "main").map((b) => ({ name: b.kind === "bq" ? "boys' quarters" : "shop", gap: Math.min(...covered(b.storeys[0]!).map((r) => near(grow(r.shape, EXT / 2)))) })),
     ...p.site.filter((i) => i.kind === "outdoorKitchen" || i.kind === "gatehouse").map((i) => ({ name: i.name.toLowerCase(), gap: near(i.shape) })),
   ].sort((a, b) => a.gap - b.gap);
   if (util.length) {
     const ug = set.rules.utilityGap.value;
-    rule("utilityGap", "Gap to outbuildings", util[0]!.gap >= ug - t, `The nearest outbuilding (${util[0]!.name}) is ${m(util[0]!.gap)} from the house. At least ${m(ug)} is needed.`, `The ${util[0]!.name} is only ${m(util[0]!.gap)} from the house. At least ${m(ug)} is needed.`);
+    rule("utilityGap", "Gap between buildings", util[0]!.gap >= ug - t, `The nearest outbuilding (${util[0]!.name}) is ${m(util[0]!.gap)} from the house. At least ${m(ug)} is needed.`, `The ${util[0]!.name} is only ${m(util[0]!.gap)} from the house. At least ${m(ug)} is needed.`);
     // Outbuildings are placed as well as the plot allows, so a short gap is something to raise, not a broken plan.
     const last = out[out.length - 1]!;
-    if (last.status === "fail" && util[0]!.name !== "boys' quarters") last.status = "warning";
+    if (last.status === "fail" && !["boys' quarters", "shop"].includes(util[0]!.name)) last.status = "warning";
+  }
+  if (shop) {
+    const area = clearArea(shop.storeys[0]!, shop.storeys[0]!.rooms[0]!), most = x2.shopArea, each = x2.shopPerCar, about = (r: NonNullable<typeof most>) => ({ rule: { status: r.status, source: r.source, url: r.url, checked: r.checked, note: r.note } });
+    out.push({
+      id: "shopUse", group: "planning", label: "Shop on a home plot", status: "warning",
+      line: `A shop needs its own permission, and many streets and estates do not allow one. ${most ? `${set.state} may allow a shop of up to ${most.value} m² on a home street, case by case.` : `We found no figures for ${place} that cover a home with a shop, so the setbacks here are the ones for a home.`} Ask before you spend money.`,
+      ...(most ? about(most) : {}),
+    });
+    if (each) {
+      const spare = cars - wantCars;
+      out.push({ id: "shopPerCar", group: "planning", label: "Parking for the shop", status: spare > 0 ? "pass" : "warning", line: `The rule is one space for every ${each.value} m² of shop. This one is ${area.toFixed(0)} m². ${spare > 0 ? "You have a space more than the home needs." : "The home needs every space you have, so ask if the shop must add one."}`, ...about(each) });
+    }
+    if (cars) out.push({ id: "shopCars", group: "comfort", label: "Customers' cars", status: "warning", line: "Customers who drive will stop on the road, because the cars in the plan are behind your own gate." });
   }
   if (flats) {
     out.push({ id: "twoHomes", group: "planning", label: "Two homes on one plot", status: "warning", line: "Not every street or estate allows two homes on one plot. Ask the planning office before you spend money, and read your title papers." });

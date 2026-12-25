@@ -2,6 +2,20 @@
 
 Last updated 25 December 2026.
 
+## A shop in front of the house
+
+The extras page has a new choice, "Shop in front". One shop of about 13 x 11 ft stands on the front setback line and opens to the road with a roller shutter. The house is drawn as before, 3 m behind it, so any house type can have one. Customers come in over a paved front of their own. A fence on each side of it keeps them out of the compound, and the family has its own gate, path and car gate. Where the shop stands in front of the door, the path turns.
+
+The shop is in the site plan, the 3D view, the room list, the cost, the PDF and the shared link. People can also type "add a shop" or "remove the shop".
+
+| Check | Result |
+|---|---|
+| 6 plot sizes, 3 states, 6 homes, with a septic tank (108 tries) | 63 get plans. In Lagos 28 of 36, and none on 40 x 80 ft |
+| 120 random homes, each with a shop | Every plan passes every layout rule, every refusal gives a reason |
+| 120 older briefs without a shop, compared with the version before | The same plans, checks, 3D and quantities. One check has a new name, "Gap between buildings" |
+
+Also fixed on the way: a typed request such as "make the kitchen wider and add a study" did the first half and dropped the rest without a word. It now says what is left. On a narrow screen the drawing you picked slides into view.
+
 ## Two flats in one building
 
 The form has a third house type: two flats, one upstairs and one downstairs. Both flats have the same rooms, so walls stand on walls and pipes run straight down. The stairs are at the front beside a shared entrance, and nobody walks through one flat to reach the other. Bedrooms, en-suites and extras are for each flat. Cars are for both.

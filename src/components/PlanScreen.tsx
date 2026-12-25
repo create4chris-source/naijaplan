@@ -1,6 +1,6 @@
 "use client";
 import { Component, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import type { Plan } from "@/engine/model";
+import { shopDepth, type Plan } from "@/engine/model";
 import { checkPlan, type Check } from "@/engine/checks";
 import { storeySheet } from "@/draw/storey";
 import { siteSheet } from "@/draw/site";
@@ -123,11 +123,11 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
   const [plan, setPlan] = useState(given), [moving, setMoving] = useState(false);
   const [tab, setTab] = useState<Tab>("plan"), [byKey, setByKey] = useState(false), [name, setName] = useState(initialName), [msg, setMsg] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState<string | null>(null), [more, setMore] = useState(false);
   const [no3d, setNo3d] = useState(false), [roof, setRoof] = useState(true), [loose, setLoose] = useState(true), [id] = useState(() => savedId ?? newId());
-  const main = plan.buildings[0]!, bq = plan.buildings.find((b) => b.kind === "bq");
+  const main = plan.buildings[0]!;
   const sheets = useMemo(() => [
     ...main.storeys.map((s) => ({ id: `f${s.level}`, label: s.name, draw: () => storeySheet(plan, main, s, false, loose) })),
-    ...(bq ? [{ id: "bq", label: "BQ", draw: () => storeySheet(plan, bq, bq.storeys[0]!, false, loose) }] : []), { id: "site", label: "Site", draw: () => siteSheet(plan) },
-  ], [plan, main, bq, loose]);
+    ...plan.buildings.slice(1).map((b) => ({ id: b.id, label: b.kind === "bq" ? "BQ" : b.name, draw: () => storeySheet(plan, b, b.storeys[0]!, false, loose) })), { id: "site", label: "Site", draw: () => siteSheet(plan) },
+  ], [plan, main, loose]);
   const [sheet, setSheet] = useState(sheets[0]!.id), [level, setLevel] = useState(main.storeys.length - 1);
   const drawing = useMemo(() => (sheets.find((s) => s.id === sheet) ?? sheets[0]!).draw(), [sheets, sheet]);
   const choices = useChoices(), cost = costText(plan, choices);
@@ -170,7 +170,7 @@ export function PlanScreen({ plan: given, initialName, savedId, back, others, ol
     <div className="pb-24 pane:pb-0">
       <div className="mb-2 flex items-center max-[14.5rem]:flex-wrap max-[14.5rem]:justify-between gap-1 pane:mb-4">
         <a href={back.href} aria-label={back.label} className="press -ml-3 grid size-12 shrink-0 place-items-center rounded-control hover:bg-hover"><Icon name="back" /></a>
-        <div className="min-w-0 flex-1 max-[14.5rem]:order-last max-[14.5rem]:basis-full"><h1 className="truncate max-[21rem]:whitespace-normal text-xl leading-tight md:text-3xl low:text-xl">{plan.concept.name}</h1><p className="nums truncate max-[21rem]:whitespace-normal text-[0.9375rem] leading-snug text-muted">{brief.attached || brief.plot.kind === "quad" || brief.houseType === "flats" ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed").replace(/^T/, "t")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
+        <div className="min-w-0 flex-1 max-[14.5rem]:order-last max-[14.5rem]:basis-full"><h1 className="truncate max-[21rem]:whitespace-normal text-xl leading-tight md:text-3xl low:text-xl">{plan.concept.name}</h1><p className="nums truncate max-[21rem]:whitespace-normal text-[0.9375rem] leading-snug text-muted">{brief.attached || brief.plot.kind === "quad" || brief.houseType === "flats" || shopDepth(brief) ? `${plotText(brief)}, ${houseText(brief).replace("-bedroom", "-bed").replace(" and a", " +").replace(/^T/, "t")}` : `${houseText(brief)} on ${plotText(brief)}`}</p></div>
         <Button look="quiet" onClick={save} className="-mr-2 shrink-0 px-3" aria-label="Save here"><Icon name="save" /><span className="max-sm:hidden">Save here</span></Button>
       </div>
       {olderEngine && <div className="mb-3"><Notice tone="warn">This link was made with an earlier version of NaijaPlan, so this plan may differ from the one the sender saw.</Notice></div>}

@@ -9,7 +9,7 @@ import type { RoomType } from "./model";
 import { EXT } from "./model";
 import { cap, HALL, leastWidth, lengthFor, allocate, onNewSizes, STAIR, STAIR_MIN_RUN, STAIR_W, type Range } from "./rooms";
 
-export type LinkKind = "entrance" | "door" | "opening" | "back" | "sliding";
+export type LinkKind = "entrance" | "door" | "opening" | "back" | "sliding" | "shutter";
 export interface Link { a: string; b: string; kind: LinkKind; optional?: boolean }
 export const OUT = "out";
 

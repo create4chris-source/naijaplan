@@ -351,6 +351,11 @@ function furnishRoom(s: Storey, r: Room): Item[] {
     add(k, { kind: "shelf", w: 1.2, d: 0.35, tall: true, front: 0.55 });
   } else if (r.type === "prayer") add(k, { kind: "shelf", w: 1, d: 0.35, tall: true, front: 0.6 });
   else if (r.type === "store") { for (const w of [long - 0.02, 1.4, 1, 0.7]) if (add(k, { kind: "shelf", w, d: 0.35, tall: true, front: 0.55 })) break; }
+  else if (r.type === "shop") {
+    add(k, { kind: "shelf", w: k.c.h - 0.9, d: 0.4, tall: true, front: 0.7, sides: ["left", "right"] });
+    add(k, { kind: "shelf", w: k.c.h - 0.9, d: 0.4, tall: true, front: 0.7, sides: ["left", "right"] });
+    add(k, { kind: "desk", w: 1.2, d: 0.55, front: 0.7, sides: ["back"] });
+  }
   else if (r.type === "laundry") add(k, { kind: "washer", w: 0.6, d: 0.6, front: 0.55 });
   return k.items;
 }
@@ -367,6 +372,7 @@ export const roomFloor = (s: Storey, r: Room) => { const k = open(s, r); return 
 
 /** What the room was drawn with, in shop words: "6 x 6 ft bed, 1.8 m wardrobe". Null when nothing large was placed. */
 export function fitsLine(s: Storey, r: Room): string | null {
+  if (r.type === "shop") return "Counter and shelves";
   const mine = furnish(s).filter((i) => i.room === r.id && i.loose), out: string[] = [];
   const bed = mine.find((i) => i.kind === "bed"), robe = mine.find((i) => i.kind === "wardrobe"), eat = mine.find((i) => i.kind === "dining"), seats = mine.filter((i) => i.kind === "sofa").reduce((t, i) => t + i.seats!, 0);
   if (bed) out.push(`${bed.size} bed`);

@@ -177,6 +177,7 @@ const REASON: Record<string, (p: Plan, detail: string) => string> = {
   coverage: (p) => `The house would cover more than ${Math.round(p.maxCoverage * 100)}% of the plot, the most allowed.`,
   support: () => "Part of the floor above would hang over open ground.",
   stairs: () => "The stairs would not fit any more.",
+  "shop-gap": () => "The house would be less than 3 m from the shop.",
   "bq-gap": () => "The house would be less than 3 m from the boys' quarters.",
 };
 

@@ -2,6 +2,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const PLAN = "4_50x100ft_b_0_lagos_d4_2_2_5", OPEN = `/design/#plan=${PLAN}&o=`;
+const SHOP = "4_50x100ft_b_0_lagos_d4_2_2_cn9";
 const TABS = ["Plan", "3D", "Checks", "Rooms", "Cost"];
 test.skip(({ viewport }) => viewport?.width !== 1280, "Sets its own window sizes, so once is enough.");
 
@@ -13,7 +14,7 @@ const wrong = (page: Page) => page.evaluate(() => {
   for (const e of root.querySelectorAll<HTMLElement>("a, button, summary, label, select, input, h1, h2, h3, p, dt, dd")) {
     const r = e.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || !e.checkVisibility({ visibilityProperty: true }) || e.closest(".sr-only, .hero, svg")) continue;
-    const slides = e.closest(".swipe");
+    const slides = e.closest(".swipe, [data-slides]");
     if (!slides && (r.right > W + 1 || r.left < -1)) out.push(`${name(e)} is off the screen`);
     if (e.matches("h1, h1 + p") && e.scrollWidth > e.clientWidth + 1) out.push(`${name(e)} is cut short`);
     if (e.matches("h1, h2, h3")) for (const n of e.childNodes) for (const m of n.nodeType === 3 ? n.textContent!.matchAll(/\w+/g) : []) {
@@ -61,6 +62,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
       await page.locator("#plot-x").fill("112");
     }
     if (i === "your house") { await page.getByRole("radio", { name: /Two flats/ }).check({ force: true }); await look("two flats"); }
+    if (i === "extras") { await page.getByRole("checkbox", { name: "Shop in front" }).check({ force: true }); await look("a shop"); }
     if (next) await page.getByRole("button", { name: next }).click();
   }
   await page.goto(`/design/#plan=${PLAN}`);
@@ -74,6 +76,13 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await page.goto("/design/#plan=4_50x100ft_b_0_lagos_f3_1_4_5");
   await page.getByRole("link", { name: "Open plan 1" }).click();
   for (const t of ["Plan", "Checks", "Rooms"]) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(`flats ${t}`); }
+  await page.goto(`/design/#plan=${SHOP}`);
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+  await look("results with a shop");
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  for (const t of ["Shop", "Site"]) { await page.getByRole("button", { name: t, exact: true }).click(); await look(`drawing: ${t}`); expect(await page.getByRole("button", { name: t, exact: true }).evaluate((e) => { const r = e.getBoundingClientRect(), g = e.parentElement!.getBoundingClientRect(); return r.left >= g.left - 1 && r.right <= g.right + 1; }), `${t} is in view`).toBe(true); }
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  await look("shop checks");
   await page.goto(`/design/#plan=${PLAN}`);
   await page.getByRole("link", { name: "Open plan 1" }).click();
   for (const t of TABS) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(t); }

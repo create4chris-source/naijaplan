@@ -171,12 +171,13 @@ export function validatePlan(p: Plan): Violation[] {
       }
     }
   }
-  if (p.buildings.length > 1) {
-    const [a, b] = p.buildings as [Building, Building];
-    for (const x of covered(a.storeys[0]!)) for (const y of covered(b.storeys[0]!)) if (gapBetween(grow(x.shape, EXT / 2), grow(y.shape, EXT / 2)) < 3 - 0.02) { fail("bq-gap", "Boys' quarters too close to the house"); break; }
+  const [a, ...others] = p.buildings as [Building, ...Building[]];
+  for (const b of others) {
+    for (const x of covered(a.storeys[0]!)) for (const y of covered(b.storeys[0]!)) if (gapBetween(grow(x.shape, EXT / 2), grow(y.shape, EXT / 2)) < 3 - 0.02) { fail(`${b.kind}-gap`, `${b.name} too close to the house`); break; }
   }
   if (coverage(p) > p.maxCoverage + 1e-6) fail("coverage", "Covers too much of the plot");
   const solid = p.site.filter((i) => !["path", "drive", "gate", "pedestrianGate"].includes(i.kind));
+  if (p.brief.features.includes("shop") !== p.buildings.some((b) => b.kind === "shop" && b.storeys[0]!.doors.some((d) => d.kind === "shutter"))) fail("brief", "The shop does not match what was asked for");
   for (const i of solid) {
     if (toFence(i.shape, p.plot) < -EPS) fail("site", `${i.name} is outside the plot`);
     for (const b of p.buildings) for (const r of covered(b.storeys[0]!)) if (overlaps(i.shape, grow(r.shape, EXT / 2))) fail("site", `${i.name} overlaps the ${r.name}`);

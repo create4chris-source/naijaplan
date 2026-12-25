@@ -162,3 +162,8 @@ Choices made while building v0.1, with the reason for each.
 | The upstairs flat has no back door | There is nothing outside it to step on. The checks say it has one way out |
 | Where no stair rule was found, the check is a warning | Silence in our notes is not a permission |
 | Changing to flats drops a shared side wall, and the form says so | We have no flats with a blank side yet |
+| The shop is a building of its own, 3 m in front of the house | Every house shape works behind it with no change, and smoke, noise and customers stay out of the home. A shop inside the house would need new shapes |
+| The shop stands on the front setback line, not at the fence | Many shops in Nigeria stand at the fence. The regulations we read ask for a setback, so we keep to it |
+| Land with a shop uses the mixed-use figures where a state has them | Ekiti 17(1)(d) takes the average of the home and shop setbacks. Anambra 14(4) allows 40% coverage. Of two Anambra figures we use the lower |
+| "Shop on a home plot" is always a warning | Both regulations decide each shop on its merits, so no drawing can pass by itself |
+| One shop, one size | It keeps the choice to one tap. A second shop leaves no road front for the family on a 50 ft plot |

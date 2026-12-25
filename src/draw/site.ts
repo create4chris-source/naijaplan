@@ -21,11 +21,12 @@ export function siteSheet(p: Plan): Drawing {
   const drawItems = (ground: boolean) => p.site.forEach((i) => {
     if ((i.kind === "path" || i.kind === "drive" || i.kind === "parking") !== ground) return;
     const q = i.shape;
-    if (i.kind === "gate" || i.kind === "pedestrianGate") return;
+    if (i.kind === "gate" || i.kind === "pedestrianGate" || i.kind === "sideFence") return;
     if (i.kind === "soakaway") pen.circle(q.x + q.w / 2, q.y + q.h / 2, q.w / 2, { fill: FILL.soakaway!, stroke: INK.line, width: 0.03 });
     else pen.rect(q.x, q.y, q.w, q.h, { fill: FILL[i.kind], ...(i.kind === "path" || i.kind === "drive" ? {} : { stroke: INK.line, width: 0.03, ...(i.kind === "parking" ? { dash: [0.25, 0.15] } : {}) }) });
   });
   drawItems(true);
+  for (const i of p.site) if (i.kind === "sideFence") pen.rect(i.shape.x, i.shape.y, i.shape.w, i.shape.h, { fill: INK.wall });
   // Fence, with gaps at the gates.
   const f = { stroke: INK.wall, width: 0.16 };
   const [fl, fr, br, bl] = landCorners(p.plot) as [Pt, Pt, Pt, Pt];
@@ -39,15 +40,15 @@ export function siteSheet(p: Plan): Drawing {
   drawItems(false);
   for (const b of p.buildings) {
     const s = b.storeys[0]!;
-    const t = b.kind === "bq" ? "BQ" : "HOUSE";
+    const t = { main: "HOUSE", bq: "BQ", shop: "SHOP" }[b.kind];
     // Sit the label inside the largest room, so it never hides a wall.
     const big = s.rooms.filter((r) => !OPEN_AIR.has(r.type)).map((r) => clearRect(s, r)).sort((a, c) => Math.min(c.w, c.h) - Math.min(a.w, a.h))[0]!;
-    const w = textWidth(t, 1, true), size = Math.min(ts * (b.kind === "bq" ? 1 : 1.5), (big.w * 0.86) / w), cx = big.x + big.w / 2, cy = big.y + big.h / 2;
+    const w = textWidth(t, 1, true), size = Math.min(ts * (b.kind === "main" ? 1.5 : 1), (big.w * 0.86) / w), cx = big.x + big.w / 2, cy = big.y + big.h / 2;
     pen.text(cx, cy - size * 0.3, t, size, { bold: true });
   }
   for (const i of p.site) {
     const q = i.shape;
-    if (i.kind === "path" || i.kind === "drive" || i.kind === "gate" || i.kind === "pedestrianGate") continue;
+    if (i.kind === "path" || i.kind === "drive" || i.kind === "gate" || i.kind === "pedestrianGate" || i.kind === "sideFence") continue;
     const cx = q.x + q.w / 2, cy = q.y + q.h / 2;
     const tall = q.h > q.w * 1.4, room = Math.max(q.w, q.h) - 0.15;
     let words = [i.name];
@@ -62,6 +63,7 @@ export function siteSheet(p: Plan): Drawing {
     words.forEach((w, k) => { const o = ((words.length - 1) / 2 - k) * size * 1.15 - size * 0.32; if (tall) pen.text(cx - o, cy, w, size, { rot: 90 }); else pen.text(cx, cy + o, w, size); });
   }
   const house = grow(bbox(covered(p.buildings[0]!.storeys[0]!).map((r) => r.shape)), EXT / 2);
+  const front = p.buildings.find((b) => b.kind === "shop"), shop = front && grow(front.storeys[0]!.rooms[0]!.shape, EXT / 2);
   if (land) {
     // Each side has its own length. Then the shortest way from the house to each boundary, square to it.
     [[fl, fr, 3], [fr, br, 0.7], [br, bl, 0.7], [bl, fl, 0.7]].forEach(([a, b, gap]) => dimAlong(pen, a as Pt, b as Pt, gap as number, ts * 0.9));
@@ -83,7 +85,7 @@ export function siteSheet(p: Plan): Drawing {
   }
   dimChain(pen, "x", D + 0.7, [0, house.x, house.x + house.w, W], ts * 0.85);
   dimChain(pen, "x", D + 1.6, [0, W], ts * 0.9);
-  dimChain(pen, "y", -0.7, [0, house.y, house.y + house.h, D], ts * 0.85);
+  dimChain(pen, "y", -0.7, [0, ...(shop ? [shop.y, shop.y + shop.h] : []), house.y, house.y + house.h, D], ts * 0.85);
   dimChain(pen, "y", -1.6, [0, D], ts * 0.9);
   const [nl, nr] = [sharedOn(p.brief, "left"), sharedOn(p.brief, "right")];
   for (const x of [...(nl ? [-2.35] : []), ...(nr ? [W + 0.65] : [])]) pen.text(x, house.y + house.h / 2, "Neighbour's house", ts * 0.85, { rot: 90, fill: INK.soft });

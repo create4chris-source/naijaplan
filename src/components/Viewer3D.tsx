@@ -86,10 +86,10 @@ function Sun({ w, d, r }: { w: number; d: number; r: number }) {
 export default function Viewer3D({ plan, roof, level, loose, onFail }: { plan: Plan; roof: boolean; level: number; loose: boolean; onFail: () => void }) {
   const scene = useMemo(() => buildModel(plan), [plan]), inside = useMemo(() => furnitureLayers(plan, loose), [plan, loose]);
   /** Only the floor you can see into. With the roof on, nothing inside shows. */
-  const seen = (l: Layer) => !roof && l.level === (l.building === "bq" ? 0 : level);
+  const seen = (l: Layer) => !roof && l.level === (l.building === "main" ? level : 0);
   const show = (l: Layer) => l.kind === "site" || (l.kind === "roof" ? roof : roof || l.level <= level);
   const size = useMemo<{ target: [number, number, number]; distance: number }>(() => {
-    const xs = plan.buildings[0]!.storeys[0]!.rooms.map((r) => r.shape), x0 = Math.min(...xs.map((r) => r.x)), x1 = Math.max(...xs.map((r) => r.x + r.w)), y0 = Math.min(...xs.map((r) => r.y)), y1 = Math.max(...xs.map((r) => r.y + r.h));
+    const xs = plan.buildings.filter((b) => b.kind !== "bq").flatMap((b) => b.storeys[0]!.rooms.map((r) => r.shape)), x0 = Math.min(...xs.map((r) => r.x)), x1 = Math.max(...xs.map((r) => r.x + r.w)), y0 = Math.min(...xs.map((r) => r.y)), y1 = Math.max(...xs.map((r) => r.y + r.h));
     return { target: [(x0 + x1) / 2, 1.2, -(y0 + y1) / 2], distance: (Math.hypot(x1 - x0 + 1.2, y1 - y0 + 1.2, 6) / 2) * 1.06 };
   }, [plan]);
   const [W, D] = [plan.plot.width, plan.plot.depth], r = scene.radius;

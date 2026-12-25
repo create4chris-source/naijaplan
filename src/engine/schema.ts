@@ -33,7 +33,7 @@ export const WallSchema = z.object({
 export const DoorSchema = z.object({
   id: z.string(),
   wallId: z.string(),
-  kind: z.enum(["entrance", "door", "back", "sliding", "opening"]),
+  kind: z.enum(["entrance", "door", "back", "sliding", "opening", "shutter"]),
   /** Centre of the door on the wall centre line. */
   at: Pt,
   width: num.positive(),
@@ -69,7 +69,7 @@ export const StairSchema = z.object({
 });
 
 export const BuildingSchema = z.object({
-  id: z.string(), kind: z.enum(["main", "bq"]), name: z.string(),
+  id: z.string(), kind: z.enum(["main", "bq", "shop"]), name: z.string(),
   storeys: z.array(StoreySchema).min(1), stairs: z.array(StairSchema),
 });
 

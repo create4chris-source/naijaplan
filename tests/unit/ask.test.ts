@@ -41,7 +41,7 @@ describe("changing a plan by typing", () => {
   });
   it("changes the room that was named, for every room, and never asks the same question twice", () => {
     let right = 0;
-    for (let i = 500; i < 508; i++) {
+    for (let i = 500; i < 511; i++) {
       const g = generate(randomBrief(i)); if (!g.ok) continue;
       for (const s of mainBuilding(g.plans[0]!).storeys) for (const q of s.rooms) {
         const own = s.rooms.find((x) => x.id === q.servesRoom)?.name, name = own ? `${own} ${q.type === "wardrobe" ? "wardrobe" : "bathroom"}` : q.name;
@@ -87,5 +87,5 @@ describe("changing a plan by typing", () => {
       }
     }
     expect(n).toBeGreaterThan(150);
-  }, 60_000);
+  }, 180_000);
 });

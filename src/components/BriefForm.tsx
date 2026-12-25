@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BEDS, FT, homes, type Brief, type Feature } from "@/engine/model";
+import { BEDS, FT, homes, shopDepth, type Brief, type Feature } from "@/engine/model";
 import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
-import { belowPublished, effectiveRules, getRuleSet, sharedOn, STATE_OPTIONS } from "@/rules";
+import { belowPublished, effectiveRules, getRuleSet, rulesFor, sharedOn, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, nb, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
@@ -76,7 +76,7 @@ function FourSides({ plot, set }: { plot: Four; set: (p: Four) => void }) {
 
 function RulesBox({ brief, set }: { brief: Brief; set: (b: Brief) => void }) {
   // The figures for open sides. A shared side has no gap, but that is not a figure anyone typed.
-  const rules = getRuleSet(brief.ruleSet), now = effectiveRules({ ...brief, attached: undefined }), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
+  const rules = rulesFor(brief), now = effectiveRules({ ...brief, attached: undefined }), s = now.setbacks, all = Object.values(rules.rules).slice(0, 4);
   const sure = all.every((r) => r.status === "verified"), edited = !!brief.ruleOverrides, calm = sure && !edited, below = belowPublished(rules, s, now.maxCoverage);
   const change = (k: Partial<typeof s>, cover = now.maxCoverage) => set({ ...brief, ruleOverrides: { setbacks: { ...s, ...k }, maxCoverage: cover } });
   const box = (id: string, label: string, v: number, k: "front" | "rear" | "left" | "right") => <NumberBox id={id} label={label} value={v} suffix="m" min={0} max={30} onChange={(n) => change({ [k]: n })} />;
@@ -174,6 +174,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
   const swap = (u: "ft" | "m") => { const to = (n: number) => fromUnit(toUnit(n, u), u); if (four) plot({ ...four, unit: u, width: to(four.width), depth: to(four.depth), sides: { back: to(four.sides.back), right: to(four.sides.right), corner: typeof four.sides.corner === "number" ? to(four.sides.corner) : four.sides.corner } }); else size(to(brief.plot.width), to(brief.plot.depth), u); };
   const zone = zoneOf(brief), narrow = zone.w < LEAST.width[brief.houseType], tight = narrow || zone.h < LEAST.depth[brief.houseType], bungalowOnly = zone.w >= LEAST.width.bungalow && zone.h >= LEAST.depth.bungalow;
   const flats = homes(brief) > 1, [min, max] = BEDS[brief.houseType], [freed, setFreed] = useState(false);
+  const shop = shopDepth(brief), noRoom = zone.h - shop < LEAST.depth[brief.houseType], mixed = rulesFor(brief).rules, wider = shop && mixed.mixedFront ? mixed : null;
   const beds = (n: number) => set({ ...brief, bedrooms: n, ensuites: Math.min(brief.ensuites, n) });
   /** Each flat has cars of its own. We have no flats with a blank side, so a shared wall goes, and the form says so. */
   const change = (houseType: Brief["houseType"]) => {
@@ -271,6 +272,11 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                 <legend className="mb-2 flex w-full items-baseline justify-between gap-3 text-lg font-bold tracking-tight">{flats && i === 0 ? "Rooms in each flat" : g.title}<span className="nums text-[0.9375rem] font-normal tracking-normal text-muted">{count(i)} chosen</span></legend>
                 <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">{g.items.map((f) => <Tile key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} />)}</div>
                 <More label="What these are" className="mt-1"><dl className="space-y-2">{g.items.map((f) => <div key={f}><dt className="font-semibold">{FEATURE_INFO[f].name}</dt><dd className="text-muted">{FEATURE_INFO[f].hint}</dd></div>)}</dl></More>
+                {/* Always here, so it is read out when it appears. */}
+                {g.items.includes("shop") && <div role="status">{shop > 0 && <div className="mt-3"><Notice tone={noRoom ? "bad" : "warn"} title={noRoom ? "Not enough depth for a shop" : "Ask before you plan a shop"}>
+                  <p>{noRoom ? `The shop and the gap behind it take ${shop.toFixed(1)} m, which leaves ${Math.max(0, zone.h - shop).toFixed(1)} m for the house. You can still go on, and we will explain your choices.` : `Many streets and estates do not allow one, so ask the planning office first. The house moves ${shop.toFixed(1)} m further from the road.`}</p>
+                  {wider && !brief.ruleOverrides && <p>{getRuleSet(brief.ruleSet).state} asks for more open ground when a home has a shop: {wider.setbackFront.value} m in front and {wider.setbackSide.value} m at the sides and back.</p>}
+                </Notice></div>}</div>}
               </fieldset>
             ))}
             <RoomSizes brief={brief} set={set} />

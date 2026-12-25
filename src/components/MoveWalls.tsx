@@ -50,7 +50,7 @@ export function Walls({ plan, level, setLevel, loose, setLoose, take, said, say,
     if (!r.plan) { say(r.why); return; }
     const t = mainBuilding(r.plan).storeys[pick.level]!, others = t.rooms.filter((q) => q.id !== pick.room && size(t, q) !== size(s, s.rooms.find((x) => x.id === q.id)!));
     const now = others.slice(0, others.length > 2 ? 1 : 2).map((q) => `${roomLabel(t, q)} is now ${size(t, q).replace(/ /g, "\u00a0")}.`).join(" ");
-    const was = Math.round(builtUpArea(plan)), is = Math.round(builtUpArea(r.plan)), house = is === was ? "" : ` The house is now ${is} m².`;
+    const was = Math.round(builtUpArea(plan)), is = Math.round(builtUpArea(r.plan)), house = is === was ? "" : ` ${r.plan.buildings.length > 1 ? "All the buildings together are" : "The house is"} now ${is} m².`;
     say(r.why ? (r.end ? `As far as it goes. ${r.why}` : r.why) : `${others.length > 2 ? `${now} ${others.length - 1} other rooms changed too.` : now}${house}`.trim() || null);
     take(r.plan, `wall ${pick.level} ${pick.room} ${side}`);
   };

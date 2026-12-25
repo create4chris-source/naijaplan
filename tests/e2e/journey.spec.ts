@@ -678,6 +678,41 @@ test("two flats, from the form to the plan, the PDF and a fresh visit", async ({
   await expect(page.getByText(/60 x 120 ft, two 3-bed flats/).filter({ visible: true }).first()).toBeVisible();
 });
 
+test("a shop in front, from the form to the plan, the PDF and a fresh visit", async ({ page }) => {
+  await page.goto("/design/");
+  await page.getByLabel("Where is the land?").selectOption("ekiti");
+  await page.getByRole("button", { name: /^Next: your house/ }).click();
+  await page.getByRole("radio", { name: /Duplex/ }).check({ force: true });
+  await page.getByRole("button", { name: /^Next: extras/ }).click();
+  await expect(page.getByText("Ask before you plan a shop")).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Shop in front" }).check({ force: true });
+  await expect(page.getByText("Ask before you plan a shop")).toBeVisible();
+  await expect(page.getByText(/7\.5 m in front and 3\.9 m at the sides and back/)).toBeVisible();
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await expect(page.getByText(/duplex and a shop on 50 x 100 ft/).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  await page.getByRole("button", { name: "Shop", exact: true }).click();
+  await expect(page.locator("#panel svg").getByText("ROAD SIDE").first()).toBeVisible();
+  await page.getByRole("button", { name: "Site", exact: true }).click();
+  await expect(page.locator("#panel svg").getByText("SHOP", { exact: true }).first()).toBeVisible();
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Shop on a home plot" })).toBeVisible();
+  await page.getByRole("tab", { name: "Rooms", exact: true }).click();
+  await expect(page.getByRole("rowheader", { name: /^Shop/ })).toHaveCount(1);
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.reload();
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Shop on a home plot" })).toBeVisible();
+});
+
+test("a plot with no room for a shop says so, and offers the house without it", async ({ page }) => {
+  await page.goto("/design/#plan=4_40x80ft_b_n_lagos_d3_1_1_cn9");
+  await expect(page.getByText(/once the shop and the 3\sm behind it are taken off/)).toBeVisible();
+  await page.getByRole("button", { name: /Leave out the shop/ }).click();
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+});
+
 test("a terrace plot says at once that two flats are too wide for it", async ({ page }) => {
   await page.goto("/design/#plan=4_45x100ft_b_n_lagos_f3_1_4_5");
   await expect(page.getByRole("heading", { name: "This plot is too narrow for two flats" })).toBeVisible();

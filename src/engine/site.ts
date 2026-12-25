@@ -1,6 +1,6 @@
 /** Places everything outside the house: parking, gate, generator, water and drainage. */
 import { DRAIN_GAP, EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
-import { centre, covered, drainGap, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
+import { centre, covered, drainGap, frontOf, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
 import { landCorners, roadOf, toFence, type Pt } from "./plot";
 
 type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
@@ -39,14 +39,19 @@ function sideBays(n: number, road: { from: number; to: number }, D: number, fron
 type Placed = { items: SiteItem[]; notes: string[] } | { fail: Feature | "parking" | "path" };
 /** The septic tank and soakaway keep their distance first. Only when something else then has no place do they give way. */
 export function placeSite(d: Draft, full = true, besideHouse = false, drainRule = 0): Placed {
-  const s = place(d, full, besideHouse, true);
+  const s = settle(d, full, besideHouse, true);
   // Where the state has a rule for this, a layout that cannot keep to it is no layout.
   if (drainRule) return !("fail" in s) && (drainGap({ ...d, site: s.items }) ?? drainRule) < drainRule - 0.005 ? { fail: "septic" } : s;
-  return "fail" in s && (s.fail === "septic" || s.fail === "borehole" || s.fail === "overheadTank") ? place(d, full, besideHouse, false) : s;
+  return "fail" in s && (s.fail === "septic" || s.fail === "borehole" || s.fail === "overheadTank") ? settle(d, full, besideHouse, false) : s;
+}
+/** Beside a shop the front yard is narrow. When the cars do not fit next to the straight path, the path runs along the shop instead. */
+function settle(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): Placed {
+  const s = place(d, full, besideHouse, apart, false);
+  return "fail" in s && s.fail === "parking" && !besideHouse && d.buildings.some((b) => b.kind === "shop") ? place(d, full, besideHouse, apart, true) : s;
 }
 
-function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): Placed {
-  const { width: W, depth: D } = d.plot, road = roadOf(d.plot), slanted = d.plot.kind === "quad";
+function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean, hug: boolean): Placed {
+  const { width: W, depth: D } = d.plot, slanted = d.plot.kind === "quad";
   const has = (f: Feature) => d.brief.features.includes(f);
   const items: SiteItem[] = [];
   const notes: string[] = [];
@@ -57,13 +62,29 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
   // Keep a clear metre outside every outside door.
   for (const b of d.buildings) for (const x of b.storeys[0]!.doors) if (x.between.includes(null)) blocked.push(x.axis === "x" ? { x: x.at.x - 0.6, y: x.at.y - 1.2, w: 1.2, h: 2.4 } : { x: x.at.x - 1.2, y: x.at.y - 0.6, w: 2.4, h: 1.2 });
 
+  let road = roadOf(d.plot);
+  const shop = d.buildings.find((b) => b.kind === "shop"), paths: Rect[] = [];
+  if (shop) {
+    // Customers come straight in from the road. A fence on each side of the shop front keeps the compound private.
+    const q = grow(shop.storeys[0]!.rooms[0]!.shape, EXT / 2), t = 0.15, front = { x: q.x, y: 0, w: q.w, h: q.y };
+    const fences = [q.x - t, q.x + q.w].map((x) => ({ x, y: 0, w: t, h: q.y })).filter((r) => r.x > 0.05 && r.x + t < W - 0.05);
+    if (slanted && (front.x < road.from || front.x + front.w > road.to || [front, ...fences].some((r) => toFence(r, d.plot) < -0.001))) return { fail: "shop" };
+    items.push(item("shopfront", "path", "Shop front", front), item("shopgate", "pedestrianGate", "Open to the road", { x: q.x, y: -0.05, w: q.w, h: 0.1 }), ...fences.map((r, i) => item(`sidefence${i + 1}`, "sideFence", "Fence", r)));
+    paths.push(front);
+    notes.push("The shop opens to the road through its own paved front. A fence on each side of it keeps customers out of your compound.");
+    // The family has the wider side of the road front.
+    road = q.x - road.from > road.to - q.x - q.w ? { from: road.from, to: q.x - t } : { from: q.x + q.w + t, to: road.to };
+    if (road.to - road.from < 1.6) return { fail: "path" };
+  }
+  const shopLeft = !!shop && road.from > 0 && shop.storeys[0]!.rooms[0]!.shape.x < road.from;
   const porch = g.rooms.find((r) => r.type === "porch")!.shape;
-  const px = Math.min(Math.max(porch.x + porch.w / 2, road.from + 0.8), road.to - 0.8);
+  const px = hug ? (shopLeft ? road.from + 0.8 : road.to - 0.8) : Math.min(Math.max(porch.x + porch.w / 2, road.from + 0.8), road.to - 0.8);
   items.push(item("path", "path", "Path", { x: px - 0.6, y: 0, w: 1.2, h: porch.y }));
   items.push(item("pgate", "pedestrianGate", "Gate", { x: px - 0.6, y: -0.05, w: 1.2, h: 0.1 }));
-  const path = items[0]!.shape, paths: Rect[] = [path];
+  const path = items.find((i) => i.id === "path")!.shape;
+  paths.push(path);
   // Where the land is wider than its road, the front door may stand past the end of the road. The path then turns towards it.
-  if (slanted && (px + 0.6 <= porch.x + 0.3 || px - 0.6 >= porch.x + porch.w - 0.3)) {
+  if ((slanted || shop) && (px + 0.6 <= porch.x + 0.3 || px - 0.6 >= porch.x + porch.w - 0.3)) {
     const to = porch.x + porch.w / 2, turn = item("path2", "path", "Path", { x: Math.min(px, to) - 0.6, y: porch.y - 1.2, w: Math.abs(px - to) + 1.2, h: 1.2 });
     if (turn.shape.y < 0.3) return { fail: "path" };
     items.push(turn); paths.push(turn.shape);
@@ -77,7 +98,7 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
 
   const n = d.brief.parking;
   if (n && besideHouse) {
-    const s = sideBays(n, road, D, d.setbacks.front, (r) => free(r, 0.15), (r) => !solids.some((o) => overlaps(r, o, 0.001)) && !paths.some((s) => overlaps(r, s)) && (!slanted || toFence(r, d.plot) > -0.001), slanted);
+    const s = sideBays(n, road, D, shop ? r2(frontOf(main)) : d.setbacks.front, (r) => free(r, 0.15), (r) => !solids.some((o) => overlaps(r, o, 0.001)) && !paths.some((s) => overlaps(r, s)) && (!slanted || toFence(r, d.plot) > -0.001), slanted);
     if (!s) return { fail: "parking" };
     s.bays.forEach((r, i) => items.push(item(`car${i + 1}`, "parking", `Car ${i + 1}`, r)));
     s.drives.forEach((r, i) => { items.push(item(`drive${i + 1}`, "drive", "Drive", r), item(i ? `gate${i + 1}` : "gate", "gate", "Car gate", { x: r.x, y: -0.05, w: r.w, h: 0.1 })); });
@@ -87,7 +108,7 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
     const cols: number[] = [];
     // A fence that leans in takes the outer strip away by the end of the first bay.
     const [fl, fr, bk, bl] = landCorners(d.plot) as [Pt, Pt, Pt, Pt], lean = (a: Pt, b: Pt) => a.x + ((b.x - a.x) * Math.min(5.7, b.y)) / b.y;
-    const west = slanted ? r2(Math.max(road.from, lean(fl, bl))) : 0, east = slanted ? r2(Math.min(road.to, lean(fr, bk))) : W;
+    const west = slanted ? r2(Math.max(road.from, lean(fl, bl))) : shop ? road.from : 0, east = slanted ? r2(Math.min(road.to, lean(fr, bk))) : shop ? road.to : W;
     const leftRoom = path.x - west, rightRoom = east - path.x - path.w;
     const fromLeft = Array.from({ length: Math.max(0, Math.floor((leftRoom - 0.3) / BAY.w)) }, (_, i) => west + 0.3 + i * BAY.w);
     const fromRight = Array.from({ length: Math.max(0, Math.floor((rightRoom - 0.3) / BAY.w)) }, (_, i) => east - 0.3 - (i + 1) * BAY.w);
@@ -127,7 +148,7 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean): P
   const toHouse = (r: Rect) => nearest(r, houseOnly);
   const kit = g.doors.find((x) => x.kind === "back" && x.between.includes("kitchen"))!.at;
   const bedWindows = d.buildings.flatMap((b) => b.storeys.flatMap((s) => s.windows.filter((w) => isBed(s.rooms.find((r) => r.id === w.roomId)!.type)).map((w): Rect => ({ ...w.at, w: 0, h: 0 }))));
-  const inFront = (r: Rect) => r.y < d.setbacks.front - 0.2;
+  const inFront = (r: Rect) => r.y < (shop ? frontOf(main) : d.setbacks.front) - 0.2;
 
   if (has("gatehouse")) {
     const gx = items.find((i) => i.kind === "gate")?.shape ?? path;

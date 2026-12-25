@@ -9,7 +9,7 @@ export interface ScheduleFloor { key: string; title: string; rows: ScheduleRow[]
 
 export function schedule(p: Plan): ScheduleFloor[] {
   return p.buildings.flatMap((b) => b.storeys.map((s) => ({
-    key: `${b.id}-${s.level}`, title: b.kind === "bq" ? "Boys' quarters" : s.name, gross: grossArea(s),
+    key: `${b.id}-${s.level}`, title: b.kind === "main" ? s.name : b.name, gross: grossArea(s),
     rows: s.rooms.filter((r) => r.type !== "court").map((r) => { const c = clearRect(s, r); return { id: r.id, name: r.servesRoom ? `${r.name} (${s.rooms.find((q) => q.id === r.servesRoom)?.name ?? "bedroom"})` : r.name, size: `${c.w.toFixed(2)} x ${c.h.toFixed(2)} m`, area: c.w * c.h, fits: fitsLine(s, r) }; }),
   })));
 }

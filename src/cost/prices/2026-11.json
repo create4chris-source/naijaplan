@@ -536,6 +536,29 @@
       ],
       "checked": "2026-12-23"
     },
+    "shutter": {
+      "label": "Shop roller shutter",
+      "stage": "openings",
+      "unit": "each",
+      "rate": {
+        "basic": [
+          250000,
+          450000
+        ],
+        "standard": [
+          300000,
+          600000
+        ],
+        "high": [
+          400000,
+          800000
+        ]
+      },
+      "status": "unverified",
+      "note": "We found no price that gives a size. This is our allowance for one 2.4 x 2.4 m shutter worked by hand.",
+      "sources": [],
+      "checked": "2026-12-25"
+    },
     "plumbing": {
       "label": "Pipes and fittings",
       "stage": "services",

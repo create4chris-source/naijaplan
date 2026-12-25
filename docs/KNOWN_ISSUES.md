@@ -53,3 +53,8 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 41. The upstairs flat has one way out. We found no fire rule for it in Lagos. A planner and the fire service have to say if that is enough.
 42. Two flats need a building about 9 m wide, so a 45 x 100 ft plot in Lagos and a 50 x 100 ft plot in Anambra get none.
 43. Water, light meters and waste pipes for two families are not drawn or priced apart.
+44. We found no Lagos figures for a home with a shop, so the setbacks there are the ones for a home. The office may ask for more.
+45. In Anambra a commercial building needs 9 m in front and 6 m at the sides and back. The regulations do not say if that applies to a home with a shop. We use the home figures and say so in the note under that check.
+46. There is one shop, of one size, with no toilet. It cannot be moved or made bigger, and on a wide plot it still pushes the whole house back.
+47. The price of the roller shutter is our own allowance. We found no published price that gives a size.
+48. Customers who drive have nowhere to park on the land. The plan says so.

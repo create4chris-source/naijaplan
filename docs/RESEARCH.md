@@ -45,7 +45,7 @@ Source: [Ekiti State Building Regulations 2017](https://www.ekitistate.gov.ng/wp
 | Ceiling | Regulation 35(9), page 18: 2.7 m | verified |
 | Planting | Regulation 19, page 14: every undeveloped space, with no percentage | 10%, unverified |
 | Smallest plot | Schedule 5, page 44: 648 m² high density, 864 m² medium, 1,000 m² low | 648 m². A smaller plot gets a warning |
-| Gap to outbuildings | Nothing found | 3 m, unverified |
+| Gap between buildings | Nothing found | 3 m, unverified |
 
 Not checked by the app: one toilet and bathroom for every 3 main rooms, distances from roads, power lines, pipelines and water, and the most homes allowed per hectare.
 
@@ -67,6 +67,9 @@ Source: [Anambra State Physical Planning Board (Building) Regulations 2015](http
 | Halls | Regulation 4(11), page 6: 1.5 m | verified |
 | Flats | Regulation 4(4), page 5: kitchen 7.4 m², shortest side 2.4 m. Regulation 4(11), page 6: halls 1.2 m | verified |
 | Stairs for flats | Regulation 4(9), page 6: two staircases when more than one home is above the ground floor. Ekiti 2017 says the same in regulation 35(12), page 19 | verified. One flat upstairs needs one |
+| A home with a shop, Anambra | Regulation 14(4), page 14: may be allowed on its merits, up to 40% coverage and 12 m high, shop up to 300 m². Regulation 12(3), page 12: one car space for every 90 m² | verified. Regulation 11(1) says 45% |
+| A home with a shop, Ekiti | Regulation 17(1)(d), page 12: setbacks are the average of the two uses. Homes 6 m and 1.8 m, shops 9 m and 6 m, so 7.5 m and 3.9 m. Regulation 14(1), page 11: up to 60% coverage, 70% of it for homes. Regulation 13(2)(a), page 10: shop up to 700 m². Regulation 21(2)(d), page 15: one car space for every 90 m² | verified. We keep the lower coverage for homes |
+| A home with a shop, Lagos | Nothing read in full | no figures |
 | Septic tank and soakaway | Regulation 4(14), page 7: 1.5 m from any building or fence wall | verified |
 | Cross-ventilation | Regulation 4(1), page 5: in every main room. It does not say how to measure it | A warning when a room has windows on one side only |
 | Smallest plot | Regulation 13, page 13: 557 m² high density, 1,115 m² medium, 1,394 m² low | 557 m². A smaller plot gets a warning |

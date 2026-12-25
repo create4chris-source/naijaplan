@@ -24,6 +24,7 @@ export const SPEC: Record<RoomType, RoomSpec> = {
   stair: { minArea: 6.5, minSide: 2.1, pref: 7.6, maxArea: 13, maxAspect: 2 },
   porch: { minArea: 2.2, minSide: 1.2, pref: 5, maxArea: 13, maxAspect: 4.5 },
   balcony: { minArea: 2.2, minSide: 1.2, pref: 5, maxArea: 12, maxAspect: 4.5 },
+  shop: { minArea: 9, minSide: 2.7, pref: 13, maxArea: 30, maxAspect: 2 },
   court: { minArea: 6, minSide: 2.2, pref: 16, maxArea: 90, maxAspect: 5 },
 };
 

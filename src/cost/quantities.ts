@@ -48,7 +48,7 @@ function wallTiles(s: Storey): number {
 
 export function quantities(p: Plan, fenced: boolean): Quantities {
   const q = Object.fromEntries([
-    "ground", "wallOuter", "wallInner", "frame1", "frame2", "upperFloor", "stair", "roofTimber", "roofCover", "roofEdges", "windows", "windowBars", "doorsInner", "doorsOuter",
+    "ground", "wallOuter", "wallInner", "frame1", "frame2", "upperFloor", "stair", "roofTimber", "roofCover", "roofEdges", "windows", "windowBars", "doorsInner", "doorsOuter", "shutter",
     "plumbing", "electrical", "plaster", "screed", "floorTiles", "wallTiles", "ceilings", "paintInner", "paintOuter", "kitchen", "wardrobes",
     "septic", "borehole", "tank", "paving", "fence", "gate", "gatehouse", "outdoorKitchen",
   ].map((k) => [k, 0])) as Quantities;
@@ -75,21 +75,23 @@ export function quantities(p: Plan, fenced: boolean): Quantities {
       q.windowBars += s.windows.length;
       q.doorsInner += s.doors.filter((d) => d.kind === "door").length;
       q.doorsOuter += s.doors.filter((d) => d.kind === "entrance" || d.kind === "back").length;
+      q.shutter += s.doors.filter((d) => d.kind === "shutter").length;
       q.plumbing += sum(s.rooms, (r) => WET[r.type] ?? 0);
       q.kitchen += s.rooms.filter((r) => r.type === "kitchen").length;
       q.wardrobes += s.rooms.filter((r) => isBed(r.type)).length;
     });
   }
 
-  let gates = 0;
+  let gates = 0, inner = 0;
   for (const i of p.site) {
     const area = i.shape.w * i.shape.h;
     if (i.kind === "parking" || i.kind === "path" || i.kind === "drive") q.paving += area;
+    else if (i.kind === "sideFence") inner += i.shape.h;
     else if (i.kind === "septic" || i.kind === "borehole" || i.kind === "tank") q[i.kind] += 1;
     else if (i.kind === "gatehouse" || i.kind === "outdoorKitchen") q[i.kind] += area;
     else if (i.kind === "gate" || i.kind === "pedestrianGate") { gates += i.shape.w; if (fenced && i.kind === "gate") q.gate += 1; }
   }
-  if (fenced) q.fence = landEdge(p.plot) - gates;
+  if (fenced) q.fence = landEdge(p.plot) - gates + inner;
   return q;
 }
 

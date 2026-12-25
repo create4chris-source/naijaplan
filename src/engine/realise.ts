@@ -70,6 +70,7 @@ export function buildWalls(rooms: Room[]): Wall[] {
 const doorWidth = (kind: Link["kind"], a: RoomType | null, b: RoomType | null) => {
   if (kind === "entrance") return 1.2;
   if (kind === "sliding") return 1.8;
+  if (kind === "shutter") return 2.4;
   const small = [a, b].some((t) => t === "bath" || t === "wc" || t === "store" || t === "wardrobe" || t === "laundry" || t === "inverter");
   return small ? 0.75 : 0.9;
 };
@@ -106,6 +107,8 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
       if (link.kind === "entrance" && ot !== "porch") continue;
       if (link.kind === "sliding" && ot !== "court") continue;
       if (link.kind === "back" && (ot === "porch" || ot === "court")) continue;
+      // A shop opens to the road, and its own back door to the compound.
+      if (link.kind === "shutter" || rooms.get(inner)!.type === "shop") { const q = rooms.get(inner)!.shape; if (wallAxis(w) !== "x" || Math.abs(w.a.y - (link.kind === "shutter" ? q.y : q.y + q.h)) > EPS) continue; }
       if (blank && !other && wallAxis(w) === "y" && blank(Math.abs(w.a.x - rooms.get(inner)!.shape.x) < EPS ? "left" : "right", w.a.x)) continue;
     } else if (!((p === A && q === B) || (p === B && q === A))) continue;
     const axis = wallAxis(w), len = wallLength(w);
@@ -113,7 +116,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
     const mk = (c: number, width: number, swing: Door["swing"], cost: number): Candidate => {
       const door: Door = {
         id: `d-${link.a}-${link.b}`, wallId: w.id, kind: link.kind, at: axis === "x" ? { x: r2(c), y: pos } : { x: pos, y: r2(c) },
-        width: r2(width), height: link.kind === "opening" ? 2.4 : 2.1, axis, between: [A, B], swing,
+        width: r2(width), height: link.kind === "opening" || link.kind === "shutter" ? 2.4 : 2.1, axis, between: [A, B], swing,
       };
       return { door, swing: swingRect(door, w.thickness), cost: kept(door, cost) };
     };
@@ -133,6 +136,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
     const width = link.kind === "entrance" && len < wide + 2 * clear ? 0.9 : wide; // single leaf where a pair will not fit
     if (len < width + 2 * clear) continue;
     if (link.kind === "sliding") { out.push(mk((lo + hi) / 2, Math.min(2.4, Math.max(width, len * 0.45)), null, 0)); continue; }
+    if (link.kind === "shutter") { out.push(mk((lo + hi) / 2, width, null, 0)); continue; }
     const c0 = lo + clear + width / 2, c1 = hi - clear - width / 2;
     const spots = [c0, c1, (c0 + c1) / 2];
     for (let c = c0 + 0.3; c < c1; c += 0.3) spots.push(c);
@@ -223,6 +227,7 @@ const WINDOW: Partial<Record<RoomType, { w: number; h: number; sill: number; max
   wc: { w: 0.6, h: 0.6, sill: 1.6, max: 1 }, wardrobe: { w: 0.6, h: 0.6, sill: 1.6, max: 1 }, store: { w: 0.6, h: 0.6, sill: 1.6, max: 1 },
   laundry: { w: 0.9, h: 0.9, sill: 1.3, max: 1 }, inverter: { w: 0.6, h: 0.6, sill: 1.6, max: 1 }, hall: { w: 1.0, h: 1.5, sill: 0.9, max: 2 },
   stair: { w: 1.2, h: 1.2, sill: 1.5, max: 1 }, foyer: { w: 0.6, h: 1.5, sill: 0.9, max: 1 },
+  shop: { w: 1.2, h: 0.6, sill: 1.9, max: 1 },
 };
 
 function placeWindows(rooms: Room[], walls: Wall[], doors: Door[], front: number, blank?: Blank): PlanWindow[] {

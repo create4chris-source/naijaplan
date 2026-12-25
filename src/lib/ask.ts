@@ -30,7 +30,7 @@ export function whatElse(before: Plan, after: Plan, level: number, room: string)
   const s = mainBuilding(before).storeys[level]!, t = mainBuilding(after).storeys[level]!, others = t.rooms.filter((q) => q.id !== room && sizeOf(t, q) !== sizeOf(s, s.rooms.find((x) => x.id === q.id)!));
   const first = others.slice(0, others.length > 2 ? 1 : 2).map((q) => `${roomLabel(t, q)} is now ${sizeOf(t, q).replace(/ /g, "\u00a0")}.`).join(" ");
   const was = Math.round(builtUpArea(before)), is = Math.round(builtUpArea(after));
-  return `${others.length > 2 ? `${first} ${others.length - 1} other rooms changed too.` : first}${is === was ? "" : ` The house is now ${is} m².`}`.trim();
+  return `${others.length > 2 ? `${first} ${others.length - 1} other rooms changed too.` : first}${is === was ? "" : ` ${after.buildings.length > 1 ? "All the buildings together are" : "The house is"} now ${is} m².`}`.trim();
 }
 
 /* ---------- Reading ---------- */
@@ -54,7 +54,7 @@ const SAME: [RegExp, string][] = [
   [/\bmaster'?s?( bed ?room| room)?\b/g, "master bedroom"], [/\b(guest|visitors?'?s?) (bed ?)?room\b/g, "guest bedroom"], [/\bbed ?room\b/g, "bedroom"], [/\bbed ?rooms|\bbeds\b/g, "bedrooms"], [new RegExp(String.raw`(?<!living |sitting |dining |bath |store |prayer |inverter )\broom (\d)\b${NOT_A_SIZE}`, "g"), "bedroom $1"],
   [/\b(visitors?'?s?'?|guest) (toilet|wc|loo)\b/g, "visitors wc"], [/\ben-? ?suite( bathroom| toilet)?\b/g, "ensuite"], [/\b(bath|bath ?room|toilet and bath)\b/g, "bathroom"], [/\b(toilet|loo)\b/g, "wc"],
   [/\b(corridor|passage|hallway|passageway)\b/g, "hall"], [/\b(verandah?|front porch)\b/g, "porch"], [/\b(kitchen )?(store ?room|store|pantry)\b/g, "store"],
-  [/\b(family|upstairs|second) (living room|lounge)\b/g, "family lounge"], [/(?<!family )\blounge\b/g, "living room"], [/\b(boys?'?s?'? ?(quarters?)|b\.?q\.?)(?![a-z])/g, "bq"], [/\b(home )?office\b/g, "study"], [/\b(outdoor|outside|local) kitchen\b/g, "outdoor-kitchen"],
+  [/\b(family|upstairs|second) (living room|lounge)\b/g, "family lounge"], [/(?<!family )\blounge\b/g, "living room"], [/\b(boys?'?s?'? ?(quarters?)|b\.?q\.?)(?![a-z])/g, "bq"], [/\b(home )?office\b/g, "study"], [/\b(shop ?front|front shop|kiosk)\b/g, "shop"], [/\b(outdoor|outside|local) kitchen\b/g, "outdoor-kitchen"],
 ];
 export function normalise(text: string): string {
   let t = ` ${text.toLowerCase().replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u00d7|\*/g, " x ").replace(/(\d),(\d)/g, "$1.$2")} `;
@@ -213,12 +213,14 @@ function oneDoor(t: string, s: Storey, d: Door, into: Mention | null, plan: Plan
 /* ---------- The house itself ---------- */
 
 const EXTRAS: [RegExp, Feature][] = [
-  [/\bvisitors wc\b/, "visitorsToilet"], [/\bstore\b/, "store"], [/\bfamily lounge\b/, "familyLounge"], [/\blaundry\b/, "laundry"], [/\bstudy\b/, "study"], [/\bprayer\b/, "prayerRoom"], [/\boutdoor-kitchen\b/, "outdoorKitchen"], [/\bbq\b/, "bq"],
+  [/\bvisitors wc\b/, "visitorsToilet"], [/\bstore\b/, "store"], [/\bfamily lounge\b/, "familyLounge"], [/\blaundry\b/, "laundry"], [/\bstudy\b/, "study"], [/\bprayer\b/, "prayerRoom"], [/\boutdoor-kitchen\b/, "outdoorKitchen"], [/\bbq\b/, "bq"], [/\bshop\b/, "shop"],
   [/\b(gate ?house|gate ?man|security (post|house))\b/, "gatehouse"], [/\b(gen|generator)\b/, "generator"], [/\binverter\b/, "inverter"], [/\bborehole\b/, "borehole"], [/\b(overhead tank|water tank|tank)\b/, "overheadTank"], [/\b(septic|soak ?away)\b/, "septic"],
 ];
 function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | null {
   const add = /\b(add|another|extra|include|put|want|need|give|more|with)\b/.test(t), drop = /\b(remove|delete|without|no|take out|take away|drop)\b/.test(t);
   let next = b;
+  if (/\bshops\b/.test(t)) return { why: "We draw one shop, at the front of the plot. Say: add a shop." };
+  if (/\bshop\b/.test(t) && !add && !drop) return { why: b.features.includes("shop") ? "The shop keeps its size, about 13 x 11 ft, and its place. You can take it away: remove the shop." : "This plan has no shop. Say: add a shop." };
   if (/\bbungalow\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^bungalow$/.test(t)) next = { ...next, houseType: "bungalow" };
   if (/\b(duplex|upstairs? house|storey|one storey|two storeys?)\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^duplex$/.test(t)) next = { ...next, houseType: "duplex" };
   if (/\bflats\b/.test(t) && /\b(make|change|turn|want|to|into|build)\b|^(2 )?(\d ?-?bedroom )?flats$|\bblock of \d+ flats\b/.test(t)) {
@@ -249,8 +251,8 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
 }
 const cars = (n: number) => (n ? `parking for ${n} ${n === 1 ? "car" : "cars"}` : "no parking");
 function briefWords(a: Brief, b: Brief): string {
-  const more = b.features.filter((f) => !a.features.includes(f)), less = a.features.filter((f) => !b.features.includes(f)), name = (f: Feature) => FEATURE_INFO[f].name.replace(/^(?!Boys)\w/, (c) => c.toLowerCase());
-  return [houseText(b).replace(/^T/, "t"), ...(a.parking !== b.parking ? [cars(b.parking)] : []), ...more.map((f) => `with ${name(f)}`), ...less.map((f) => `without ${name(f)}`)].join(", ");
+  const more = b.features.filter((f) => !a.features.includes(f)), less = a.features.filter((f) => !b.features.includes(f)), name = (f: Feature) => f === "shop" ? "a shop in front" : FEATURE_INFO[f].name.replace(/^(?!Boys)\w/, (c) => c.toLowerCase());
+  return [houseText({ ...b, features: [] }).replace(/^T/, "t"), ...(a.parking !== b.parking ? [cars(b.parking)] : []), ...more.map((f) => `with ${name(f)}`), ...less.map((f) => `without ${name(f)}`)].join(", ");
 }
 
 /* ---------- One request ---------- */
@@ -305,8 +307,10 @@ export function ask(text: string, plan: Plan): Reply {
   if (/^\[\d /.test(text)) return part(text, plan);
   const t = normalise(homes(plan.brief) > 1 ? whichFlat(text.slice(0, 300)) : text.slice(0, 300));
   if (!t) return no(HELP);
-  const parts = t.split(/ ?[;,] ?(?:and |then )?| (?:and )?then |\. /).map((x) => x.trim()).filter(Boolean), both = parts.flatMap((p) => { const h = p.split(/ and /); return h.length > 1 && h.every((x) => /\b(move|swap|open|increase|reduce|extend|widen|bigger|smaller|wider|larger|deeper|longer|shorter|narrower)\b/.test(x) || twoLengths(x)) ? h : [p]; });
-  if (both.length > 1 && !houseChange(t, plan.brief)) return inTurn(both, plan);
+  const parts = t.split(/ ?[;,] ?(?:and |then )?| (?:and )?then |\. /).map((x) => x.trim()).filter(Boolean), both = parts.flatMap((p) => { const h = p.split(/ and /); return h.length > 1 && h.every((x) => /\b(move|swap|open|increase|reduce|extend|widen|bigger|smaller|wider|larger|deeper|longer|shorter|narrower|add|remove)\b/.test(x) || twoLengths(x)) ? h : [p]; });
+  // A new room or a shop means new plans, so what can be done on this plan comes first.
+  const redraw = (p: string) => houseChange(p, plan.brief) !== null;
+  if (both.length > 1 && (!redraw(t) || !both.every(redraw))) return inTurn([...both.filter((p) => !redraw(p)), ...both.filter(redraw)], plan);
   return part(both.length > 1 ? t : both[0]!, plan);
 }
 /** Things to try, for this house. */

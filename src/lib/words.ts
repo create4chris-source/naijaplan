@@ -19,11 +19,12 @@ export const FEATURE_INFO: Record<Feature, { name: string; hint: string }> = {
   inverter: { name: "Inverter room", hint: "Batteries and inverter, opening outside" },
   borehole: { name: "Borehole", hint: "Placed far from the soakaway" },
   overheadTank: { name: "Overhead tank", hint: "Water tank on a stand" },
+  shop: { name: "Shop in front", hint: "One shop that opens to the road, about 13 x 11 ft, with the house 3 m behind it" },
   septic: { name: "Septic tank and soakaway", hint: "Needed where there is no public sewer" },
 };
 export const FEATURE_GROUPS: { title: string; items: Feature[] }[] = [
   { title: "Rooms in the house", items: ["visitorsToilet", "store", "familyLounge", "laundry", "study", "prayerRoom", "inverter"] },
-  { title: "In the compound", items: ["bq", "gatehouse", "generator", "borehole", "overheadTank", "septic", "outdoorKitchen"] },
+  { title: "In the compound", items: ["bq", "shop", "gatehouse", "generator", "borehole", "overheadTank", "septic", "outdoorKitchen"] },
 ];
 
 const trim = (n: number) => String(Math.round(n * 100) / 100);
@@ -33,7 +34,8 @@ const plotSides = ({ plot: p }: Brief) => (p.kind === "quad" ? [p.width, p.sides
 export const plotText = (b: Brief) => `${plotSides(b).map((v) => trim(toUnit(v, b.plot.unit))).join(" x ")} ${b.plot.unit}`;
 export const plotOther = (b: Brief) => { const u = b.plot.unit === "ft" ? "m" : "ft", d = u === "ft" ? 1 : 2; return `${plotSides(b).map((v) => toUnit(v, u).toFixed(d)).join(" x ")} ${u}`; };
 /** One flat upstairs and one downstairs read as two homes. */
-export const houseText = (b: Brief) => b.houseType === "flats" ? `Two ${b.bedrooms}-bedroom flats` : `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
+const homeText = (b: Brief) => b.houseType === "flats" ? `Two ${b.bedrooms}-bedroom flats` : `${b.bedrooms}-bedroom ${b.attached ? (b.attached === "both" ? "terraced " : "semi-detached ") : ""}${b.houseType}`;
+export const houseText = (b: Brief) => `${homeText(b)}${b.features.includes("shop") ? " and a shop" : ""}`;
 export const stateText = (b: Brief) => getRuleSet(b.ruleSet).label;
 export const sqm = (n: number) => `${n.toFixed(n < 100 ? 1 : 0)} m²`;
 export const sqft = (n: number) => `${Math.round(n / 0.09290304).toLocaleString("en-GB")} sq ft`;

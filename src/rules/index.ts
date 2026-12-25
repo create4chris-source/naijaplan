@@ -20,6 +20,7 @@ export const EXTRA_KEYS = [
   "setbackSideWide", "parkingInFront", "minKitchenSide", "minHallWidth", "minTread", "minBathArea", "minWcArea",
   "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation", "minBathSide", "roomsPerBath", "stores",
   "flatKitchenArea", "flatKitchenSide", "flatHallWidth", "secondStair",
+  "mixedFront", "mixedSide", "mixedRear", "mixedCoverage", "shopArea", "shopPerCar",
 ] as const;
 export type ExtraKey = (typeof EXTRA_KEYS)[number];
 
@@ -50,9 +51,10 @@ export function getRuleSet(value: string): RuleSet {
   return state && set.id === "other" ? { ...set, state, label: state } : set;
 }
 
-/** The rules for this kind of home. Some states ask less of a flat than of a house that stands alone. */
-export function rulesFor(brief: Pick<Brief, "ruleSet"> & Partial<Pick<Brief, "houseType">>): RuleSet {
-  const set = getRuleSet(brief.ruleSet);
+/** The rules for this kind of home. Some states ask less of a flat than of a house that stands alone, and more of land with a shop on it. */
+export function rulesFor(brief: Pick<Brief, "ruleSet"> & Partial<Pick<Brief, "houseType" | "features">>): RuleSet {
+  const own = getRuleSet(brief.ruleSet), q = own.rules;
+  const set = brief.features?.includes("shop") ? { ...own, rules: { ...q, setbackFront: q.mixedFront ?? q.setbackFront, setbackSide: q.mixedSide ?? q.setbackSide, setbackRear: q.mixedRear ?? q.setbackRear, maxCoverage: q.mixedCoverage ?? q.maxCoverage } } : own;
   if (brief.houseType !== "flats") return set;
   const r = { ...set.rules };
   delete r.stores;
@@ -62,7 +64,7 @@ export function rulesFor(brief: Pick<Brief, "ruleSet"> & Partial<Pick<Brief, "ho
 /** Does the house stand against the neighbour on this side? */
 export const sharedOn = (brief: Pick<Brief, "attached">, side: "left" | "right") => brief.attached === side || brief.attached === "both";
 
-export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides" | "attached"> & Partial<Pick<Brief, "houseType">>): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
+export function effectiveRules(brief: Pick<Brief, "ruleSet" | "ruleOverrides" | "attached"> & Partial<Pick<Brief, "houseType" | "features">>): { set: RuleSet; setbacks: Setbacks; maxCoverage: number } {
   const set = rulesFor(brief);
   const r = set.rules;
   if (brief.attached) {
