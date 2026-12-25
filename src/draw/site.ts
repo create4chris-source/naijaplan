@@ -2,7 +2,7 @@ import type { Plan, SiteItem } from "@/engine/model";
 import { buildable, clearRect, covered, bbox, grow } from "@/engine/geometry";
 import { insideLine, landCorners, type Pt } from "@/engine/plot";
 import { drawFloor } from "./storey";
-import { EXT, OPEN_AIR } from "@/engine/model";
+import { isRooms, EXT, OPEN_AIR } from "@/engine/model";
 import { drawing } from "@/theme/colours";
 import { sharedOn } from "@/rules";
 import { INK, Pen, dimAlong, dimChain, northMark, scaleBar, textWidth, type Drawing } from "./list";
@@ -40,7 +40,7 @@ export function siteSheet(p: Plan): Drawing {
   drawItems(false);
   for (const b of p.buildings) {
     const s = b.storeys[0]!;
-    const t = { main: "HOUSE", bq: "BQ", shop: "SHOP" }[b.kind];
+    const t = { main: isRooms(p.brief) ? "ROOMS" : "HOUSE", bq: "BQ", shop: "SHOP" }[b.kind];
     // Sit the label inside the largest room, so it never hides a wall.
     const big = s.rooms.filter((r) => !OPEN_AIR.has(r.type)).map((r) => clearRect(s, r)).sort((a, c) => Math.min(c.w, c.h) - Math.min(a.w, a.h))[0]!;
     const w = textWidth(t, 1, true), size = Math.min(ts * (b.kind === "main" ? 1.5 : 1), (big.w * 0.86) / w), cx = big.x + big.w / 2, cy = big.y + big.h / 2;

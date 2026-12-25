@@ -68,7 +68,7 @@ export function buildWalls(rooms: Room[]): Wall[] {
 }
 
 const doorWidth = (kind: Link["kind"], a: RoomType | null, b: RoomType | null) => {
-  if (kind === "entrance") return 1.2;
+  if (kind === "entrance") return b && isBed(b) ? 0.9 : 1.2; // a room to let has a single door
   if (kind === "sliding") return 1.8;
   if (kind === "shutter") return 2.4;
   const small = [a, b].some((t) => t === "bath" || t === "wc" || t === "store" || t === "wardrobe" || t === "laundry" || t === "inverter");
@@ -160,7 +160,7 @@ function candidates(link: Link, rooms: Map<string, Room>, walls: Wall[], was?: D
       const nearStart = c - lo < hi - c;
       const hinge = c === old && was?.swing ? was.swing.hinge : nearStart ? "start" : "end";
       const corner = Math.min(c - c0, c1 - c);
-      out.push(mk(c, width, { into: t.id, hinge, dir }, t.cost + (link.kind === "entrance" ? Math.abs(c - (c0 + c1) / 2) * 0.5 : corner * 0.8)));
+      out.push(mk(c, width, { into: t.id, hinge, dir }, t.cost + (link.kind === "entrance" && !(rb && isBed(rb.type)) ? Math.abs(c - (c0 + c1) / 2) * 0.5 : corner * 0.8)));
     }
   }
   return out.sort((x, y) => x.cost - y.cost);

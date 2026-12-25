@@ -11,4 +11,7 @@ export const REVIEW: Record<string, O> = {
   "d4-50x100-study": { houseType: "duplex", bedrooms: 4, ensuites: 2, extra: ["study", "prayerRoom", "bq", "gatehouse", "overheadTank"] },
   "b3-half": { w: 45, d: 100, bedrooms: 3, ensuites: 2, extra: ["septic", "borehole"] }, "d3-50x100-side": { houseType: "duplex", bedrooms: 3, ensuites: 3, roadSide: "left", north: 30, extra: ["familyLounge", "generator"] },
   "d3-40x80": { houseType: "duplex", w: 40, d: 80, ensuites: 1 }, "d4-100x100": { houseType: "duplex", w: 100, d: 100, bedrooms: 4, ensuites: 4, extra: [...full, "familyLounge", "study", "prayerRoom", "inverter", "outdoorKitchen"] },
+  "s4-50x100": { houseType: "selfcontain", bedrooms: 4, ensuites: 0, features: ["septic", "borehole", "overheadTank", "generator"] }, "s4-50x100-ekiti": { houseType: "selfcontain", bedrooms: 4, ensuites: 0, ruleSet: "ekiti", features: ["septic", "borehole", "overheadTank"] },
+  "s6-60x120": { houseType: "selfcontain", bedrooms: 6, ensuites: 0, w: 60, d: 120, roadSide: "left", features: ["septic", "borehole", "overheadTank", "gatehouse"] }, "s8-100x100": { houseType: "selfcontain", bedrooms: 8, ensuites: 0, parking: 4, w: 100, d: 100, features: ["septic", "borehole", "overheadTank", "generator"] },
+  "s3-60x60": { houseType: "selfcontain", bedrooms: 3, ensuites: 0, parking: 1, w: 60, d: 60, features: ["septic"] },
 };

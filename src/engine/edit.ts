@@ -5,7 +5,7 @@
  * smaller, and then the site plan is checked again too. What comes out must pass the same hard rules as a plan we drew.
  */
 import { carsBesideHouse, effectiveRules, sharedOn, sizeNeeds } from "@/rules";
-import { EPS, OPEN_AIR, r2, type Building, type Door, type DoorMove, type Feature, type Move, type Plan, type Rect, type Room, type RoomType, type SiteItem, type Storey } from "./model";
+import { EPS, isBed, isRooms, OPEN_AIR, r2, type Building, type Door, type DoorMove, type Feature, type Move, type Plan, type Rect, type Room, type RoomType, type SiteItem, type Storey } from "./model";
 import { blankWalls, buildable, builtUpArea, clearRect, mainBuilding, outerRects, overlaps } from "./geometry";
 import { drawTo, SPEC } from "./rooms";
 import { checkPlan } from "./checks";
@@ -35,7 +35,7 @@ const upper = (t: string) => t.replace(/^\w/, (c) => c.toUpperCase());
 export function doorLabel(s: Storey, door: Door): string {
   const name = (d: Door) => {
     const [a, b] = d.between.map((id) => s.rooms.find((r) => r.id === id));
-    if (d.kind === "entrance") return "Front door";
+    if (d.kind === "entrance") { const own = [a, b].find((r) => r && isBed(r.type)); return own ? `${own.name} front door` : "Front door"; }
     if (!a || !b) return `${(a ?? b)?.name ?? "Outside"} ${d.kind === "sliding" ? "garden door" : "back door"}`;
     return `${a.name} to ${b.servesRoom === a.id ? b.name : roomLabel(s, b)}`;
   };
@@ -204,7 +204,7 @@ const recent = new WeakMap<Storey[], Map<string, Moved>>();
 
 function work(base: Plan, moves: Move[], doors: DoorMove[]): Moved {
   const set = effectiveRules(base.brief).set;
-  drawTo(sizeNeeds(set));
+  drawTo(sizeNeeds(set), {}, isRooms(base.brief));
   const main = mainBuilding(base);
   let floors: Level[] = main.storeys, outside = false;
   for (const m of moves) {

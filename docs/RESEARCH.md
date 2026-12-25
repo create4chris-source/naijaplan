@@ -67,6 +67,10 @@ Source: [Anambra State Physical Planning Board (Building) Regulations 2015](http
 | Halls | Regulation 4(11), page 6: 1.5 m | verified |
 | Flats | Regulation 4(4), page 5: kitchen 7.4 m², shortest side 2.4 m. Regulation 4(11), page 6: halls 1.2 m | verified |
 | Stairs for flats | Regulation 4(9), page 6: two staircases when more than one home is above the ground floor. Ekiti 2017 says the same in regulation 35(12), page 19 | verified. One flat upstairs needs one |
+| Homes on a plot, Ekiti | Regulation 20, page 14: up to 36 homes on a hectare in high density areas. Low density government areas, one home on a plot. Page 32 counts a room with services of its own as a residential unit | verified. A 50 x 100 ft plot comes to 1 home |
+| Tenement housing, Ekiti | Regulation 20(4)(b), page 14: up to four floors with four car spaces for each. Up to 8 rooms on each of the first two upper floors. Ground floor kept for cars unless the regulations say otherwise | verified. Shown as a warning |
+| Toilet and bath apart | Ekiti 35(5)(ii), page 18, and Anambra 4(5), page 5: in separate rooms where a home has only one of each | verified |
+| Self-contain rooms, Lagos | Nothing read | no figures |
 | A home with a shop, Anambra | Regulation 14(4), page 14: may be allowed on its merits, up to 40% coverage and 12 m high, shop up to 300 m². Regulation 12(3), page 12: one car space for every 90 m² | verified. Regulation 11(1) says 45% |
 | A home with a shop, Ekiti | Regulation 17(1)(d), page 12: setbacks are the average of the two uses. Homes 6 m and 1.8 m, shops 9 m and 6 m, so 7.5 m and 3.9 m. Regulation 14(1), page 11: up to 60% coverage, 70% of it for homes. Regulation 13(2)(a), page 10: shop up to 700 m². Regulation 21(2)(d), page 15: one car space for every 90 m² | verified. We keep the lower coverage for homes |
 | A home with a shop, Lagos | Nothing read in full | no figures |

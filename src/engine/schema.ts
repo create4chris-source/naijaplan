@@ -99,8 +99,9 @@ export const BriefSchema = z.object({
   /** The side of the plot, seen from the road, where the house stands against a neighbour's: semi-detached, or a terrace for both. */
   attached: z.enum(["left", "right", "both"]).optional(),
   /** `flats` is one flat upstairs and one downstairs. Bedrooms, en-suites and rooms are then for each flat, and parking is for both. */
-  houseType: z.enum(["bungalow", "duplex", "flats"]),
-  bedrooms: z.number().int().min(1).max(5),
+  houseType: z.enum(["bungalow", "duplex", "flats", "selfcontain"]),
+  /** For `selfcontain`, the number of rooms to let. */
+  bedrooms: z.number().int().min(1).max(8),
   ensuites: z.number().int().min(0).max(5),
   parking: z.number().int().min(0).max(4),
   features: z.array(z.enum(FEATURES)),

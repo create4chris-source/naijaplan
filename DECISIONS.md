@@ -166,4 +166,12 @@ Choices made while building v0.1, with the reason for each.
 | The shop stands on the front setback line, not at the fence | Many shops in Nigeria stand at the fence. The regulations we read ask for a setback, so we keep to it |
 | Land with a shop uses the mixed-use figures where a state has them | Ekiti 17(1)(d) takes the average of the home and shop setbacks. Anambra 14(4) allows 40% coverage. Of two Anambra figures we use the lower |
 | "Shop on a home plot" is always a warning | Both regulations decide each shop on its merits, so no drawing can pass by itself |
+| Self-contain rooms are 2 to 8, on the ground floor | Above 8 homes Anambra 7(c) asks for a town planner's report. Upstairs rooms would need two staircases |
+| Every room has windows and a front door on open air. No dark hall with rooms on both sides | Rooms on a middle hall get air from one side only and share one way out |
+| The toilet and the shower are two rooms in Ekiti and Anambra | Ekiti 35(5)(ii) and Anambra 4(5) ask for it where a home has only one of each. The rule was missing for houses with one bathroom too, and is now a warning there |
+| Homes for each hectare and rooms to let are warnings, not failures | The rules allow exceptions that only the office can grant |
+| Parking for self-contain rooms is a warning when it is short | The figures were written for whole homes. On a 50 x 100 ft plot 2 cars for each room would leave no room to build |
+| Changing from a house to rooms and back brings the house back | One wrong tap should not lose the bedrooms and extras someone chose |
+| The cost for each home is shown for flats and rooms | People who build to let compare it with the rent |
+| A front door 0.9 m wide is drawn with one leaf | The space for it was always kept for one leaf. The drawing showed two of 45 cm |
 | One shop, one size | It keeps the choice to one tap. A second shop leaves no road front for the family on a 50 ft plot |

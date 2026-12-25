@@ -61,7 +61,7 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
       await look("sides that cannot meet");
       await page.locator("#plot-x").fill("112");
     }
-    if (i === "your house") { await page.getByRole("radio", { name: /Two flats/ }).check({ force: true }); await look("two flats"); }
+    if (i === "your house") { await page.getByRole("radio", { name: /Two flats/ }).check({ force: true }); await look("two flats"); await page.getByRole("radio", { name: /Self-contain/ }).check({ force: true }); await look("self-contain rooms"); await page.getByRole("radio", { name: /Duplex/ }).check({ force: true }); }
     if (i === "extras") { await page.getByRole("checkbox", { name: "Shop in front" }).check({ force: true }); await look("a shop"); }
     if (next) await page.getByRole("button", { name: next }).click();
   }
@@ -76,6 +76,9 @@ async function tour(page: Page, look: (screen: string) => Promise<void>) {
   await page.goto("/design/#plan=4_50x100ft_b_0_lagos_f3_1_4_5");
   await page.getByRole("link", { name: "Open plan 1" }).click();
   for (const t of ["Plan", "Checks", "Rooms"]) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(`flats ${t}`); }
+  await page.goto("/design/#plan=4_60x120ft_b_0_ekiti_s5_0_2_6bk");
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  for (const t of ["Plan", "Checks", "Rooms", "Cost"]) { await page.getByRole("tab", { name: t, exact: true }).click(); await look(`self-contain rooms ${t}`); }
   await page.goto(`/design/#plan=${SHOP}`);
   await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
   await look("results with a shop");

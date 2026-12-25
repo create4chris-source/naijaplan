@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import type { Plan } from "@/engine/model";
+import { homes, isRooms, type Plan } from "@/engine/model";
 import { ADJUST, DEFAULTS, estimate, NOT_A_QUOTE, notCounted, quantity, range, rateText, usualGround, type Choices } from "@/cost/estimate";
 import { firstJobs, phases, reach, reachText, readMoney, type Phase, type Reach } from "@/cost/phases";
 import { FINISH_INFO, FINISHES, monthsOld, OLD_PRICES } from "@/cost/prices";
@@ -57,6 +57,8 @@ export function Cost({ plan }: { plan: Plan }) {
   const typed = useMoney(), money = readMoney(typed), far = money === null ? null : reach(ps, money), says = money === null ? null : reachText(ps, money), jobs = firstJobs(e);
   const bad = typed.trim() !== "" && money === null, inMillions = !bad && !/[a-z]/i.test(typed) && (money === null || money !== Number(typed.replace(/[₦,\s]/g, "")));
   const changed = c.ground !== null || c.finish !== DEFAULTS.finish || c.run !== DEFAULTS.run || c.fence !== DEFAULTS.fence || c.adjust !== 0;
+  // A shop earns by itself, so it would muddle the figure for each home.
+  const n = homes(plan.brief), each = n > 1 && !plan.brief.features.includes("shop") ? { low: e.total.low / n, high: e.total.high / n } : null;
   const running = c.run === "builder" ? "Builder's costs, profit and VAT" : "Running the site yourselves";
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-10 split:grid-cols-2 split:grid-rows-[auto_1fr]">
@@ -66,7 +68,7 @@ export function Cost({ plan }: { plan: Plan }) {
         <p className="nums mt-1 text-muted">{FINISH_INFO[c.finish].name} finish, {e.place}, at {e.priced} prices{c.adjust ? `, ${c.adjust > 0 ? "raised" : "lowered"} by ${Math.abs(c.adjust)}%` : ""}. <button type="button" onClick={() => { const h = document.getElementById("assumed")!; h.focus({ preventScroll: true }); h.scrollIntoView(); }} className="link -my-3.5 py-3.5 split:hidden">Change this</button></p>
         {age >= OLD_PRICES && <div className="mt-4"><Notice tone="warn" title={`These prices are ${age} months old`}><p>Building prices have probably gone up since {e.priced}. Raise every price below until it matches what you hear near you.</p></Notice></div>}
         <dl className="nums mt-4 divide-y divide-hairline border-y border-hairline">
-          {[["The buildings", range(e.house)], ["Per m² of floor", range(e.perM2)], ["The compound", range(e.compound)]].map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-4 py-2"><dt>{k}</dt><dd className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal font-semibold">{v}</dd></div>)}
+          {[["The buildings", range(e.house)], ["Per m² of floor", range(e.perM2)], ["The compound", range(e.compound)], ...(each ? [[isRooms(plan.brief) ? "Total for each room" : "Total for each flat", range(each)]] : [])].map(([k, v]) => <div key={k} className="flex flex-wrap justify-between gap-x-4 py-2"><dt>{k}</dt><dd className="ml-auto whitespace-nowrap max-[14.5rem]:whitespace-normal font-semibold">{v}</dd></div>)}
         </dl>
         <div className="mt-4"><Notice tone="warn" title={NOT_A_QUOTE}><p>Prices published in Nigeria disagree widely, and they move every month. Use this to compare plans and to see if your budget is close. A quantity surveyor (QS) can price the real job.</p></Notice></div>
       </section>

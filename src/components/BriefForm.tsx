@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { BEDS, FT, homes, shopDepth, type Brief, type Feature } from "@/engine/model";
+import { BEDS, FT, homes, isRooms, ROOMS_FEATURES, shopDepth, type Brief, type Feature } from "@/engine/model";
 import { askedText, feetText, SIZE_CHOICES, SIZED_NAMES, SIZED_ROOMS, wanted, type SizedRoom } from "@/engine/sizes";
 import { belowPublished, effectiveRules, getRuleSet, rulesFor, sharedOn, STATE_OPTIONS } from "@/rules";
 import { fromUnit, toUnit } from "@/lib/share";
+import { toHouse, toRooms } from "@/lib/retype";
 import { FEATURE_GROUPS, FEATURE_INFO, houseText, nb, plotOther, plotText, plural, stateText } from "@/lib/words";
 import { Button, Choice, More, Notice, Select, Tick, Tile } from "./ui";
 import { Icon } from "./icons";
@@ -138,9 +139,9 @@ const Walls = ({ on }: { on: "none" | "left" | "right" | "both" }) => (
     <path d="M2 27H58" />
   </svg>
 );
-const Front = ({ floors, flats }: { floors: 1 | 2; flats?: boolean }) => (
+const Front = ({ floors, flats, rooms }: { floors: 1 | 2; flats?: boolean; rooms?: boolean }) => (
   <svg viewBox="0 0 96 60" height="64" aria-hidden="true" className="mx-auto mb-2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
-    {flats ? <path d="M14 18L26 5H70L82 18ZM18 18V56H78V18M18 37H52M52 18V56M52 37H60L78 25M52 56L78 37M60 37L78 43M24 43H32V50H24ZM38 56V43H46V56M24 24H32V31H24ZM38 37V24H46V37" /> : floors === 1 ? <><path d="M6 34L22 18H74L90 34ZM12 34V56H84V34M42 56V41H54V56M20 41H33V49H20ZM63 41H76V49H63Z" /></> : <path d="M18 18L30 5H66L78 18ZM23 18V56H73V18M23 37H73M42 56V43H54V56M29 43H37V50H29ZM59 43H67V50H59ZM29 24H37V31H29ZM44 24H52V31H44ZM59 24H67V31H59Z" />}
+    {rooms ? <path d="M5 34L12 22H84L91 34ZM10 34V56M86 34V56M35 34V56M61 34V56M15 56V42H22V56M26 42H31V48H26ZM40 56V42H47V56M51 42H57V48H51ZM66 56V42H73V56M77 42H82V48H77Z" /> : flats ? <path d="M14 18L26 5H70L82 18ZM18 18V56H78V18M18 37H52M52 18V56M52 37H60L78 25M52 56L78 37M60 37L78 43M24 43H32V50H24ZM38 56V43H46V56M24 24H32V31H24ZM38 37V24H46V37" /> : floors === 1 ? <><path d="M6 34L22 18H74L90 34ZM12 34V56H84V34M42 56V41H54V56M20 41H33V49H20ZM63 41H76V49H63Z" /></> : <path d="M18 18L30 5H66L78 18ZM23 18V56H73V18M23 37H73M42 56V43H54V56M29 43H37V50H29ZM59 43H67V50H59ZM29 24H37V31H29ZM44 24H52V31H44ZM59 24H67V31H59Z" />}
     <path d="M2 56H94" />
   </svg>
 );
@@ -173,12 +174,18 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
   /** The same figures in the other unit, rounded the way the boxes show them. */
   const swap = (u: "ft" | "m") => { const to = (n: number) => fromUnit(toUnit(n, u), u); if (four) plot({ ...four, unit: u, width: to(four.width), depth: to(four.depth), sides: { back: to(four.sides.back), right: to(four.sides.right), corner: typeof four.sides.corner === "number" ? to(four.sides.corner) : four.sides.corner } }); else size(to(brief.plot.width), to(brief.plot.depth), u); };
   const zone = zoneOf(brief), narrow = zone.w < LEAST.width[brief.houseType], tight = narrow || zone.h < LEAST.depth[brief.houseType], bungalowOnly = zone.w >= LEAST.width.bungalow && zone.h >= LEAST.depth.bungalow;
-  const flats = homes(brief) > 1, [min, max] = BEDS[brief.houseType], [freed, setFreed] = useState(false);
+  const rooms = isRooms(brief), flats = brief.houseType === "flats", [min, max] = BEDS[brief.houseType], [freed, setFreed] = useState(false), [house, setHouse] = useState<Brief | null>(null);
   const shop = shopDepth(brief), noRoom = zone.h - shop < LEAST.depth[brief.houseType], mixed = rulesFor(brief).rules, wider = shop && mixed.mixedFront ? mixed : null;
   const beds = (n: number) => set({ ...brief, bedrooms: n, ensuites: Math.min(brief.ensuites, n) });
   /** Each flat has cars of its own. We have no flats with a blank side, so a shared wall goes, and the form says so. */
-  const change = (houseType: Brief["houseType"]) => {
-    const [lo, hi] = BEDS[houseType], bedrooms = Math.min(hi, Math.max(lo, brief.bedrooms)), was = homes(brief), now = homes({ houseType }), next = { ...brief, houseType, bedrooms, ensuites: Math.min(brief.ensuites, bedrooms), parking: Math.min(4, Math.ceil((brief.parking * now) / was)) };
+  const change = (to: Brief["houseType"]) => {
+    if (to === "selfcontain") { if (rooms) return; setHouse(brief); setFreed(!!brief.attached); set(toRooms(brief)); return; }
+    // The bedrooms, en-suites and extras they had before come back with the house.
+    if (rooms) { const next = toHouse(brief, to, house), [lo, hi] = BEDS[to], n = Math.min(hi, Math.max(lo, next.bedrooms)); setFreed(false); set({ ...next, bedrooms: n, ensuites: Math.min(next.ensuites, n) }); return; }
+    swapHouse(to);
+  };
+  const swapHouse = (houseType: Brief["houseType"]) => {
+    const [lo, hi] = BEDS[houseType], bedrooms = Math.min(hi, Math.max(lo, brief.bedrooms)), was = homes(brief), now = homes({ houseType, bedrooms }), next = { ...brief, houseType, bedrooms, ensuites: Math.min(brief.ensuites, bedrooms), parking: Math.min(4, Math.ceil((brief.parking * now) / was)) };
     if (now > 1) { setFreed(!!next.attached); delete next.attached; } else setFreed(false);
     set(next);
   };
@@ -214,7 +221,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                   </div>}
                 </div>
               )}
-              {tight && zone.land && <Notice tone="bad" role="status" title={narrow && flats ? "Too narrow for two flats" : narrow ? `Too narrow for a ${brief.attached ? "house" : "detached house"}` : bungalowOnly ? (flats ? "Too shallow for two flats" : "Too shallow for a duplex") : `Too shallow for a ${brief.attached ? "house" : "detached house"}`}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {bungalowOnly ? (flats ? nb(`Two flats need about ${Math.round(LEAST.width.flats)} x ${LEAST.depth.flats} m. A home for one family can still fit.`) : "A bungalow that runs along the road can still fit.") : "You can still go on, and we will explain your choices."}</p>{!brief.attached && !four && !flats && <><p className="mt-2">Will the house share a side wall with a neighbour&apos;s? Many small plots are built that way, and it leaves more room.</p><Button className="mt-3" onClick={() => { const first = document.querySelector<HTMLInputElement>("input[name=walls]"); first?.focus({ preventScroll: true }); first?.closest("fieldset")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>Tell us about shared walls</Button></>}</Notice>}
+              {tight && zone.land && <Notice tone="bad" role="status" title={rooms ? `Too ${narrow ? "narrow" : "shallow"} for self-contain rooms` : narrow && flats ? "Too narrow for two flats" : narrow ? `Too narrow for a ${brief.attached ? "house" : "detached house"}` : bungalowOnly ? (flats ? "Too shallow for two flats" : "Too shallow for a duplex") : `Too shallow for a ${brief.attached ? "house" : "detached house"}`}><p>After the setbacks, {Math.max(0, zone.w).toFixed(2)} x {Math.max(0, zone.h).toFixed(2)} m is left to build on. {rooms ? nb(`A row of rooms is at least ${LEAST.width.selfcontain} m deep with its walkway, and more in some states. You can still go on, and we will explain your choices.`) : bungalowOnly ? (flats ? nb(`Two flats need about ${Math.round(LEAST.width.flats)} x ${LEAST.depth.flats} m. A home for one family can still fit.`) : "A bungalow that runs along the road can still fit.") : "You can still go on, and we will explain your choices."}</p>{!brief.attached && !four && !flats && !rooms && <><p className="mt-2">Will the house share a side wall with a neighbour&apos;s? Many small plots are built that way, and it leaves more room.</p><Button className="mt-3" onClick={() => { const first = document.querySelector<HTMLInputElement>("input[name=walls]"); first?.focus({ preventScroll: true }); first?.closest("fieldset")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }}>Tell us about shared walls</Button></>}</Notice>}
               <div>
                 <Tick checked={confirmed} onChange={setConfirmed} label="I have checked this against my survey plan" />
                 <More className="pl-10"><p>&quot;One plot&quot; is not a fixed size. It changes by state and by estate, so use the figures on your survey plan.</p></More>
@@ -224,7 +231,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
               <Choice legend="On your survey plan, which side is the road?" name="road" cols="grid-cols-4 max-[19rem]:grid-cols-2" value={brief.roadSide} onChange={(roadSide) => set({ ...brief, roadSide })} options={([["bottom", "Bottom"], ["top", "Top"], ["left", "Left"], ["right", "Right"]] as const).map(([value, label]) => ({ value, label, art: <Side side={value} /> }))} />
               <More label="On a corner, or beside a drain or power line?" className="mt-1"><p>Pick the side your gate will be on. We know about one road only. A second road, a drain, a canal or a power line can push the house further back than we draw it. Ask the planning office how far, then type that distance under &quot;Change these figures&quot; below.</p></More>
             </div>
-            {!four && !flats && <div>
+            {!four && !flats && !rooms && <div>
               <Choice legend="Does the house share a side wall with a neighbour's?" name="walls" cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" value={brief.attached ?? "none"} onChange={(v) => { const next = { ...brief }; if (v === "none") delete next.attached; else next.attached = v; set(next); }}
                 options={([["none", "No", "It stands alone"], ["left", "On the left", "Semi-detached"], ["right", "On the right", "Semi-detached"], ["both", "On both sides", "Terrace"]] as const).map(([value, label, sub]) => ({ value, label, sub, art: <Walls on={value} /> }))} />
               <p className="mt-2 text-[0.95rem] text-muted">Left and right are as you see them from the road.</p>
@@ -253,21 +260,26 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
 
         {step === 1 && (
           <div className="space-y-9">
-            <Choice big legend="House type" name="type" value={brief.houseType} cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-3 max-sm:min-[17.01rem]:[&>label:last-child]:col-span-2" onChange={change}
-              options={[{ value: "bungalow", label: "Bungalow", sub: "All on one floor", art: <Front floors={1} /> }, { value: "duplex", label: "Duplex", sub: "Two floors, one family", art: <Front floors={2} /> }, { value: "flats", label: "Two flats", sub: "One up, one down", art: <Front floors={2} flats /> }]} />
-            {flats && freed && <Notice tone="warn" role="status" title="The shared side wall is off"><p>We draw flats with open ground on both sides. The house no longer stands against your neighbour&apos;s.</p></Notice>}
-            <Choice big legend={flats ? "Bedrooms in each flat" : "Bedrooms"} name="beds" value={brief.bedrooms} onChange={(n) => beds(n)} options={Array.from({ length: max - min + 1 }, (_, i) => ({ value: min + i, label: <span className="text-xl">{min + i}</span> }))} />
-            <div>
+            <Choice big legend="House type" name="type" value={brief.houseType} cols="grid-cols-2 max-[17rem]:grid-cols-1 sm:grid-cols-4" onChange={change}
+              options={[{ value: "bungalow", label: "Bungalow", sub: "All on one floor", art: <Front floors={1} /> }, { value: "duplex", label: "Duplex", sub: "Two floors, one family", art: <Front floors={2} /> }, { value: "flats", label: "Two flats", sub: "One up, one down", art: <Front floors={2} flats /> }, { value: "selfcontain", label: "Self-contain", sub: "A row of rooms to let", art: <Front floors={1} rooms /> }]} />
+            {(flats || rooms) && freed && <Notice tone="warn" role="status" title="The shared side wall is off"><p>We draw {rooms ? "rooms to let" : "flats"} with open ground on both sides. The house no longer stands against your neighbour&apos;s.</p></Notice>}
+            {rooms && <>
+              <Choice big legend="How many rooms?" name="rooms" cols="grid-cols-4 max-[17rem]:grid-cols-2 sm:grid-cols-7" value={brief.bedrooms} onChange={(n) => beds(n)} options={Array.from({ length: max - min + 1 }, (_, i) => ({ value: min + i, label: <span className="text-xl">{min + i}</span> }))} />
+              <p className="-mt-6 text-muted">Each one is a home of its own, with its own front door, kitchen and bathroom. They all stand on the ground floor.</p>
+              <Notice tone="warn" title="Ask before you plan rooms to let"><p>Many streets and estates allow one or two homes on a plot, not a row of them. Ask the planning office first.</p></Notice>
+            </>}
+            {!rooms && <Choice big legend={flats ? "Bedrooms in each flat" : "Bedrooms"} name="beds" value={brief.bedrooms} onChange={(n) => beds(n)} options={Array.from({ length: max - min + 1 }, (_, i) => ({ value: min + i, label: <span className="text-xl">{min + i}</span> }))} />}
+            {!rooms && <div>
               <Choice big legend={flats ? "In each flat, how many bedrooms have their own bathroom?" : "How many bedrooms have their own bathroom?"} name="ens" value={brief.ensuites} onChange={(ensuites) => set({ ...brief, ensuites })} options={Array.from({ length: brief.bedrooms + 1 }, (_, i) => ({ value: i, label: i === 0 ? "None" : i === brief.bedrooms ? (i === 1 ? "1" : "All") : String(i) }))} />
               <More label="Who gets one" className="mt-1"><p>The master bedroom gets the first one. Bedrooms without one share a bathroom.</p></More>
-            </div>
-            <Choice big legend={flats ? "Cars to park inside the compound, for both flats" : "Cars to park inside the compound"} name="cars" value={brief.parking} onChange={(parking) => set({ ...brief, parking })} options={[0, 1, 2, 3, 4].map((n) => ({ value: n, label: n ? String(n) : "None" }))} />
+            </div>}
+            <Choice big legend={rooms ? "Cars to park inside the compound, for all the rooms" : flats ? "Cars to park inside the compound, for both flats" : "Cars to park inside the compound"} name="cars" value={brief.parking} onChange={(parking) => set({ ...brief, parking })} options={[0, 1, 2, 3, 4].map((n) => ({ value: n, label: n ? String(n) : "None" }))} />
           </div>
         )}
 
         {step === 2 && (
           <div className="grid gap-x-12 gap-y-9 split:grid-cols-2">
-            {FEATURE_GROUPS.map((g, i) => (
+            {FEATURE_GROUPS.map((g, i) => ({ ...g, i, items: rooms ? g.items.filter((f) => ROOMS_FEATURES.has(f)) : g.items })).filter((g) => g.items.length).map(({ i, ...g }) => (
               <fieldset key={g.title}>
                 <legend className="mb-2 flex w-full items-baseline justify-between gap-3 text-lg font-bold tracking-tight">{flats && i === 0 ? "Rooms in each flat" : g.title}<span className="nums text-[0.9375rem] font-normal tracking-normal text-muted">{count(i)} chosen</span></legend>
                 <div className="grid grid-cols-2 gap-2 max-[19rem]:grid-cols-1">{g.items.map((f) => <Tile key={f} checked={brief.features.includes(f)} onChange={(on) => flip(f, on)} label={FEATURE_INFO[f].name} />)}</div>
@@ -279,13 +291,13 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
                 </Notice></div>}</div>}
               </fieldset>
             ))}
-            <RoomSizes brief={brief} set={set} />
+            {!rooms && <RoomSizes brief={brief} set={set} />}
           </div>
         )}
 
         <div className="dock fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 bg-raised px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-over low:pb-[max(0.375rem,env(safe-area-inset-bottom))] low:pt-1.5 two:static two:mt-10 two:bg-transparent two:p-0 two:shadow-none">
           {step > 0 ? <Button onClick={() => leave(() => setStep(step - 1))} aria-label="Back one step" className="w-12 shrink-0 px-0"><Icon name="back" /></Button> : <PlotSketch brief={brief} as="mini" className="-ml-1 size-12 shrink-0 max-[17rem]:hidden two:hidden" />}
-          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted max-[17rem]:sr-only two:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{!four ? plotText(brief) : zone.land ? `${Math.round(landArea(zone.land))} m² plot` : "Check the sides"}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}, {brief.ensuites || "no"} en-suite{brief.ensuites === 1 ? "" : "s"}</span><span aria-hidden="true">{flats ? `Two ${brief.bedrooms}-bed flats` : `${brief.bedrooms}-bed ${brief.houseType}`}</span></span></p>
+          <p className="nums min-w-0 flex-1 text-[0.875rem] leading-snug text-muted max-[17rem]:sr-only two:hidden" aria-live="polite"><strong className="block truncate text-[0.9375rem] font-bold text-fg">{!four ? plotText(brief) : zone.land ? `${Math.round(landArea(zone.land))} m² plot` : "Check the sides"}</strong><span className="block truncate"><span className="sr-only">{houseText(brief)}{rooms ? "" : `, ${brief.ensuites || "no"} en-suite${brief.ensuites === 1 ? "" : "s"}`}</span><span aria-hidden="true">{rooms ? `${brief.bedrooms} self-contain rooms` : flats ? `Two ${brief.bedrooms}-bed flats` : `${brief.bedrooms}-bed ${brief.houseType}`}</span></span></p>
           <Button type="submit" look="main" className="shrink-0 px-4 max-[17rem]:flex-1 max-[17rem]:shrink max-[17rem]:px-2 two:min-w-64">{step === 0 ? "Next: your house" : step === 1 ? "Next: extras" : "Draw my plans"}</Button>
         </div>
       </form>
@@ -294,7 +306,7 @@ export function BriefForm({ brief, set, confirmed, setConfirmed, step, setStep, 
         <div className="sticky top-6 overflow-hidden rounded-sheet bg-white shadow-sheet">
           <div className="px-4 pb-3 pt-4"><PlotSketch brief={brief} className="w-full" /><p className="nums mt-1 text-[0.9375rem] leading-snug text-muted">{zoneLine(brief)}</p></div>
           <dl className="nums divide-y divide-hairline border-t border-hairline px-4 text-[0.9375rem]" aria-live="polite">
-            {[["Plot", <>{plotText(brief)}<br /><span className="font-normal text-muted">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ["En-suites", brief.ensuites || "None"], ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"], ["Room sizes", askedText(brief) ?? "Our usual sizes"]].map(([k, v]) => (
+            {[["Plot", <>{plotText(brief)}<br /><span className="font-normal text-muted">{plotOther(brief)}</span></>], ["Rules", stateText(brief)], ["House", houseText(brief)], ...(rooms ? [] : [["En-suites", brief.ensuites || "None"]]), ["Parking", plural(brief.parking, "car")], ["Extras", brief.features.length ? brief.features.map((f) => FEATURE_INFO[f].name).join(", ") : "None"], ...(rooms ? [] : [["Room sizes", askedText(brief) ?? "Our usual sizes"]])].map(([k, v]) => (
               <div key={k as string} className="grid grid-cols-[5.5rem_1fr] gap-2 py-2.5"><dt className="text-muted">{k}</dt><dd className="font-semibold leading-snug first-letter:uppercase">{v}</dd></div>
             ))}
           </dl>

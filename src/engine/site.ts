@@ -1,6 +1,6 @@
 /** Places everything outside the house: parking, gate, generator, water and drainage. */
-import { DRAIN_GAP, EXT, isBed, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
-import { centre, covered, drainGap, frontOf, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
+import { DRAIN_GAP, EXT, isBed, isRooms, r2, type Building, type Feature, type Plan, type Rect, type SiteItem } from "./model";
+import { bbox, centre, covered, drainGap, frontOf, gapBetween, grow, inside, nearest, openAround, overlaps } from "./geometry";
 import { landCorners, roadOf, toFence, type Pt } from "./plot";
 
 type Draft = Pick<Plan, "plot" | "setbacks" | "brief"> & { buildings: Building[] };
@@ -77,7 +77,8 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean, hu
     if (road.to - road.from < 1.6) return { fail: "path" };
   }
   const shopLeft = !!shop && road.from > 0 && shop.storeys[0]!.rooms[0]!.shape.x < road.from;
-  const porch = g.rooms.find((r) => r.type === "porch")!.shape;
+  // Two rows of rooms share one way in: the yard between them, with a walkway on each side.
+  const porch = isRooms(d.brief) ? bbox(g.rooms.filter((r) => r.type === "porch" || r.type === "court").map((r) => r.shape)) : g.rooms.find((r) => r.type === "porch")!.shape;
   const px = hug ? (shopLeft ? road.from + 0.8 : road.to - 0.8) : Math.min(Math.max(porch.x + porch.w / 2, road.from + 0.8), road.to - 0.8);
   items.push(item("path", "path", "Path", { x: px - 0.6, y: 0, w: 1.2, h: porch.y }));
   items.push(item("pgate", "pedestrianGate", "Gate", { x: px - 0.6, y: -0.05, w: 1.2, h: 0.1 }));
@@ -146,7 +147,7 @@ function place(d: Draft, full: boolean, besideHouse: boolean, apart: boolean, hu
   };
   const dist = (r: Rect, to: { x: number; y: number }) => gapBetween(r, { x: to.x, y: to.y, w: 0, h: 0 });
   const toHouse = (r: Rect) => nearest(r, houseOnly);
-  const kit = g.doors.find((x) => x.kind === "back" && x.between.includes("kitchen"))!.at;
+  const kit = g.doors.find((x) => x.kind === "back" && x.between.includes("kitchen"))?.at ?? centre(g.rooms.find((r) => r.type === "kitchen")!.shape);
   const bedWindows = d.buildings.flatMap((b) => b.storeys.flatMap((s) => s.windows.filter((w) => isBed(s.rooms.find((r) => r.id === w.roomId)!.type)).map((w): Rect => ({ ...w.at, w: 0, h: 0 }))));
   const inFront = (r: Rect) => r.y < (shop ? frontOf(main) : d.setbacks.front) - 0.2;
 

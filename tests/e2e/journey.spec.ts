@@ -713,6 +713,55 @@ test("a plot with no room for a shop says so, and offers the house without it", 
   await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
 });
 
+test("self-contain rooms, from the form to the plan, the PDF and a fresh visit", async ({ page }) => {
+  await page.goto("/design/");
+  await page.getByRole("radio", { name: /60 x 120 ft/ }).check({ force: true });
+  await page.getByRole("button", { name: /^Next: your house/ }).click();
+  const beds = page.getByRole("group", { name: "Bedrooms", exact: true }), type = (name: RegExp) => page.getByRole("radio", { name }).check({ force: true });
+  await type(/Duplex/);
+  await beds.getByRole("radio", { name: "5" }).check({ force: true });
+  await type(/Self-contain/);
+  await expect(beds).toHaveCount(0);
+  await expect(page.getByRole("group", { name: /own bathroom/ })).toHaveCount(0);
+  // Changing your mind brings the house back as it was.
+  await type(/Duplex/);
+  await expect(beds.getByRole("radio", { name: "5" })).toBeChecked();
+  await type(/Self-contain/);
+  await page.getByRole("group", { name: "How many rooms?" }).getByRole("radio", { name: "6" }).check({ force: true });
+  await expect(page.getByText("Ask before you plan rooms to let")).toBeVisible();
+  await page.getByRole("button", { name: /^Next: extras/ }).click();
+  await expect(page.getByRole("checkbox", { name: "Study" })).toHaveCount(0);
+  await expect(page.getByRole("checkbox", { name: "Borehole" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Draw my plans" }).click();
+  await expect(page.getByText(/6 self-contain rooms on 60 x 120 ft/).filter({ visible: true }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Open plan 1" }).click();
+  expect(page.url()).toMatch(/_s6_0_2_/);
+  await page.getByRole("tab", { name: "Checks", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Rooms to let" })).toBeVisible();
+  await page.getByRole("tab", { name: "Rooms", exact: true }).click();
+  await expect(page.getByRole("rowheader", { name: /^Kitchen/ })).toHaveCount(6);
+  await page.getByRole("tab", { name: "Cost", exact: true }).click();
+  await expect(page.getByText("Total for each room")).toBeVisible();
+  const [pdf] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download PDF" }).click()]);
+  expect(readFileSync((await pdf.path())!).subarray(0, 5).toString()).toBe("%PDF-");
+  await page.getByRole("tab", { name: "Plan", exact: true }).click();
+  await page.getByRole("button", { name: "Change this plan" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Type", exact: true }).click();
+  await page.getByLabel("What should change?").fill("make it 4 rooms");
+  await page.getByRole("dialog").getByRole("button", { name: "Change", exact: true }).click();
+  await page.getByRole("button", { name: "Draw new plans" }).click();
+  await expect(page.getByText(/4 self-contain rooms on 60 x 120 ft/).filter({ visible: true }).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/4 self-contain rooms on 60 x 120 ft/).filter({ visible: true }).first()).toBeVisible();
+});
+
+test("a plot too small for eight rooms offers the number that fits", async ({ page }) => {
+  await page.goto("/design/#plan=4_50x100ft_b_0_lagos_s8_0_2_6bk");
+  await expect(page.getByRole("heading", { name: /8 self-contain rooms do not fit/ })).toBeVisible();
+  await page.getByRole("button", { name: /Build 5 rooms/ }).click();
+  await expect(page.getByRole("link", { name: "Open plan 1" })).toBeVisible();
+});
+
 test("a terrace plot says at once that two flats are too wide for it", async ({ page }) => {
   await page.goto("/design/#plan=4_45x100ft_b_n_lagos_f3_1_4_5");
   await expect(page.getByRole("heading", { name: "This plot is too narrow for two flats" })).toBeVisible();

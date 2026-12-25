@@ -1,6 +1,7 @@
 /** Turns a brief into the list of rooms the templates must place. */
 import type { Brief } from "./model";
 import type { Unit } from "./strips";
+import { rulesFor } from "@/rules";
 
 export interface Program {
   brief: Brief;
@@ -12,6 +13,8 @@ export interface Program {
   wc: boolean;
   /** Two flats: the way in makes room for the stair they share. */
   flats: boolean;
+  /** Self-contain rooms: the state wants the toilet and the shower in rooms of their own. */
+  apart: boolean;
   /** Duplexes only: insist on a bedroom downstairs, or on none. */
   downstairsBedroom?: boolean;
 }
@@ -31,7 +34,7 @@ export function programFrom(brief: Brief): Program {
   if (has("prayerRoom")) extras.push({ id: "prayer", type: "prayer", name: "Prayer room" });
   if (has("familyLounge")) extras.push({ id: "lounge", type: "lounge", name: "Family lounge" });
   return {
-    brief, beds, extras, flats: brief.houseType === "flats",
+    brief, beds, extras, flats: brief.houseType === "flats", apart: !!rulesFor(brief).rules.apartToilet,
     sharedBaths: plain === 0 ? 0 : plain > 3 ? 2 : 1,
     service: { store: has("store"), laundry: has("laundry"), inverter: has("inverter") },
     wc: has("visitorsToilet"),

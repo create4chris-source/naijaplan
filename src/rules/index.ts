@@ -19,7 +19,7 @@ export type RuleKey = (typeof RULE_KEYS)[number];
 export const EXTRA_KEYS = [
   "setbackSideWide", "parkingInFront", "minKitchenSide", "minHallWidth", "minTread", "minBathArea", "minWcArea",
   "minStoreArea", "minStoreSide", "toiletsBungalow", "toiletsDuplex", "minPlotArea", "drainGap", "crossVentilation", "minBathSide", "roomsPerBath", "stores",
-  "flatKitchenArea", "flatKitchenSide", "flatHallWidth", "secondStair",
+  "flatKitchenArea", "flatKitchenSide", "flatHallWidth", "secondStair", "homesPerHectare", "homesPerPlot", "tenementCars", "apartToilet",
   "mixedFront", "mixedSide", "mixedRear", "mixedCoverage", "shopArea", "shopPerCar",
 ] as const;
 export type ExtraKey = (typeof EXTRA_KEYS)[number];
@@ -55,7 +55,7 @@ export function getRuleSet(value: string): RuleSet {
 export function rulesFor(brief: Pick<Brief, "ruleSet"> & Partial<Pick<Brief, "houseType" | "features">>): RuleSet {
   const own = getRuleSet(brief.ruleSet), q = own.rules;
   const set = brief.features?.includes("shop") ? { ...own, rules: { ...q, setbackFront: q.mixedFront ?? q.setbackFront, setbackSide: q.mixedSide ?? q.setbackSide, setbackRear: q.mixedRear ?? q.setbackRear, maxCoverage: q.mixedCoverage ?? q.maxCoverage } } : own;
-  if (brief.houseType !== "flats") return set;
+  if (brief.houseType !== "flats" && brief.houseType !== "selfcontain") return set;
   const r = { ...set.rules };
   delete r.stores;
   return { ...set, rules: { ...r, minKitchenArea: r.flatKitchenArea ?? r.minKitchenArea, minKitchenSide: r.flatKitchenSide ?? r.minKitchenSide, minHallWidth: r.flatHallWidth ?? r.minHallWidth } };

@@ -62,7 +62,8 @@ function doorMark(pen: Pen, d: Door, t: number, hot = false) {
     if (a0 - a1 > 180) a1 += 360;
     pen.arc(x, y, len, Math.min(a0, a1), Math.max(a0, a1), hot ? { stroke: ink, width: 0.03 } : hair);
   };
-  if (d.kind === "entrance") { leaf(-h, h); leaf(h, h); }
+  // A pair of leaves needs a wide opening. A narrow one has a single leaf, and that is the space we keep free for it.
+  if (d.kind === "entrance" && d.width > 1) { leaf(-h, h); leaf(h, h); }
   else leaf(d.swing.hinge === "start" ? -h : h, d.width);
 }
 

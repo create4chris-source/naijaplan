@@ -2,6 +2,21 @@
 
 Last updated 25 December 2026.
 
+## Self-contain rooms
+
+The form has a fourth house type: 2 to 8 rooms to let, in a row on the ground floor. Each one has its own front door, kitchen and bathroom, and opens onto a covered walkway. There are four layouts: a row down the side, a row along the road, rooms with windows front and back, and two rows that face a yard.
+
+In Ekiti and Anambra the toilet and the shower are drawn as two rooms, because the regulations ask for it. The cost page shows the total for each room. People can also type "make it 6 rooms" or "change it to self-contain".
+
+| Check | Result |
+|---|---|
+| Most rooms that fit in Lagos, with septic tank, borehole, tank, generator and 2 cars | 5 on 50 x 100 ft, 7 on 60 x 120 ft, 8 on 100 x 100 ft |
+| The same in Ekiti and Anambra | 4 and 3 on 50 x 100 ft, 5 and 5 on 60 x 120 ft, 8 and 8 on 100 x 100 ft |
+| 145 random briefs asked for as rooms | Every plan passes every layout rule, every refusal gives a reason |
+| 140 older briefs, compared with the version before | The same plans, checks, 3D and quantities. In 11 of them a narrow front door is now drawn with one leaf |
+
+Also fixed on the way: two flats in Ekiti were never checked against the most homes a hectare may hold. They are now, and so is a home with one bathroom where the state wants the toilet apart.
+
 ## A shop in front of the house
 
 The extras page has a new choice, "Shop in front". One shop of about 13 x 11 ft stands on the front setback line and opens to the road with a roller shutter. The house is drawn as before, 3 m behind it, so any house type can have one. Customers come in over a paved front of their own. A fence on each side of it keeps them out of the compound, and the family has its own gate, path and car gate. Where the shop stands in front of the door, the path turns.

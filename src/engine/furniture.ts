@@ -6,7 +6,7 @@
  */
 import { grow, overlaps, sideOf, clearRect } from "./geometry";
 import { swingRect } from "./realise";
-import { isBed, type Rect, type Room, type Storey } from "./model";
+import { SHOWER, isBed, type Rect, type Room, type Storey } from "./model";
 
 export type Side = "front" | "back" | "left" | "right";
 export type Kind =
@@ -326,7 +326,7 @@ function wet(k: Space) {
     if (best) { taken.push(grow(best.rect, 0.04)); k.items.push(best); }
   };
   if (r.type === "bath") put("shower", 0.9, 0.9);
-  put("wc", 0.4, 0.66);
+  if (r.name !== SHOWER) put("wc", 0.4, 0.66);
   put("basin", 0.45, 0.36);
 }
 

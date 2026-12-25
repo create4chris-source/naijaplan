@@ -2,7 +2,7 @@
  * A brief as a short code for links: 1_50x100ft_b_0_lagos_b3_1_2_5
  * The engine always gives the same plans for the same brief, so the link only needs the brief.
  */
-import { BEDS, FEATURES, FT, type Brief, type DoorMove, type Feature, type Move } from "@/engine/model";
+import { BEDS, FEATURES, FT, isRooms, ROOMS_FEATURES, type Brief, type DoorMove, type Feature, type Move } from "@/engine/model";
 import { isChoice, SIZED_ROOMS } from "@/engine/sizes";
 import { cornersOf, isSquare } from "@/engine/plot";
 import { MOVED_STATES, STATE_OPTIONS } from "@/rules";
@@ -38,11 +38,12 @@ function tidyPlot(p: Brief["plot"]): Brief["plot"] {
 
 /** Same brief, same bytes: sizes rounded to the unit typed in, features in a fixed order. */
 export function normalise(b: Brief): Brief {
-  const max = b.bedrooms;
+  // Rooms to let have one bathroom each and sizes of our own, and nothing in them belongs to one family.
+  const rooms = isRooms(b), max = rooms ? 0 : b.bedrooms, { attached, ...rest } = b;
   return {
-    ...b, plot: tidyPlot(b.plot),
+    ...rest, ...(attached && !rooms ? { attached } : {}), plot: tidyPlot(b.plot),
     north: b.northKnown ? ((Math.round(b.north) % 360) + 360) % 360 : 0, ensuites: Math.min(b.ensuites, max),
-    features: FEATURES.filter((f) => b.features.includes(f)), roomSizes: tidySizes(b),
+    features: FEATURES.filter((f) => b.features.includes(f) && (!rooms || ROOMS_FEATURES.has(f))), roomSizes: rooms ? undefined : tidySizes(b),
   };
 }
 
@@ -93,16 +94,16 @@ export function decodeBrief(code: string): Decoded | null {
   if (wall) p.pop();
   if (p.length < 9 || p.length > 10) return null;
   const plot = readPlot(p[1]!);
-  const house = /^([bdf])([1-5])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
+  const house = /^([bdfs])([1-8])$/.exec(p[5]!), road = ROADS[p[2] as keyof typeof ROADS];
   // A state that has since got its own rules opens with those, and says the plan may have changed.
   const moved = Object.entries(MOVED_STATES).find(([old]) => slug(old) === p[4])?.[1];
   const state = STATE_OPTIONS.find((s) => (moved ? s.value === moved : slug(s.value) === p[4]));
   if (!plot || !house || !road || !state || !/^(n|\d{1,3})$/.test(p[3]!) || !/^[0-5]$/.test(p[6]!) || !/^[0-4]$/.test(p[7]!) || !/^[0-9a-z]{1,4}$/.test(p[8]!)) return null;
   // A shared wall needs a boundary that is square to the road. Flats have no layout with a blank side yet.
-  if (wall && (plot.kind === "quad" || house[1] === "f")) return null;
+  if (wall && (plot.kind === "quad" || house[1] === "f" || house[1] === "s")) return null;
   const bits = parseInt(p[8]!, 36), north = p[3] === "n" ? 0 : Number(p[3]);
   if (bits >= 2 ** FEATURES.length || north > 359) return null;
-  const houseType = ({ b: "bungalow", d: "duplex", f: "flats" } as const)[house[1] as "b" | "d" | "f"], bedrooms = Number(house[2]);
+  const houseType = ({ b: "bungalow", d: "duplex", f: "flats", s: "selfcontain" } as const)[house[1] as "b" | "d" | "f" | "s"], bedrooms = Number(house[2]);
   if (bedrooms < BEDS[houseType][0] || bedrooms > BEDS[houseType][1]) return null;
   let ruleOverrides: Brief["ruleOverrides"];
   if (p[9]) {
@@ -115,6 +116,7 @@ export function decodeBrief(code: string): Decoded | null {
     houseType, bedrooms, ensuites: Math.min(Number(p[6]), bedrooms), parking: Number(p[7]), features: FEATURES.filter((_, i) => bits & (1 << i)) as Feature[],
     ...(wall ? { attached: ({ l: "left", r: "right", lr: "both" } as const)[wall as "l" | "r" | "lr"] } : {}), ...(Object.keys(roomSizes).length ? { roomSizes } : {}),
   };
+  if (isRooms(brief) && (Object.keys(roomSizes).length || brief.ensuites || brief.features.some((f) => !ROOMS_FEATURES.has(f)))) return null;
   return { brief, olderEngine: outOfDate(p[0]!, brief) || (!!moved && !ruleOverrides) };
 }
 

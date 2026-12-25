@@ -51,16 +51,21 @@ const forget: (() => void)[] = [];
 export const onNewSizes = (f: () => void) => { forget.push(f); };
 let current = "";
 
+/** One person or a couple cooks and washes here, so these are small. The state's figures still raise them. */
+const SELF_CONTAIN: Partial<Record<RoomType, RoomSpec>> = {
+  bedroom: { minArea: 10.8, minSide: 2.85, pref: 14.5, maxArea: 22, maxAspect: 1.6 }, kitchen: { minArea: 5.45, minSide: 1.8, pref: 6, maxArea: 12, maxAspect: 2.2 }, bath: { minArea: 2.75, minSide: 1.45, pref: 3.3, maxArea: 6, maxAspect: 2.55 },
+};
+
 /**
  * Raise our own sizes to what the state, and then the family, asks. Never lowers them, so a state with looser rules
  * than ours still gets comfortable rooms. Called at the start of every run: the engine is synchronous.
  */
-export function drawTo(n: SizeNeeds, want: Partial<Record<SizedRoom, Want>> = {}) {
-  const key = JSON.stringify([n, want]);
+export function drawTo(n: SizeNeeds, want: Partial<Record<SizedRoom, Want>> = {}, rooms = false) {
+  const key = JSON.stringify([n, want, rooms]);
   if (key === current) return;
   current = key;
   const raise = (t: RoomType, area: number, side = 0) => {
-    const b = BASE.spec[t], minArea = area > b.minArea ? area + 0.05 : b.minArea, minSide = side > b.minSide ? side + 0.01 : b.minSide;
+    const b = (rooms && SELF_CONTAIN[t]) || BASE.spec[t], minArea = area > b.minArea ? area + 0.05 : b.minArea, minSide = side > b.minSide ? side + 0.01 : b.minSide;
     SPEC[t] = { ...b, minArea, minSide, pref: Math.max(b.pref, minArea), maxArea: Math.max(b.maxArea, minArea > b.minArea ? minArea * 1.4 : 0, minSide > b.minSide ? minSide * 4.6 : 0) };
   };
   for (const t of MAIN) raise(t, n.room.area, n.room.side);
@@ -163,4 +168,4 @@ export function sizeCost(cells: Sized[]): number {
 }
 
 /** The least ground, in metres after the setbacks, that any house of ours stands on. Flats are wider, because the shared stairs sit beside the way in. A bungalow can run along the road one room deep. */
-export const LEAST = { width: { bungalow: 5.33, duplex: 5.33, flats: 9.12 }, depth: { bungalow: 5.8, duplex: 7, flats: 9 } };
+export const LEAST = { width: { bungalow: 5.33, duplex: 5.33, flats: 9.12, selfcontain: 5.65 }, depth: { bungalow: 5.8, duplex: 7, flats: 9, selfcontain: 5.65 } };

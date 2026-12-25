@@ -1,5 +1,5 @@
 /** The same rough cost, in the order the house goes up. For people who build a stage at a time. */
-import type { Plan } from "@/engine/model";
+import { isRooms, type Plan } from "@/engine/model";
 import { naira, round, type Estimate, type Line, type Money } from "./estimate";
 import { PRICES, type PriceKey } from "./prices";
 import { upstairsShare } from "./quantities";
@@ -58,7 +58,7 @@ export function phases(p: Plan, e: Estimate): Phase[] {
       case "walls": return duplex ? { name: "Walls up to decking", noun: "the decking", ends: "The upper floor and the stairs are in" } : { name: "Walls", noun: "the walls", ends: "Walls are up to roof height" };
       case "upper": return { name: "Upstairs walls", noun: "the upstairs walls", ends: "Walls are up to roof height" };
       case "roof": return { name: "Roof", noun: "the roof", ends: "Rain stays off the rooms" };
-      case "close": return { name: "Windows and doors", noun: "the windows and doors", ends: "You can lock the house" };
+      case "close": return { name: "Windows and doors", noun: "the windows and doors", ends: `You can lock the ${isRooms(p.brief) ? "rooms" : "house"}` };
       case "services": return { name: "Pipes, wiring and plaster", noun: "the plaster", ends: "Water and light are run in, and the walls are smooth" };
       case "finish": return { name: "Floors and fittings", noun: "the fittings", ends: "The rooms are tiled, painted and fitted" };
       case "compound": { const what = list(own.map((l) => ({ paving: "paving", fence: "fence", gate: "gate", gatehouse: "gatehouse", outdoorKitchen: "outdoor kitchen" } as Partial<Record<PriceKey, string>>)[l.key] ?? l.label.toLowerCase())); return { name: "The compound", noun: "the compound", ends: `${what.charAt(0).toUpperCase()}${what.slice(1)} ${own.length > 1 ? "are" : "is"} done` }; }

@@ -55,10 +55,16 @@ export const INT = 0.15;
 export const HABITABLE: ReadonlySet<RoomType> = new Set<RoomType>(["living", "dining", "kitchen", "master", "bedroom", "study", "lounge", "prayer"]);
 export const OPEN_AIR: ReadonlySet<RoomType> = new Set<RoomType>(["porch", "balcony", "court"]);
 export const CIRCULATION: ReadonlySet<RoomType> = new Set<RoomType>(["foyer", "hall", "stair"]);
-/** How many families the building is for. Two flats share one brief: every flat gets the bedrooms and rooms it asks for. */
-export const homes = (b: { houseType: Brief["houseType"] }) => (b.houseType === "flats" ? 2 : 1);
-/** The fewest and the most bedrooms we draw, for each home. */
-export const BEDS: Record<Brief["houseType"], readonly [number, number]> = { bungalow: [1, 4], duplex: [3, 5], flats: [1, 4] };
+/** How many families the building is for. Two flats share one brief: every flat gets the bedrooms and rooms it asks for. In a row of self-contain rooms every room is a home. */
+export const homes = (b: Pick<Brief, "houseType" | "bedrooms">) => (b.houseType === "flats" ? 2 : isRooms(b) ? b.bedrooms : 1);
+/** Self-contain rooms to let. `bedrooms` is then the number of rooms. */
+export const isRooms = (b: Pick<Brief, "houseType">) => b.houseType === "selfcontain";
+/** A bathroom with this name has no toilet in it, because the toilet is in a room of its own. */
+export const SHOWER = "Shower";
+/** What can stand beside self-contain rooms. The rest belongs to a house for one family. */
+export const ROOMS_FEATURES: ReadonlySet<Feature> = new Set<Feature>(["gatehouse", "generator", "borehole", "overheadTank", "septic", "shop"]);
+/** The fewest and the most bedrooms we draw, for each home. Above 8 homes Anambra asks for a town planner's report, 7(c). */
+export const BEDS: Record<Brief["houseType"], readonly [number, number]> = { bungalow: [1, 4], duplex: [3, 5], flats: [1, 4], selfcontain: [2, 8] };
 /** A shop at the front of the plot, on wall centre lines: about 13 x 11 ft inside. The house stands `gap` behind it. */
 export const SHOP = { W: 4.2, D: 3.6, gap: 3 };
 /** How far a shop pushes the house back. */

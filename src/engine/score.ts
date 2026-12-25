@@ -1,5 +1,5 @@
 /** Measures a finished plan and turns the measurements into a score and plain-language summary. */
-import { CIRCULATION, homes, OPEN_AIR, isBed, type Plan, type Room, type Storey } from "./model";
+import { CIRCULATION, isRooms, OPEN_AIR, isBed, type Plan, type Room, type Storey } from "./model";
 import { builtUpArea, clearArea, clearRect, enclosedArea, footprintArea, gapBetween, mainBuilding, covered, wallLength, buildable } from "./geometry";
 import { SPEC } from "./rooms";
 
@@ -19,7 +19,8 @@ export function measure(p: Plan): Metrics {
   const rooms: { r: Room; s: Storey }[] = main.storeys.flatMap((s) => s.rooms.map((r) => ({ r, s })));
   const sides = ({ r, s }: { r: Room; s: Storey }) => new Set(s.windows.filter((w) => w.roomId === r.id).map((w) => w.facing));
   // Two flats have the same rooms, so each name says which flat it is in.
-  const named = ({ r, s }: { r: Room; s: Storey }) => (homes(p.brief) > 1 ? `${r.name} ${FLAT[s.level ? 1 : 0]}` : r.name);
+  const let1 = isRooms(p.brief);
+  const named = ({ r, s }: { r: Room; s: Storey }) => (let1 ? (r.servesRoom ? `${s.rooms.find((q) => q.id === r.servesRoom)!.name}'s ${r.name.toLowerCase()}` : r.name) : p.brief.houseType === "flats" ? `${r.name} ${FLAT[s.level ? 1 : 0]}` : r.name);
   const key = rooms.filter(({ r }) => isBed(r.type) || r.type === "living");
   const crossVent = key.filter((x) => sides(x).size > 1).map(named);
   const oneSided = key.filter((x) => sides(x).size <= 1).map(named);
@@ -54,7 +55,7 @@ export function measure(p: Plan): Metrics {
     streetBaths, builtUp: builtUpArea(p), footprint: footprintArea(p), hallShare: halls / enclosed, crossVent, oneSided, westBeds,
     generatorGap: gen ? Math.min(...bedWindows.map((w) => gapBetween(gen, w))) : null,
     wellGap: well && dirty.length ? Math.min(...dirty.map((d) => gapBetween(well, d))) : null,
-    wetGroups: paired, wetRooms: wet.length, sizeGap, perimeter: wallRun / enclosed, living: area("living"), master: area("master"),
+    wetGroups: paired, wetRooms: wet.length, sizeGap, perimeter: wallRun / enclosed, living: area("living"), master: let1 ? Math.min(...rooms.filter(({ r }) => isBed(r.type)).map(({ r, s }) => clearArea(s, r))) : area("master"),
     openGround: p.plot.width * p.plot.depth - footprintArea(p), mechanical,
   };
 }
@@ -80,11 +81,19 @@ export function scoreOf(m: Metrics, p: Plan): number {
 
 const FLAT = ["downstairs", "upstairs"] as const;
 /** "Bedroom 2 in both flats", rather than the same room twice. */
-const once = (a: string[]) => a.flatMap((n) => { const [down, over] = FLAT, base = n.replace(/ (downstairs|upstairs)$/, ""); return base === n || !(a.includes(`${base} ${down}`) && a.includes(`${base} ${over}`)) ? [n] : n.endsWith(down) ? [`${base} in both flats`] : []; });
+const once = (a: string[]) => { const [only] = a.length > 1 ? together(a) : []; return only ? [only] : inFlats(a); };
+/** "Rooms 1, 2 and 3", rather than the word three times. The same for "the toilets of rooms 1, 2 and 3". */
+const together = (a: string[]) => {
+  const q = a.map((n) => /^Room (\d)(?:'s (.+))?$/.exec(n)), kind = q[0]?.[2];
+  if (q.some((x) => !x || x[2] !== kind)) return [];
+  const n = q.map((x) => x![1]!), which = `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
+  return [kind ? `The ${kind}s of rooms ${which}` : `Rooms ${which}`];
+};
+const inFlats = (a: string[]) => a.flatMap((n) => { const [down, over] = FLAT, base = n.replace(/ (downstairs|upstairs)$/, ""); return base === n || !(a.includes(`${base} ${down}`) && a.includes(`${base} ${over}`)) ? [n] : n.endsWith(down) ? [`${base} in both flats`] : []; });
 /** Names in a sentence: "a, b and c". */
 export const list = (names: string[]) => { const a = once(names); return a.length < 2 ? (a[0] ?? "") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`; };
 /** "Bedroom 3 in both flats" is one thing: it has, they have. */
-export const many = (names: string[]) => once(names).length > 1;
+export const many = (names: string[]) => names.length > 1 && (together(names).length > 0 || once(names).length > 1);
 const sq = (n: number) => `${Math.round(n)} m²`;
 
 /** Give each option a best feature and a compromise that set it apart from the other options. */
@@ -106,7 +115,16 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
   for (const { plan, m } of items) {
     const k = plan.concept.key;
     const total = m.crossVent.length + m.oneSided.length;
-    const good: [string, number, string][] = [
+    const rooms = isRooms(plan.brief), first = mainBuilding(plan).storeys[0]!;
+    const good: [string, number, string][] = rooms ? [
+      ["air", m.oneSided.length ? (m.crossVent.length > total / 2 ? 0.6 : 0) : 1.6, m.oneSided.length ? `${m.crossVent.length} of the ${total} rooms get air from two sides.` : "Every room gets air from the front and the back."],
+      ["yard", k === "yard" ? 1.5 : 0, "Every door opens onto one yard, so people can see who comes in."],
+      ["road", k === "street" ? 1.5 : 0, "Every room is a few steps from the gate."],
+      ["cost", most((x) => x.builtUp, m, true, 1.1), `The smallest of these options to build, at ${sq(m.builtUp)}.`],
+      ["ground", most((x) => x.openGround, m, false, 1), `Leaves the most open ground of these options: ${sq(m.openGround)}.`],
+      ["size", most((x) => x.master, m, false, 0.95), `The largest rooms of these options, at least ${sq(m.master)} each.`],
+      ["pipes", 0.3, "Kitchens and bathrooms stand back to back, so two rooms share one run of pipes."],
+    ] : [
       ["court", k === "court" ? 1.6 : 0, `A garden court of about ${sq(plan.buildings[0]!.storeys[0]!.rooms.filter((r) => r.type === "court").reduce((t, r) => t + r.shape.w * r.shape.h, 0))} that brings air and light into the middle of the house.`],
       ["quiet", k === "two-blocks" ? 1.6 : 0, "The bedroom block stands apart from the living rooms, so noise and visitors stay at the front."],
       ["air", (m.crossVent.length / total) * 0.9 + rank((x) => x.crossVent.length, m, false) * 0.4 + (k === "long" ? 0.4 : 0), m.oneSided.length ? `${m.crossVent.length} of the ${total} main rooms get air from two sides.` : "Every bedroom and the living room get air from two sides."],
@@ -115,7 +133,15 @@ export function describe(items: { plan: Plan; m: Metrics }[]) {
       ["living", most((x) => x.living, m, false, 0.9), `The largest living room of these options, at ${sq(m.living)}.`],
       ["master", rank((x) => x.master, m, false) * 0.7, `A generous master bedroom of ${sq(m.master)}.`],
     ];
-    const bad: [string, number, string][] = [
+    const bad: [string, number, string][] = rooms ? [
+      ["fan", m.mechanical.length ? 1.6 : 0, `${list(m.mechanical)} ${many(m.mechanical) ? "have" : "has"} no window, so each one needs an extractor fan.`],
+      ["west", m.westBeds.length && plan.brief.northKnown ? 1.5 : 0, `${list(m.westBeds)} ${many(m.westBeds) ? "face" : "faces"} the hot west sun, so shade the windows with deep hoods, fins or trees.`],
+      ["gen", m.generatorGap !== null && m.generatorGap < 5 ? 1.3 : 0, `The generator is only ${m.generatorGap?.toFixed(1)} m from a window, so it needs a soundproof housing.`],
+      ["facing", k === "yard" ? 1.25 : 0, "The front doors look at each other, so people have less privacy."],
+      ["cost", most((x) => x.builtUp, m, false, 1.15), `The largest of these options at ${sq(m.builtUp)}, so it will cost the most to build.`],
+      ["oneside", m.oneSided.length ? 1.1 : 0, `${list(m.oneSided)} ${many(m.oneSided) ? "have" : "has"} windows on one side only, so air moves less.`],
+      ["passing", 0.8, k === "street" ? "Every front window looks at the road, so people need curtains." : `To reach Room ${first.rooms.filter((r) => isBed(r.type)).length} you walk past the other doors and windows.`],
+    ] : [
       ["west", m.westBeds.length && plan.brief.northKnown ? 1.5 : 0, `${list(m.westBeds)} ${many(m.westBeds) ? "face" : "faces"} the hot west sun, so shade the windows with deep hoods, fins or trees.`],
       ["gen", m.generatorGap !== null && m.generatorGap < 5 ? 1.3 : 0, `The generator is only ${m.generatorGap?.toFixed(1)} m from a bedroom window, so it needs a soundproof housing.`],
       ["fan", m.mechanical.length ? 1.2 : 0, `${list(m.mechanical)} ${many(m.mechanical) ? "have" : "has"} no window, so an extractor fan is needed.`],

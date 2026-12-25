@@ -58,3 +58,9 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 46. There is one shop, of one size, with no toilet. It cannot be moved or made bigger, and on a wide plot it still pushes the whole house back.
 47. The price of the roller shutter is our own allowance. We found no published price that gives a size.
 48. Customers who drive have nowhere to park on the land. The plan says so.
+49. Self-contain rooms stand on the ground floor only. With more than one home upstairs, Anambra and Ekiti ask for two staircases, and we have no layout with two.
+50. In a row, only the two end rooms get windows on two sides. The layout with windows front and back fixes that, but it takes more length, so it often does not fit.
+51. A self-contain plan in Ekiti nearly always breaks the figure of 36 homes on a hectare. The tenement clause may allow more, but it keeps the ground floor for cars. We cannot say which one an office will use, so the plan shows a warning.
+52. We read nothing on self-contain rooms in the Lagos rules. The figures there are the ones for a home, and the parking figure of 2 cars for each home may not be meant for one room.
+53. One septic tank of a common size is drawn and priced for all the rooms. An engineer has to work out the real size.
+54. Meters, water and waste pipes for each room are not drawn or priced apart.

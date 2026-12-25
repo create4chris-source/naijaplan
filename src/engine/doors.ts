@@ -18,7 +18,7 @@ const find = (p: Plan, level: number, id: string) => { const s = mainBuilding(p)
 export function standing(s: Storey, d: Door): DoorMove {
   const q = home(s, d).shape, x = d.axis === "x";
   const side: Side = x ? (Math.abs(d.at.y - q.y) < EPS ? "front" : "back") : Math.abs(d.at.x - q.x) < EPS ? "left" : "right";
-  return { level: s.level, door: d.id, side, at: Math.round((x ? d.at.x - q.x : d.at.y - q.y) * 100), hinge: d.kind === "entrance" ? null : (d.swing?.hinge ?? null), into: d.swing ? (d.between.indexOf(d.swing.into) as 0 | 1) : null };
+  return { level: s.level, door: d.id, side, at: Math.round((x ? d.at.x - q.x : d.at.y - q.y) * 100), hinge: d.kind === "entrance" && d.width > 1 ? null : (d.swing?.hinge ?? null), into: d.swing ? (d.between.indexOf(d.swing.into) as 0 | 1) : null };
 }
 
 export interface Stretch { side: Side; /** How near the ends of the wall the middle of the door can be, in centimetres. */ from: number; to: number }

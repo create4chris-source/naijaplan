@@ -2,7 +2,7 @@
  * Hard rules. This file does not trust the templates: it checks the finished plan object from
  * scratch. A plan that breaks any rule here is never shown.
  */
-import { EPS, EXT, HABITABLE, homes, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
+import { EPS, EXT, HABITABLE, isRooms, OPEN_AIR, isBed, type Building, type Plan, type Rect, type Room, type Storey } from "./model";
 import { blankWalls, buildable, clearRect, coverage, covered, gapBetween, grow, inside, overlaps, wallAxis, wallLength, type Blank } from "./geometry";
 import { gapsTo, toFence } from "./plot";
 import { swingRect } from "./realise";
@@ -140,7 +140,17 @@ export function validatePlan(p: Plan): Violation[] {
         const from = edges.filter(([a, c]) => a === r.id || c === r.id).map(([a, c]) => (a === r.id ? c : a));
         if (from.some((x) => x !== r.servesRoom)) fail("en-suite", `${r.name} opens to the wrong room`);
       }
-      const flats = homes(p.brief) > 1, g = b.storeys[0]!;
+      const flats = p.brief.houseType === "flats", g = b.storeys[0]!;
+      if (isRooms(p.brief)) {
+        // Every room is a home: a front door of its own, and one kitchen and one bathroom that nobody else walks through.
+        const beds = b.storeys.flatMap((s) => s.rooms.filter((r) => isBed(r.type)));
+        if (beds.length !== p.brief.bedrooms || b.storeys.length !== 1) fail("brief", `${beds.length} rooms instead of ${p.brief.bedrooms}`);
+        for (const r of beds) {
+          if (g.doors.filter((d) => d.kind === "entrance" && d.between.includes(r.id)).length !== 1) fail("entrance", `${r.name} has no front door of its own`);
+          for (const t of ["kitchen", "bath"] as const) if (g.rooms.filter((q) => q.type === t && q.servesRoom === r.id).length !== 1) fail("brief", `${r.name} has no ${t} of its own`);
+        }
+        continue;
+      }
       if (flats && b.storeys.length !== 2) fail("brief", "Two flats need two floors");
       // Every flat is a home of its own, so each floor has to pass by itself.
       for (const s of flats ? b.storeys : [g]) {

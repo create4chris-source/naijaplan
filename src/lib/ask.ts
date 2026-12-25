@@ -7,7 +7,8 @@
 import { placeable, placeDoor, slide, standing } from "@/engine/doors";
 import { doorLabel, furthest, movable, roomLabel, type Side, type WallSide } from "@/engine/edit";
 import { builtUpArea, clearRect, mainBuilding } from "@/engine/geometry";
-import { homes, type Brief, type Door, type Feature, type Plan, type Room, type Storey } from "@/engine/model";
+import { BEDS, isRooms, ROOMS_FEATURES, type Brief, type Door, type Feature, type Plan, type Room, type Storey } from "@/engine/model";
+import { toHouse, toRooms } from "./retype";
 import { FEATURE_INFO, feet, houseText } from "./words";
 
 export interface Done { plan: Plan; says: string; level: number; room?: string; door?: string }
@@ -30,13 +31,13 @@ export function whatElse(before: Plan, after: Plan, level: number, room: string)
   const s = mainBuilding(before).storeys[level]!, t = mainBuilding(after).storeys[level]!, others = t.rooms.filter((q) => q.id !== room && sizeOf(t, q) !== sizeOf(s, s.rooms.find((x) => x.id === q.id)!));
   const first = others.slice(0, others.length > 2 ? 1 : 2).map((q) => `${roomLabel(t, q)} is now ${sizeOf(t, q).replace(/ /g, "\u00a0")}.`).join(" ");
   const was = Math.round(builtUpArea(before)), is = Math.round(builtUpArea(after));
-  return `${others.length > 2 ? `${first} ${others.length - 1} other rooms changed too.` : first}${is === was ? "" : ` ${after.buildings.length > 1 ? "All the buildings together are" : "The house is"} now ${is} m².`}`.trim();
+  return `${others.length > 2 ? `${first} ${others.length - 1} other rooms changed too.` : first}${is === was ? "" : ` ${after.buildings.length > 1 ? "All the buildings together are" : isRooms(after.brief) ? "The building is" : "The house is"} now ${is} m².`}`.trim();
 }
 
 /* ---------- Reading ---------- */
 
 const WORDS = ("kitchen bedroom bedrooms master living dining parlour sitting lounge store bathroom toilet visitors study laundry prayer inverter porch foyer wardrobe dressing bigger larger smaller wider narrower longer shorter deeper "
-  + "increase reduce extend enlarge expand shrink decrease widen remove another hinge generator borehole gatehouse quarters septic outdoor family bungalow duplex guest garden parking metres inches left right front").split(" ");
+  + "increase reduce extend enlarge expand shrink decrease widen remove another hinge generator borehole gatehouse quarters septic outdoor family bungalow duplex guest garden parking metres inches left right front seven eight").split(" ");
 /** One wrong, missing, extra or swapped letter. */
 function close(a: string, b: string): boolean {
   if (Math.abs(a.length - b.length) > 1) return false;
@@ -45,7 +46,7 @@ function close(a: string, b: string): boolean {
   const x = a.length - i - j, y = b.length - i - j;
   return (x <= 1 && y <= 1) || (x === 2 && y === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]);
 }
-const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6" };
+const NUMBERS: Record<string, string> = { one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8" };
 /** After "bedroom 2": the 2 is its number, unless a unit follows, as in "bedroom 2 ft wider". */
 const NOT_A_SIZE = String.raw`(?!\.\d| ?(?:(?:feet|foot|ft|m|cm|mtrs?|met(?:re|er)s?|in|inch|inches|x|by)\b|['"]))`;
 /** Everyday words, turned into the ones on the plan. */
@@ -53,13 +54,13 @@ const SAME: [RegExp, string][] = [
   [/\b(parlou?r|palou?r|sitting ?room|living area|living room|living|sitting)\b/g, "living room"], [/\b(dinning|dining)( room| area)?\b/g, "dining"],
   [/\bmaster'?s?( bed ?room| room)?\b/g, "master bedroom"], [/\b(guest|visitors?'?s?) (bed ?)?room\b/g, "guest bedroom"], [/\bbed ?room\b/g, "bedroom"], [/\bbed ?rooms|\bbeds\b/g, "bedrooms"], [new RegExp(String.raw`(?<!living |sitting |dining |bath |store |prayer |inverter )\broom (\d)\b${NOT_A_SIZE}`, "g"), "bedroom $1"],
   [/\b(visitors?'?s?'?|guest) (toilet|wc|loo)\b/g, "visitors wc"], [/\ben-? ?suite( bathroom| toilet)?\b/g, "ensuite"], [/\b(bath|bath ?room|toilet and bath)\b/g, "bathroom"], [/\b(toilet|loo)\b/g, "wc"],
-  [/\b(corridor|passage|hallway|passageway)\b/g, "hall"], [/\b(verandah?|front porch)\b/g, "porch"], [/\b(kitchen )?(store ?room|store|pantry)\b/g, "store"],
+  [/\b(corridor|passage|hallway|passageway)\b/g, "hall"], [/\b(verandah?|front porch|walkway)\b/g, "porch"], [/\b(kitchen )?(store ?room|store|pantry)\b/g, "store"],
   [/\b(family|upstairs|second) (living room|lounge)\b/g, "family lounge"], [/(?<!family )\blounge\b/g, "living room"], [/\b(boys?'?s?'? ?(quarters?)|b\.?q\.?)(?![a-z])/g, "bq"], [/\b(home )?office\b/g, "study"], [/\b(shop ?front|front shop|kiosk)\b/g, "shop"], [/\b(outdoor|outside|local) kitchen\b/g, "outdoor-kitchen"],
 ];
 export function normalise(text: string): string {
   let t = ` ${text.toLowerCase().replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u00d7|\*/g, " x ").replace(/(\d),(\d)/g, "$1.$2")} `;
   t = t.replace(/[a-z]{5,}/g, (w) => (WORDS.includes(w) ? w : (WORDS.find((k) => k.length >= 5 && close(w, k)) ?? w)));
-  t = t.replace(/\b(one|two|three|four|five|six)\b/g, (w) => NUMBERS[w]!);
+  t = t.replace(/\b(one|two|three|four|five|six|seven|eight)\b/g, (w) => NUMBERS[w]!);
   for (const [from, to] of SAME) t = t.replace(from, to);
   t = t.replace(/\b(is |are )?too (small|narrow|tight|short)\b/g, (_, _is, w: string) => (w === "narrow" ? "wider" : w === "short" ? "longer" : "bigger")).replace(/\b(is |are )?too (big|large|wide|long)\b/g, (_, _is, w: string) => (w === "wide" ? "narrower" : w === "long" ? "shorter" : "smaller"));
   return t.replace(/[?!]/g, " ").replace(/\s+/g, " ").trim();
@@ -80,8 +81,8 @@ function twoLengths(t: string): [number, number] | null {
   return [metres(a, q[2] ?? unit), metres(b, unit)];
 }
 
-const NUMBERED = String.raw`(?<!master |guest )bedroom \d(?!\d)${NOT_A_SIZE}`, BED = `(?:master bedroom|guest bedroom|${NUMBERED})`, OWN = "(?:ensuite|bathroom|wc|wardrobe|dressing)";
-const isOwn = (w: string) => (r: Room) => (w === "wardrobe" || w === "dressing" ? r.type === "wardrobe" : r.type === "bath" || r.type === "wc");
+const NUMBERED = String.raw`(?<!master |guest )bedroom \d(?!\d)${NOT_A_SIZE}`, BED = `(?:master bedroom|guest bedroom|${NUMBERED})`, OWN = "(?:ensuite|bathroom|wc|wardrobe|dressing)", OWN_ROOMS = "(?:ensuite|bathroom|wc|kitchen)";
+const isOwn = (w: string) => (r: Room) => (w === "kitchen" ? r.type === "kitchen" : w === "wardrobe" || w === "dressing" ? r.type === "wardrobe" : r.type === "bath" || r.type === "wc");
 /** Words for rooms, longest first, and the rooms each could mean. */
 const ROOM_WORDS: [string, (r: Room) => boolean][] = [
   ["master bedroom", (r) => r.type === "master"], ["guest bedroom", (r) => r.name === "Guest bedroom"], ["living room", (r) => r.type === "living"], ["family lounge", (r) => r.type === "lounge"], ["visitors wc", (r) => r.type === "wc" && !r.servesRoom],
@@ -97,10 +98,11 @@ function mentions(t: string, plan: Plan): { found: Mention[]; rest: string } {
   const flat = new RegExp(`\\b(${UPPER}|${LOWER})\\b`).exec(t)?.[0], all = mainBuilding(plan).storeys.filter((s) => !flat || (flat === UPPER) === s.level > 0).flatMap((s) => s.rooms.map((r): Spot => ({ s, r }))), found: (Mention & { at: number })[] = [];
   let rest = flat ? t.replaceAll(flat, "").replace(/\s+/g, " ").trim() : t;
   const take = (re: RegExp, spots: (q: RegExpExecArray) => Spot[]) => { for (let q = re.exec(rest); q; q = re.exec(rest)) { found.push({ word: q[0], at: q.index, spots: spots(q) }); rest = rest.slice(0, q.index) + "#".repeat(q[0].length) + rest.slice(q.index + q[0].length); } };
-  const bed = (name: string) => all.filter(({ r }) => (name === "master bedroom" ? r.type === "master" : r.name.toLowerCase() === name));
+  const let1 = isRooms(plan.brief), mine = let1 ? OWN_ROOMS : OWN;
+  const bed = (name: string) => all.filter(({ r }) => (name === "master bedroom" ? r.type === "master" : r.name.toLowerCase() === (let1 ? name.replace(/^bed/, "") : name)));
   const own = (name: string, w: string) => { const b = bed(name).map((x) => x.r.id); return all.filter(({ r }) => !!r.servesRoom && b.includes(r.servesRoom) && isOwn(w)(r)); };
-  take(new RegExp(`\\b(${BED})(?:'?s)? (${OWN})\\b`), (q) => own(q[1]!, q[2]!));
-  take(new RegExp(`\\b(${OWN}) (?:of|in|for|to) (?:the )?(${BED})\\b`), (q) => own(q[2]!, q[1]!));
+  take(new RegExp(`\\b(${BED})(?:'?s)? (${mine})\\b`), (q) => own(q[1]!, q[2]!));
+  take(new RegExp(`\\b(${mine}) (?:of|in|for|to) (?:the )?(${BED})\\b`), (q) => own(q[2]!, q[1]!));
   take(new RegExp(`\\b${NUMBERED}`), (q) => bed(q[0]));
   for (const [w, is] of ROOM_WORDS) take(new RegExp(`\\b(?:${w})\\b`), () => all.filter(({ r }) => is(r)));
   return { found: found.sort((a, b) => a.at - b.at), rest };
@@ -178,7 +180,7 @@ function sizeChange(t: string, rest: string, at: Spot, plan: Plan): Reply {
 function doorChange(t: string, found: Mention[], plan: Plan): Reply {
   const all = mainBuilding(plan).storeys.flatMap((s) => placeable(s).map((d) => ({ s, d }))), has = (d: Door, m: Mention) => m.spots.some((x) => d.between.includes(x.r.id));
   const into = /\b(?:into|towards?|inside)\b/.test(t) && /\bopen/.test(t) && found.length > 1 ? found[found.length - 1]! : null, named = into ? found.slice(0, -1) : found;
-  let fit = /\bfront door|main door|entrance\b/.test(t) ? all.filter(({ d }) => d.kind === "entrance") : /\bback door\b/.test(t) ? all.filter(({ d }) => d.kind === "back" && named.every((m) => has(d, m))) : all.filter(({ d }) => d.kind !== "entrance" && named.length > 0 && named.every((m) => has(d, m)));
+  let fit = /\bfront door|main door|entrance\b/.test(t) ? all.filter(({ d }) => d.kind === "entrance" && (!isRooms(plan.brief) || named.every((m) => has(d, m)))) : /\bback door\b/.test(t) ? all.filter(({ d }) => d.kind === "back" && named.every((m) => has(d, m))) : all.filter(({ d }) => d.kind !== "entrance" && named.length > 0 && named.every((m) => has(d, m)));
   // "The store door" is the one that leads to the store, not one out of it.
   if (fit.length > 1 && named.length === 1) { const to = fit.filter(({ d }) => named[0]!.spots.some((x) => x.r.id === d.between[1])); if (to.length) fit = to; }
   if (!fit.length) return no(named.length || /front|back/.test(t) ? "There is no door like that to move. Name the two rooms it joins, such as the kitchen and store door." : "Which door? Say the room it leads to, such as the store door.");
@@ -212,6 +214,7 @@ function oneDoor(t: string, s: Storey, d: Door, into: Mention | null, plan: Plan
 
 /* ---------- The house itself ---------- */
 
+const SELF = /\bself[- ]?contain/, ROOMS_LIMIT = "We draw 2 to 8 self-contain rooms.";
 const EXTRAS: [RegExp, Feature][] = [
   [/\bvisitors wc\b/, "visitorsToilet"], [/\bstore\b/, "store"], [/\bfamily lounge\b/, "familyLounge"], [/\blaundry\b/, "laundry"], [/\bstudy\b/, "study"], [/\bprayer\b/, "prayerRoom"], [/\boutdoor-kitchen\b/, "outdoorKitchen"], [/\bbq\b/, "bq"], [/\bshop\b/, "shop"],
   [/\b(gate ?house|gate ?man|security (post|house))\b/, "gatehouse"], [/\b(gen|generator)\b/, "generator"], [/\binverter\b/, "inverter"], [/\bborehole\b/, "borehole"], [/\b(overhead tank|water tank|tank)\b/, "overheadTank"], [/\b(septic|soak ?away)\b/, "septic"],
@@ -221,16 +224,17 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
   let next = b;
   if (/\bshops\b/.test(t)) return { why: "We draw one shop, at the front of the plot. Say: add a shop." };
   if (/\bshop\b/.test(t) && !add && !drop) return { why: b.features.includes("shop") ? "The shop keeps its size, about 13 x 11 ft, and its place. You can take it away: remove the shop." : "This plan has no shop. Say: add a shop." };
-  if (/\bbungalow\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^bungalow$/.test(t)) next = { ...next, houseType: "bungalow" };
-  if (/\b(duplex|upstairs? house|storey|one storey|two storeys?)\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^duplex$/.test(t)) next = { ...next, houseType: "duplex" };
+  if (SELF.test(t) && !isRooms(b)) next = toRooms(b);
+  if (/\bbungalow\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^bungalow$/.test(t)) next = toHouse(next, "bungalow");
+  if (/\b(duplex|upstairs? house|storey|one storey|two storeys?)\b/.test(t) && /\b(make|change|turn|want|to|into)\b|^duplex$/.test(t)) next = toHouse(next, "duplex");
   if (/\bflats\b/.test(t) && /\b(make|change|turn|want|to|into|build)\b|^(2 )?(\d ?-?bedroom )?flats$|\bblock of \d+ flats\b/.test(t)) {
     if (/\b([3-9]|\d\d) flats\b|\bblock of ([3-9]|\d\d)\b/.test(t)) return { why: "We draw two flats, one upstairs and one downstairs. With more than one flat upstairs, some states ask for a second staircase." };
-    next = { ...next, houseType: "flats" };
+    next = toHouse(next, "flats");
   }
   // Each flat has its own cars, and we have no flats with a blank side wall.
-  if (next.houseType !== b.houseType && (next.houseType === "flats" || b.houseType === "flats")) { const f = next.houseType === "flats"; next = { ...next, parking: f ? Math.min(4, b.parking * 2) : Math.ceil(b.parking / 2) }; if (f) delete next.attached; }
+  if (!isRooms(b) && !isRooms(next) && next.houseType !== b.houseType && (next.houseType === "flats" || b.houseType === "flats")) { const f = next.houseType === "flats"; next = { ...next, parking: f ? Math.min(4, b.parking * 2) : Math.ceil(b.parking / 2) }; if (f) delete next.attached; }
   const beds = /\b(\d) ?-?bedrooms?\b/.exec(t), cars = /\b(\d) (?:cars?|parking)/.exec(t), oneMore = /\b(another|extra|1 more|1 extra) bedroom\b|\badd (?:a |1 )?(?:new )?bedroom\b(?! \d)/.test(t);
-  if (oneMore) next = { ...next, bedrooms: b.bedrooms + 1 };
+  if (isRooms(next)) { /* counted below */ } else if (oneMore) next = { ...next, bedrooms: b.bedrooms + 1 };
   else if (/\b(\d) (?:more|extra) bedrooms?\b/.test(t)) next = { ...next, bedrooms: b.bedrooms + Number(/(\d) (?:more|extra) bedrooms?/.exec(t)![1]) };
   else if (/\bremove (?:a|1) bedroom\b(?! \d)|\b1 less bedroom\b/.test(t)) next = { ...next, bedrooms: b.bedrooms - 1 };
   else if (beds) next = { ...next, bedrooms: Number(beds[1]) };
@@ -240,6 +244,20 @@ function houseChange(t: string, b: Brief): { brief: Brief } | { why: string } | 
     if (drop && !has) return { why: `This plan has no ${name}.` };
     if (!drop && has) return { why: `This plan already has it: ${name}.` };
     next = { ...next, features: drop ? next.features.filter((x) => x !== f) : [...next.features, f] };
+  }
+  if (isRooms(next)) {
+    // The same words as for bedrooms, because a room to let is what this count is of.
+    const u = t.replace(/\b(a|another|extra|1) (?:self[- ]?contain\w*(?: (?:bed)?rooms?)?|room)\b(?! \d)/g, "$1 bedroom").replace(/\bself[- ]?contain\w*(?: (?:bed)?rooms?)?\b|\brooms\b/g, "bedrooms");
+    if (/\b\d{2,} ?-?bedrooms\b/.test(u)) return { why: ROOMS_LIMIT };
+    const said = /\b(\d) ?-?bedrooms?\b/.exec(u)?.[1], more = /\b(\d) (?:more|extra) bedrooms?\b/.exec(u)?.[1], less = /\b(?:remove|drop|take out|take away) (?:(\d) |a )bedrooms?\b|\b(\d) (?:less|fewer) bedrooms?\b/.exec(u);
+    const n = less ? next.bedrooms - Number(less[1] ?? less[2] ?? 1) : more ? next.bedrooms + Number(more) : /\b(?:another|extra) bedroom\b|\badd (?:a|1) (?:new )?bedroom\b/.test(u) ? next.bedrooms + 1 : said ? Number(said) : next.bedrooms;
+    if (n < BEDS.selfcontain[0] || n > BEDS.selfcontain[1]) return { why: ROOMS_LIMIT };
+    const odd = next.features.find((f) => !ROOMS_FEATURES.has(f));
+    if (odd) return { why: `${upper(lower(FEATURE_INFO[odd].name))} is for a house, not for rooms to let.` };
+    if (n !== next.bedrooms) next = { ...next, bedrooms: n };
+    if (next === b) return said || SELF.test(t) ? { why: "The plan is like that already." } : null;
+    if (next.houseType === b.houseType && next.bedrooms === b.bedrooms && next.parking === b.parking && next.features === b.features) return { why: "The plan is like that already." };
+    return { brief: next };
   }
   if (next === b) return null;
   if (next.bedrooms < 1 || next.bedrooms > 5) return { why: "We draw homes with 1 to 5 bedrooms." };
@@ -278,7 +296,7 @@ function part(t: string, plan: Plan): Reply {
   if (!sized) { const h = houseChange(t, plan.brief); if (h) return "why" in h ? no(h.why) : { kind: "redraw", brief: h.brief, says: `That needs new plans: ${briefWords(plan.brief, h.brief)}.${plan.edits ? " The new plans start without the walls and doors you moved." : ""}` }; }
   if (!found.length) return no(/\b(house|building|plan|everything)\b/.test(t) ? "Name one room to change, such as: make the living room bigger. The house grows with it when it needs to." : HELP);
   const m = found[0]!;
-  if (!m.spots.length) return no(`${homes(plan.brief) > 1 ? "These flats have" : "This house has"} no ${m.word === "wc" ? "toilet" : m.word}.${EXTRAS.some(([re]) => re.test(m.word)) ? ` You can type: add a ${m.word}.` : ""}`);
+  if (!m.spots.length) return no(`${isRooms(plan.brief) ? "These rooms have" : plan.brief.houseType === "flats" ? "These flats have" : "This house has"} no ${m.word === "wc" ? "toilet" : m.word}.${EXTRAS.some(([re]) => re.test(m.word)) ? ` You can type: add a ${m.word}.` : ""}`);
   if (m.spots.every((x) => x.r.type === "stair")) return no(STAIRS);
   if (m.spots.length > 1) {
     const label = ({ s, r }: Spot) => roomLabel(s, r), all = m.spots.slice(0, 8);
@@ -305,7 +323,7 @@ function inTurn(parts: string[], plan: Plan): Reply {
 /** What to do about what someone typed. */
 export function ask(text: string, plan: Plan): Reply {
   if (/^\[\d /.test(text)) return part(text, plan);
-  const t = normalise(homes(plan.brief) > 1 ? whichFlat(text.slice(0, 300)) : text.slice(0, 300));
+  const t = normalise(plan.brief.houseType === "flats" ? whichFlat(text.slice(0, 300)) : text.slice(0, 300));
   if (!t) return no(HELP);
   const parts = t.split(/ ?[;,] ?(?:and |then )?| (?:and )?then |\. /).map((x) => x.trim()).filter(Boolean), both = parts.flatMap((p) => { const h = p.split(/ and /); return h.length > 1 && h.every((x) => /\b(move|swap|open|increase|reduce|extend|widen|bigger|smaller|wider|larger|deeper|longer|shorter|narrower|add|remove)\b/.test(x) || twoLengths(x)) ? h : [p]; });
   // A new room or a shop means new plans, so what can be done on this plan comes first.
@@ -314,4 +332,4 @@ export function ask(text: string, plan: Plan): Reply {
   return part(both.length > 1 ? t : both[0]!, plan);
 }
 /** Things to try, for this house. */
-export const examples = (plan: Plan): string[] => { const s = mainBuilding(plan).storeys[0]!; return ["Make the living room bigger", ...(s.rooms.some((r) => r.type === "kitchen") ? ["Kitchen 1 ft wider"] : []), plan.brief.features.includes("study") ? "Remove the study" : "Add a study"]; };
+export const examples = (plan: Plan): string[] => { if (isRooms(plan.brief)) return ["Make room 2 bigger", plan.brief.bedrooms < BEDS.selfcontain[1] ? "Add another room" : "Make it 6 rooms", plan.brief.parking < 4 ? "Parking for 4 cars" : "Parking for 2 cars"]; const s = mainBuilding(plan).storeys[0]!; return ["Make the living room bigger", ...(s.rooms.some((r) => r.type === "kitchen") ? ["Kitchen 1 ft wider"] : []), plan.brief.features.includes("study") ? "Remove the study" : "Add a study"]; };
