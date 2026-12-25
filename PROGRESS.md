@@ -2,6 +2,18 @@
 
 Last updated 25 December 2026.
 
+## Contact, honest Lagos labels and a lost link
+
+- Lagos figures say "Partly checked", because we read them as quotes and not in the full regulation. Plans and check results did not change.
+- The foot of the pages says who made this and gives an email address. Every plan and the rules page have an email link too.
+- A plan link opened while the form was still starting could be wiped, and the form showed instead. Next.js wrote back the address it had read at the start. On a slowed processor 8 of 14 tries lost the link, and now none do.
+- The test workflow copies `main` to a branch called `live` once every test has passed. Cloudflare still builds `main`. To make the site wait for the tests, change the production branch to `live` in the Cloudflare Pages settings after the first copy exists.
+
+| Check | Result |
+|---|---|
+| Lint, type check, build | Clean |
+| Browser tests at 360, 390 and 1280 px | 171 of 171 |
+
 ## Self-contain rooms
 
 The form has a fourth house type: 2 to 8 rooms to let, in a row on the ground floor. Each one has its own front door, kitchen and bathroom, and opens onto a covered walkway. There are four layouts: a row down the side, a row along the road, rooms with windows front and back, and two rows that face a yard.

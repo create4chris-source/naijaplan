@@ -32,3 +32,15 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+  # Copies main to `live` once both jobs above have passed. Cloudflare can then build `live`, so nothing untested reaches the site.
+  publish:
+    needs: [check, journeys]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - run: git push origin "$GITHUB_SHA:refs/heads/live"
