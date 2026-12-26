@@ -7,7 +7,7 @@ Last updated 25 December 2026.
 - Lagos figures say "Partly checked", because we read them as quotes and not in the full regulation. Plans and check results did not change.
 - The foot of the pages says who made this and gives an email address. Every plan and the rules page have an email link too.
 - A plan link opened while the form was still starting could be wiped, and the form showed instead. Next.js wrote back the address it had read at the start. On a slowed processor 8 of 14 tries lost the link, and now none do.
-- The test workflow copies `main` to a branch called `live` once every test has passed. Cloudflare still builds `main`. To make the site wait for the tests, change the production branch to `live` in the Cloudflare Pages settings after the first copy exists.
+- The site now waits for the tests. The test workflow copies `main` to a branch called `live` once every test has passed, and Cloudflare builds `live`. Never push to `live` by hand.
 
 | Check | Result |
 |---|---|
@@ -383,9 +383,9 @@ Next: check the hero on a real cheap Android phone and an iPhone, then better 3D
 
 ## State of the live app
 
-v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The owner approved the stages, and they went into `main` on 23 December 2026. The code is on GitHub. Cloudflare Pages builds `main` and serves it at https://naijaplan.pages.dev.
+v0.1 is live. Three parts of v0.2 are built: offline use, the naira cost estimate and the cost in building stages. The owner approved the stages, and they went into `main` on 23 December 2026. The code is on GitHub. Cloudflare Pages builds the `live` branch and serves it at https://naijaplan.pages.dev.
 
-Every push to `main` starts a Cloudflare build and goes live in about a minute (first seen working on 23 December 2026). Cloudflare does not wait for the GitHub tests, so keep unfinished work on another branch.
+A push to `main` goes live about 9 minutes later, once the GitHub tests have passed. If a test fails, the site stays as it is. To go back to the old way, set the production branch to `main` in the Cloudflare Pages settings.
 
 Vercel is not used. `vercel.json` only switches off builds from an unused Vercel project. Delete the file once that project is deleted.
 
