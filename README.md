@@ -89,4 +89,4 @@ Architects and planners can correct a rule or add a state from the GitHub websit
 
 ## Licence
 
-MIT, Copyright (c) 2026 Christian Ekong. The typefaces are under the SIL Open Font Licence: Plus Jakarta Sans by Tokotype ([licence](src/app/fonts/OFL-PlusJakartaSans.txt)) and Barlow by Jeremy Tribby ([licence](src/app/fonts/OFL-Barlow.txt)).
+MIT, Copyright (c) 2026 Christian. The typefaces are under the SIL Open Font Licence: Plus Jakarta Sans by Tokotype ([licence](src/app/fonts/OFL-PlusJakartaSans.txt)) and Barlow by Jeremy Tribby ([licence](src/app/fonts/OFL-Barlow.txt)).
