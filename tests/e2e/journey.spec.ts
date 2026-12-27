@@ -614,7 +614,9 @@ test("people can see who made this, and email about a plan or a rule", async ({ 
   await expect(page.getByText(`Made by ${MAKER}`)).toBeVisible();
   await says(`Email us: ${EMAIL}`, "Hello NaijaPlan");
   await page.goto("/rules/");
-  await says("Send us a correction by email", "planning rules");
+  await says("Correct a figure or add your state", "planning rule");
+  await page.goto("/prices/");
+  await says("Correct a price", "building price");
   await openPlan(page);
   await says("Ask about this plan by email", `/design/#plan=${CODE}`);
 });

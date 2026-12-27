@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { FINISH_INFO, FINISHES, PRICE_KEYS, PRICES, STAGE_INFO, type Factor, type Price } from "@/cost/prices";
 import { naira } from "@/cost/estimate";
-import { Badge, Footer, Header, Main, REPO } from "@/components/Shell";
+import { Badge, Contact, Footer, Header, Main } from "@/components/Shell";
 
 export const metadata: Metadata = { title: "Building prices we use", description: "Every price behind the rough building cost in NaijaPlan, with its source, date and status." };
 
@@ -39,7 +39,8 @@ export default function Page() {
           <p>These are {PRICES.base} prices, collected for {PRICES.label} and last checked on {day(PRICES.checked)}. The rough cost of a plan is what the plan needs, times these prices.</p>
           <p><strong>Published</strong> means we found the price in a dated list or guide. We read them as search extracts, and most come from building companies and websites that sell something. None is an official figure. <strong>Unverified</strong> means we worked it out from other figures, or set our own allowance.</p>
           <p>Whole-house figures online disagree even more. For a standard finish we found from {naira(120000)} to {naira(640000)} per m². Adding up the work lands in the upper half of that.</p>
-          <p>Are you a quantity surveyor or a builder? <a className="link reach" href={`${REPO}/blob/main/CONTRIBUTING.md#correct-a-price`}>Correct a price</a>. You do not need to write code.</p>
+          <p>Are you a quantity surveyor or a builder? Tell us what you really pay.</p>
+          <Contact text={"Hello NaijaPlan. I want to correct a building price.\n\nItem: \nPrice and unit: \nTown and date: "}>Correct a price</Contact>
         </div>
         {STAGE_INFO.map((s) => (
           <section key={s.key} aria-labelledby={s.key} className="mt-10">

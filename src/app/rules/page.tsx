@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { EXTRA_KEYS, RULE_KEYS, RULE_SETS, STATUS_WORD, type ExtraKey, type Rule, type RuleKey, type RuleSet } from "@/rules";
-import { Badge, Contact, Footer, Header, Main, REPO } from "@/components/Shell";
+import { Badge, Contact, Footer, Header, Main } from "@/components/Shell";
 import { Icon } from "@/components/icons";
 
 export const metadata: Metadata = { title: "Planning rules we use", description: "Every setback, coverage and room size figure in NaijaPlan, with its source, date and status." };
@@ -25,8 +25,8 @@ export default function Page() {
         <h1 className="text-[1.75rem] md:text-4xl">Planning rules we use</h1>
         <div className="mt-3 max-w-prose space-y-3">
           <p><strong>Verified</strong> means we read the figure in the state regulation itself. <strong>Partly checked</strong> means we read it as a quote from the regulation, not in the full document. That is the case for Lagos. <strong>Unverified</strong> means it is only an assumption. Confirm every figure with your planning office before you spend money.</p>
-          <p><a className="link reach" href={`${REPO}/blob/main/CONTRIBUTING.md`}>Correct a figure or add your state</a>. No code needed.</p>
-          <Contact text="Hello NaijaPlan. One of your planning rules looks wrong. State, figure and page: ">Send us a correction by email</Contact>
+          <p>Are you an architect or a planner? Tell us if a figure is wrong, or send the ones for your state.</p>
+          <Contact text={"Hello NaijaPlan. I want to correct a planning rule, or add my state.\n\nState: \nFigure: \nDocument and page: "}>Correct a figure or add your state</Contact>
         </div>
         {RULE_SETS.map((s, i) => (
           <details key={s.id} open={i === 0} className="mt-4 rounded-sheet bg-raised px-4 shadow-rest first-of-type:mt-7 md:px-6">

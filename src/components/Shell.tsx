@@ -5,8 +5,6 @@ import { EMAIL, emailUrl, MAKER } from "@/lib/contact";
 import { Connection } from "./Connection";
 import { Icon, Mark } from "./icons";
 
-export const REPO = "https://github.com/create4chris-source/naijaplan";
-
 /** Dark on the landing page, light on the tool screens: it takes the colours of the page it sits on. */
 export function Header() {
   const link = "flex min-h-12 min-w-12 items-center justify-center px-[min(0.75rem,2.6vw)] font-semibold no-underline underline-offset-8 hover:underline";
