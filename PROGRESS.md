@@ -4,7 +4,7 @@ Last updated 31 December 2026.
 
 ## The landing page, second pass
 
-On the local branch `landing-scroll`. Not published yet.
+The owner approved it, and `landing-scroll` was merged into `main` on 31 December 2026.
 
 - The rising house shows one fact at each step (plot size, rooms, built-up area) and three small bars that fill as you scroll. On phones it fills more of the screen.
 - A new section, "What it may cost", draws one line through the eight building stages with the price range of each. The figures come from `src/cost` when the site is built. Its line shapes are in `src/hero/line.ts`.
