@@ -1,6 +1,30 @@
 # Progress
 
-Last updated 25 December 2026.
+Last updated 31 December 2026.
+
+## The landing page, second pass
+
+On the local branch `landing-scroll`. Not published yet.
+
+- The rising house shows one fact at each step (plot size, rooms, built-up area) and three small bars that fill as you scroll. On phones it fills more of the screen.
+- A new section, "What it may cost", draws one line through the eight building stages with the price range of each. The figures come from `src/cost` when the site is built. Its line shapes are in `src/hero/line.ts`.
+- "What you take away" has no empty gap on wide screens, and "Straight talk" has a full-size heading.
+- With text at 200% the landing page scrolled sideways on small phones, and on wide screens when only the text was enlarged. It no longer does. The old test looked before the offline card had grown, so there is now a test that waits for it.
+- The README pictures are new. The old ones were older than the tool screens they showed.
+
+| Check | Before | Now |
+|---|---|---|
+| Lint, type check, build | Clean | Clean |
+| Unit tests | 394 of 394 | 396 of 396 |
+| Browser tests at 360, 390 and 1280 px | 171 passed, 36 skipped by design | 179 passed, 46 skipped by design |
+| Lighthouse mobile, landing page, same hour | 99, 98, 99 | 98, 98, 98 |
+| Accessibility score, landing page | 100 | 100 |
+| axe scan of the landing page at 320, 390 and 1280 px | Not run | Clean |
+| First offline download | 689 KB | 695 KB |
+| Rising house, processor slowed 6 times, 1280 px | About 25 ms a frame | About 29 ms a frame |
+| Cost section, processor slowed 6 times | None | About 17 ms a frame |
+
+Not checked: real phones, Safari and Firefox.
 
 ## Contact, honest Lagos labels and a lost link
 

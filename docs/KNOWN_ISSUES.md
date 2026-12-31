@@ -26,8 +26,8 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 14. Letters such as ọ and ṣ in a project name lose their dots in the PDF, because it uses the built-in PDF font. They are correct on screen and in images.
 15. Four price areas cover the whole country: Lagos mainland, the Island side, Abuja with Port Harcourt, and everywhere else.
 16. The landing page's rising house was timed in Chromium with a slowed processor, not on real phones. Slow devices should fall back to a still picture by themselves.
-17. The setback line that draws itself, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
-18. The first offline download is 642 KB. There is little room left before it feels heavy on slow data.
+17. The setback line and the cost line that draw themselves, and the sheets that slide into place, need a browser with scroll timelines. Others show them already in place.
+18. The first offline download is 695 KB. There is little room left before it feels heavy on slow data.
 19. The order of the building stages follows common practice and two published guides. No builder or quantity surveyor has checked it.
 20. "Pipes and fittings" is one price, so toilets and basins are paid for in the pipes stage. Many people buy them later, with the tiles.
 21. About 1 in 8 kitchens is drawn without a fridge, because the doors and windows leave no wall for it.
@@ -64,3 +64,5 @@ Nothing here breaks a hard rule. Each item is also a GitHub Issue.
 52. We read nothing on self-contain rooms in the Lagos rules. The figures there are the ones for a home, and the parking figure of 2 cars for each home may not be meant for one room.
 53. One septic tank of a common size is drawn and priced for all the rooms. An engineer has to work out the real size.
 54. Meters, water and waste pipes for each room are not drawn or priced apart.
+55. With text at 200% on a small phone, the Saved screen scrolls sideways a little once the app is saved, because of the card about offline use. The landing page had the same fault and is fixed.
+56. The cost link on the landing page opens the example plan on its drawing, not on the Cost tab.

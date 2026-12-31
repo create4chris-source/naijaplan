@@ -114,6 +114,28 @@ for (const [text, width] of [[20, 360], [24, 360], [24, 390], [32, 360], [32, 39
   } finally { await browser.close(); }
 });
 
+// The card about offline use grows a moment after loading, when the app is saved. The tour above looks before that.
+for (const width of [320, 360, 390, 1280]) test(`the landing page fits with text at 200% on ${width} px, also after the app is saved`, async ({ playwright, baseURL }) => {
+  const browser = await playwright.chromium.launch({ args: ["--blink-settings=defaultFontSize=32"] });
+  try {
+    const page = await browser.newPage({ baseURL, viewport: { width, height: 800 }, reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Save 3D too" })).toBeVisible();
+    expect(await wrong(page)).toEqual([]);
+  } finally { await browser.close(); }
+});
+
+test("the landing page does not scroll sideways when only its text is doubled", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Save 3D too" })).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  for (const width of [320, 360, 390, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 860 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBe(0);
+  }
+});
+
 for (const [width, height] of [[360, 740], [600, 960], [768, 1024], [840, 1100], [1023, 768], [740, 360], [844, 390], [568, 320], [1280, 860]] as const) test(`${width} x ${height}: everything fits and is big enough to tap`, async ({ page }) => {
   await page.setViewportSize({ width, height });
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -71,6 +71,23 @@ Choices made while building v0.1, with the reason for each.
 | The picture of the PDF on the landing page is a real export, made by `scripts/pdf-page.mjs` | It must be run again if the PDF layout changes |
 | The impeccable review was done in one pass, without its two helper agents | Helpers were not asked for. Its automatic checker found nothing |
 
+## The landing page, second pass (branch `landing-scroll`)
+
+| Decision | Why |
+|---|---|
+| Each step of the rising house has one fact: plot size, rooms, built-up area | They are measured from the example plan when the site is built, so they cannot drift from the drawing |
+| "Rooms" counts living rooms, dining rooms, kitchens, bedrooms, lounges, studies and prayer rooms. Bathrooms are counted apart. Halls, stores and the visitors' toilet are left out | It is how people count rooms when they talk about a house |
+| Phones held upright see the house a little more from the front and from higher up | The old view was wide and low, and left the middle of the screen empty |
+| The cost section is the only other big moment on the page | Two are enough. The other sections stay still, apart from the small movements they already had |
+| The cost line is pale, not copper | Copper means "act here" or the setback line |
+| The cost section is not pinned, and it uses no script | On a phone a plain list that draws itself is easier to read. A browser without scroll timelines shows it all in place |
+| The figures come from the same code as the Cost tab, when the site is built | A typed price would go out of date. A test compares the two |
+| The page says how many stages rest mostly on prices we could not verify | A neat total looks more certain than it is |
+| The link opens the example plan, and the page says to tap Cost | The Cost tab has no address of its own. Adding one means changing the plan screen and its links |
+| On a wide screen the WhatsApp message stands under the heading. On a phone it lies over the foot of the PDF page | It fills the gap between the heading and "Works with no network" without new words |
+| "Straight talk" has the same large heading as the other sections | It holds the safety message, so it must not look like the least important part |
+| The fixes for very large text are on the landing page only | The Saved screen shares the offline card, and it was outside this work. See `docs/KNOWN_ISSUES.md` |
+
 ## The cost in stages
 
 | Decision | Why |

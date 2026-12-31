@@ -53,7 +53,7 @@ function faces(pos: number[]): Slope[] {
 /** Back to front for a view from the front right, above. Two boxes are always apart along one axis, and that axis decides. */
 function sort(list: Solid[], front: number): { order: Solid[]; behind: number } {
   const n = list.length, next: number[][] = Array.from({ length: n }, () => []), waits = new Array<number>(n).fill(0);
-  const views = [[-0.6, 0.6], [-0.35, 0.95], [-0.15, 1.3]].map(([t, e]) => ({ c: Math.cos(t!), s: Math.sin(t!), u: Math.sin(e!), z: Math.cos(e!) }));
+  const views = [[-0.6, 0.6], [-0.44, 0.72], [-0.35, 0.95], [-0.26, 1.07], [-0.15, 1.3]].map(([t, e]) => ({ c: Math.cos(t!), s: Math.sin(t!), u: Math.sin(e!), z: Math.cos(e!) }));
   const flat = list.map((q) => views.map((v) => { const xs: number[] = [], ys: number[] = []; for (const x of [q[3], q[4]]) for (const y of [q[5], q[6]]) for (const z of [q[7], q[8]]) { xs.push(x * v.c - y * v.s); ys.push((x * v.s + y * v.c) * v.u + z * v.z); } return [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)] as const; }));
   const meet = (i: number, j: number) => flat[i]!.some((a, k) => { const b = flat[j]![k]!; return a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]; });
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {

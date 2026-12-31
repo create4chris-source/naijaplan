@@ -36,11 +36,16 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** The one timeline. The tilt leads, and each part starts just before the last one has settled. */
 export const END = { turn: -0.6, tilt: 0.6 };
+/** For upright screens. Turned less and seen from higher up, the house is narrower and taller, so it can be drawn larger. */
+export const TALL = { turn: -0.44, tilt: 0.72 };
+/** Where each of the three steps starts, and the end. */
+const STEPS = [0.12, 0.31, 0.64, 0.96] as const;
 export function moment(p: number) {
   return {
     look: smooth(between(p, 0.03, 0.44)), land: between(p, 0.06, 0.2), words: 1 - between(p, 0, 0.1),
     rise: [smooth(between(p, 0.24, 0.46)), smooth(between(p, 0.44, 0.63)), smooth(between(p, 0.62, 0.79)), smooth(between(p, 0.77, 0.93))] as Growth["rise"],
-    says: p < 0.12 ? -1 : p < 0.31 ? 0 : p < 0.64 ? 1 : 2,
+    says: p < STEPS[0] ? -1 : p < STEPS[1] ? 0 : p < STEPS[2] ? 1 : 2,
+    steps: [0, 1, 2].map((i) => between(p, STEPS[i]!, STEPS[i + 1]!)),
   };
 }
 export const viewAt = (look: number, from: View, to: View): View => ({ turn: mix(from.turn, to.turn, look), tilt: mix(from.tilt, to.tilt, look), k: mix(from.k, to.k, look), ox: mix(from.ox, to.ox, look), oy: mix(from.oy, to.oy, look) });
@@ -96,13 +101,14 @@ export function draw(d: HeroData, v: View, g: Growth, face: Face) {
 }
 
 /** The view that fits the house, its roof and the front of the plot into a box on the screen. */
-export function fitEnd(d: HeroData, box: { x: number; y: number; w: number; h: number }): View {
-  const v: View = { ...END, k: 1, ox: 0, oy: 0 }, m = matrix(d, v), h = d.house, xs: number[] = [], ys: number[] = [];
+export function fitEnd(d: HeroData, box: { x: number; y: number; w: number; h: number }, { end = END, low = 0.5, corner = false }: { end?: Pick<View, "turn" | "tilt">; /** Where it sits in the space left over: 0 at the top, 1 at the bottom. */ low?: number; /** Also leave room below for the front corner of the fence. */ corner?: boolean } = {}): View {
+  const v: View = { ...end, k: 1, ox: 0, oy: 0 }, m = matrix(d, v), h = d.house, xs: number[] = [], ys: number[] = [];
   const add = (x: number, y: number, z: number) => { xs.push(m.xx * x + m.xy * y + m.x0); ys.push(m.yx * x + m.yy * y + m.z * z + m.y0); };
   for (const x of [h.x0 - 0.6, h.x1 + 0.6]) for (const y of [h.y0 - 0.6, h.y1 + 0.6]) { add(x, y, 0); add(x, y, h.top * 0.8); }
   add((h.x0 + h.x1) / 2, (h.y0 + h.y1) / 2, h.top); add(d.plot.w * 0.5, 0, 0);
+  if (corner) ys.push(m.yx * (d.plot.w + 0.2) + m.yy * -0.2 + m.y0);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min(box.w / (x1 - x0), box.h / (y1 - y0));
-  return { ...v, k, ox: box.x + box.w / 2 - ((x0 + x1) / 2) * k, oy: box.y + box.h / 2 - ((y0 + y1) / 2) * k };
+  return { ...v, k, ox: box.x + box.w / 2 - ((x0 + x1) / 2) * k, oy: box.y + box.h * low - (y0 + (y1 - y0) * low) * k };
 }
 
 /** Paints the faces onto a canvas. Each one is pushed out by a third of a pixel, which hides the seams between neighbours. An outline would do the same but takes five times as long. */

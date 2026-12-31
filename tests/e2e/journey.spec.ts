@@ -560,12 +560,31 @@ test("the plan rises into a house as you scroll, and goes back down", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
+test("the landing page shows the cost in building order, and its link opens a plan with the same figures", async ({ page }) => {
+  await page.goto("/");
+  const part = page.locator("section", { has: page.getByRole("heading", { name: "What it may cost" }) }), stages = part.getByRole("listitem");
+  await expect(stages).toHaveCount(8);
+  await expect(stages.first()).toContainText("Groundwork"); await expect(stages.last()).toContainText("The compound");
+  await expect(part.getByText("This is a rough range, not a quotation.")).toHaveCount(1);
+  const money = /₦[\d.,]+(?:m|bn)? to ₦[\d.,]+(?:m|bn)?/, here = (await stages.allInnerTexts()).map((t) => money.exec(t)![0]);
+  const all = money.exec((await part.innerText()).split("All 8 stages")[1]!)![0];
+  await part.getByRole("link", { name: "Open this example plan" }).click();
+  await page.getByRole("tab", { name: "Cost" }).click();
+  await expect(page.getByTestId("cost-total")).toHaveText(all);
+  const there = (await page.getByTestId("stages").locator("summary").allInnerTexts()).map((t) => money.exec(t)![0]);
+  expect(there).toEqual(here);
+});
+
 test.describe("when someone asks for less motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   test("the landing page shows the finished house at a normal height", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("img", { name: /finished house/ })).toBeVisible();
     expect(await page.evaluate(() => document.querySelector<HTMLElement>(".hero")!.offsetHeight / innerHeight)).toBeLessThan(1.5);
+    // Nothing waits for scrolling: the three facts, every cost stage and the whole line are there at once.
+    for (const words of ["50 x 100 ft in this example", "8 rooms and 4 bathrooms", "244\u00a0m² built up, on 2 floors"]) await expect(page.locator(".hero-says").getByText(words)).toBeVisible();
+    expect(await page.evaluate(() => [...document.querySelectorAll(".oneline-words")].filter((e) => getComputedStyle(e).opacity !== "1").length)).toBe(0);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".oneline path + path")!).strokeDasharray)).toBe("none");
   });
 });
 
